@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
+import LuxuryDivider from '../../components/common/LuxuryDivider';
 import {
   HiOutlineClock,
   HiOutlineTag,
   HiOutlineArrowLeft,
+  HiOutlineArrowRight,
   HiOutlineEye,
   HiOutlineChevronRight,
   HiOutlineLink,
+  HiOutlineHome,
 } from 'react-icons/hi';
 import {
   FaFacebookF,
@@ -20,6 +23,9 @@ import toast from 'react-hot-toast';
 import { blogsAPI } from '../../api/services';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 
+const FALLBACK_IMAGE =
+  'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=900&q=80';
+
 export default function BlogDetail() {
   const { slug } = useParams();
   const { brandName } = useStoreSettings();
@@ -27,11 +33,13 @@ export default function BlogDetail() {
   const [recentBlogs, setRecentBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [readProgress, setReadProgress] = useState(0);
 
   useEffect(() => {
     let current = true;
     setLoading(true);
     setError('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     blogsAPI
       .getBySlug(slug)
@@ -50,11 +58,15 @@ export default function BlogDetail() {
 
     // Also fetch recent blogs for the footer recommendation
     blogsAPI
-      .getRecent(3)
+      .getRecent(4)
       .then((res) => {
         if (!current) return;
         const items = res.data?.data || [];
-        setRecentBlogs(items.filter((b) => b.slug !== slug));
+        setRecentBlogs(
+          items
+            .filter((b) => (b.basicInfo?.slug || b.slug) !== slug)
+            .slice(0, 3)
+        );
       })
       .catch(() => {});
 
@@ -63,24 +75,56 @@ export default function BlogDetail() {
     };
   }, [slug]);
 
+  // Subtle reading progress indicator
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight =
+        document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      if (docHeight <= 0) {
+        setReadProgress(0);
+        return;
+      }
+      setReadProgress(Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)));
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
-  const shareTitle = blog?.title || '';
+  const shareTitle = blog?.basicInfo?.title || blog?.title || '';
 
   const handleShareFacebook = () => {
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank', 'noopener,noreferrer');
+    window.open(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   const handleShareTwitter = () => {
-    window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}`, '_blank', 'noopener,noreferrer');
+    window.open(
+      `https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   const handleSharePinterest = () => {
     const media = blog?.image?.url ? `&media=${encodeURIComponent(blog.image.url)}` : '';
-    window.open(`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}&description=${encodeURIComponent(shareTitle)}${media}`, '_blank', 'noopener,noreferrer');
+    window.open(
+      `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}&description=${encodeURIComponent(shareTitle)}${media}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   const handleShareLinkedIn = () => {
-    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`, '_blank', 'noopener,noreferrer');
+    window.open(
+      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   const handleShareWhatsApp = () => {
@@ -97,10 +141,22 @@ export default function BlogDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#faf8f5] flex items-center justify-center py-24">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-[3px] border-[#d4af37] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-serif text-stone-500">Unveiling the story...</p>
+      <div className="min-h-screen bg-[#faf8f5] pb-20">
+        <div className="border-b border-stone-200/80 bg-white">
+          <div className="max-w-4xl mx-auto px-4 py-3">
+            <div className="h-3.5 w-60 bg-stone-200/80 rounded animate-pulse" />
+          </div>
+        </div>
+        <div className="max-w-3xl mx-auto px-4 pt-10 space-y-6 animate-pulse">
+          <div className="h-6 w-32 bg-stone-200/80 rounded-full mx-auto" />
+          <div className="h-10 w-5/6 bg-stone-200/90 rounded-md mx-auto" />
+          <div className="h-4 w-56 bg-stone-200/70 rounded mx-auto" />
+          <div className="aspect-[16/9] w-full bg-stone-200/80 rounded-2xl" />
+          <div className="space-y-3 pt-4">
+            <div className="h-4 w-full bg-stone-200/70 rounded" />
+            <div className="h-4 w-11/12 bg-stone-200/70 rounded" />
+            <div className="h-4 w-4/5 bg-stone-200/70 rounded" />
+          </div>
         </div>
       </div>
     );
@@ -109,14 +165,18 @@ export default function BlogDetail() {
   if (error || !blog) {
     return (
       <div className="min-h-screen bg-[#faf8f5] flex items-center justify-center py-20 px-4">
-        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-stone-200 text-center space-y-4 shadow-sm">
-          <h2 className="text-2xl font-serif font-bold text-stone-900">Article Unavailable</h2>
+        <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-stone-200 text-center space-y-4 shadow-sm">
+          <h2 className="text-2xl font-serif font-semibold text-stone-900">Article Unavailable</h2>
           <p className="text-xs text-stone-500 leading-relaxed">
             {error || 'This article could not be loaded.'}
           </p>
           <Link
             to="/blog"
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#1c1917] text-[#d4af37] rounded-full hover:bg-black transition-colors"
+            style={{
+              backgroundColor: 'var(--btn-primary-bg, #1c1917)',
+              color: 'var(--btn-primary-text, #ffffff)',
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-full hover:opacity-90 transition-opacity"
           >
             <HiOutlineArrowLeft className="w-4 h-4" />
             <span>Return to Journal</span>
@@ -127,18 +187,24 @@ export default function BlogDetail() {
   }
 
   const categoryName = blog.blogCategory?.name || 'Editorial';
-  const categorySlug = blog.blogCategory?.slug || '';
+  const categoryFilterKey =
+    blog.blogCategory?._id || blog.blogCategory?.slug || categoryName || '';
   const imageUrl = blog.image?.url || (typeof blog.image === 'string' ? blog.image : '');
   const title = blog.basicInfo?.title || blog.title || '';
   const description = blog.basicInfo?.description || blog.description || '';
   const shortDescription = blog.basicInfo?.shortDescription || blog.shortDescription || '';
-  const publishDate = blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta?.createdAt
-    ? new Date(blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta.createdAt).toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })
-    : '';
+  const authorName = blog.basicInfo?.author || blog.author || `${brandName} Editorial`;
+  const readTime = blog.basicInfo?.readTime || blog.readTime || '3 min read';
+  const publishDate =
+    blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta?.createdAt
+      ? new Date(
+          blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta.createdAt
+        ).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        })
+      : '';
 
   const seoTitle = blog.seo?.metaTitle || title || 'Jewellery Journal';
   const seoDescription =
@@ -161,11 +227,12 @@ export default function BlogDetail() {
     headline: seoTitle,
     description: seoDescription,
     image: imageUrl ? [imageUrl] : undefined,
-    datePublished: blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta?.createdAt,
+    datePublished:
+      blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta?.createdAt,
     dateModified: blog.updatedAt || blog.meta?.updatedAt,
     author: {
       '@type': 'Person',
-      name: blog.author?.name || `${brandName} Editorial Team`,
+      name: authorName,
     },
     publisher: {
       '@type': 'Organization',
@@ -181,8 +248,42 @@ export default function BlogDetail() {
     },
   };
 
+  const shareButtons = [
+    {
+      label: 'Share on Facebook',
+      onClick: handleShareFacebook,
+      icon: <FaFacebookF className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />,
+    },
+    {
+      label: 'Share on X (Twitter)',
+      onClick: handleShareTwitter,
+      icon: <FaXTwitter className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />,
+    },
+    {
+      label: 'Share on Pinterest',
+      onClick: handleSharePinterest,
+      icon: <FaPinterestP className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />,
+    },
+    {
+      label: 'Share on LinkedIn',
+      onClick: handleShareLinkedIn,
+      icon: <FaLinkedinIn className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />,
+    },
+    {
+      label: 'Share on WhatsApp',
+      onClick: handleShareWhatsApp,
+      isWhatsApp: true,
+      icon: <FaWhatsapp className="w-4 h-4 transition-transform group-hover:scale-110" />,
+    },
+    {
+      label: 'Copy Article Link',
+      onClick: handleCopyLink,
+      icon: <HiOutlineLink className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />,
+    },
+  ];
+
   return (
-    <article className="min-h-screen bg-[#faf8f5] text-stone-900 pb-24">
+    <article className="min-h-screen bg-[#faf8f5] text-stone-900 pb-20">
       <SEO
         title={seoTitle}
         description={seoDescription}
@@ -192,192 +293,207 @@ export default function BlogDetail() {
         canonical={canonicalUrl}
         schema={blogSchema}
       />
+
+      {/* ─── Top Reading Progress Line ─── */}
+      <div className="fixed top-0 left-0 right-0 h-[3px] z-50 bg-transparent pointer-events-none">
+        <div
+          style={{
+            width: `${readProgress}%`,
+            backgroundColor: 'var(--btn-primary-bg, #8b6f4e)',
+          }}
+          className="h-full transition-[width] duration-150 ease-out"
+        />
+      </div>
+
       {/* ─── Breadcrumb Navigation ─── */}
       <div className="border-b border-stone-200/80 bg-white">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-2 text-xs text-stone-500 font-medium overflow-x-auto whitespace-nowrap">
-          <Link to="/" className="hover:text-stone-900 transition-colors">Home</Link>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-1.5 text-xs text-stone-500 font-medium overflow-x-auto whitespace-nowrap">
+          <Link to="/" className="inline-flex items-center gap-1 hover:text-stone-900 transition-colors shrink-0">
+            <HiOutlineHome className="w-3.5 h-3.5" />
+            <span>Home</span>
+          </Link>
           <HiOutlineChevronRight className="w-3 h-3 text-stone-300 shrink-0" />
-          <Link to="/blog" className="hover:text-stone-900 transition-colors">{brandName} Journal</Link>
-          {categorySlug && (
+          <Link to="/blog" className="hover:text-stone-900 transition-colors shrink-0">
+            {brandName} Journal
+          </Link>
+          {categoryFilterKey && (
             <>
               <HiOutlineChevronRight className="w-3 h-3 text-stone-300 shrink-0" />
-              <Link to={`/blog?category=${categorySlug}`} className="hover:text-stone-900 transition-colors">
+              <Link
+                to={`/blog?blogCategory=${encodeURIComponent(categoryFilterKey)}`}
+                className="hover:text-stone-900 transition-colors shrink-0"
+              >
                 {categoryName}
               </Link>
             </>
           )}
           <HiOutlineChevronRight className="w-3 h-3 text-stone-300 shrink-0" />
-          <span className="text-stone-800 truncate max-w-xs">{title}</span>
+          <span className="text-stone-800 truncate max-w-[220px] sm:max-w-xs">{title}</span>
         </div>
       </div>
 
       {/* ─── Article Header ─── */}
-      <header className="max-w-4xl mx-auto px-4 pt-12 pb-8 text-center space-y-5">
-        <Link
-          to={`/blog?category=${categorySlug}`}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-[#faf5ee] text-[#8b6f4e] border border-[#e8d9c2] hover:bg-[#f3ece0] transition-colors"
-        >
-          <HiOutlineTag className="w-3.5 h-3.5" />
-          <span>{categoryName}</span>
-        </Link>
+      <header className="max-w-3xl mx-auto px-4 sm:px-6 pt-9 sm:pt-11 pb-6 text-center space-y-4">
+        {categoryFilterKey && (
+          <Link
+            to={`/blog?blogCategory=${encodeURIComponent(categoryFilterKey)}`}
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 10%, white)',
+              color: 'var(--btn-primary-bg, #8b6f4e)',
+              borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 25%, white)',
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest border hover:opacity-85 transition-opacity"
+          >
+            <HiOutlineTag className="w-3.5 h-3.5" />
+            <span>{categoryName}</span>
+          </Link>
+        )}
 
-        <h1 className="text-3xl sm:text-5xl font-serif font-bold text-stone-950 tracking-tight leading-[1.2] max-w-3xl mx-auto">
+        <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-serif font-normal text-stone-950 tracking-tight leading-[1.2] max-w-3xl mx-auto">
           {title}
         </h1>
 
+        <LuxuryDivider className="pt-1" lineWidth="w-12 sm:w-16" starSize="w-3 h-3" />
+
         {/* Editorial Byline & Meta */}
-        <div className="pt-2 text-xs sm:text-[13px] text-stone-500">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-y-1.5 sm:gap-x-3 text-center">
-            {/* Author */}
-            <div className="inline-flex items-center gap-1.5">
-              <span className="text-stone-400 font-normal">By</span>
-              <span className="font-semibold text-stone-800 tracking-tight">
-                {blog.basicInfo?.author || blog.author || `${brandName} Editorial`}
-              </span>
-            </div>
-
-            {/* Desktop divider */}
-            <span className="hidden sm:inline-block text-stone-300 select-none">•</span>
-
-            {/* Meta Details (Date, Read Time, Views) */}
-            <div className="inline-flex items-center gap-2 sm:gap-2.5 text-stone-500 flex-wrap justify-center">
-              {publishDate && <span>{publishDate}</span>}
-
-              <span className="text-stone-300 select-none">•</span>
-
-              <span className="inline-flex items-center gap-1 text-stone-600">
-                <HiOutlineClock className="w-3.5 h-3.5 text-[#8b6f4e] shrink-0" />
-                <span>{blog.basicInfo?.readTime || blog.readTime || '3 min read'}</span>
-              </span>
-
-              {blog.views > 0 && (
-                <>
-                  <span className="text-stone-300 select-none">•</span>
-                  <span className="inline-flex items-center gap-1 text-stone-400">
-                    <HiOutlineEye className="w-3.5 h-3.5 shrink-0" />
-                    <span>{blog.views} views</span>
-                  </span>
-                </>
-              )}
-            </div>
+        <div className="pt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs sm:text-[13px] text-stone-500">
+          <div className="inline-flex items-center gap-2">
+            <span
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 12%, white)',
+                color: 'var(--btn-primary-bg, #8b6f4e)',
+              }}
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold uppercase shrink-0"
+            >
+              {authorName.charAt(0)}
+            </span>
+            <span className="font-semibold text-stone-800 tracking-tight">{authorName}</span>
           </div>
+
+          {publishDate && (
+            <>
+              <span className="text-stone-300 select-none">•</span>
+              <span>{publishDate}</span>
+            </>
+          )}
+
+          <span className="text-stone-300 select-none">•</span>
+          <span className="inline-flex items-center gap-1 text-stone-600">
+            <HiOutlineClock
+              style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+              className="w-3.5 h-3.5 shrink-0"
+            />
+            <span>{readTime}</span>
+          </span>
+
+          {blog.views > 0 && (
+            <>
+              <span className="text-stone-300 select-none">•</span>
+              <span className="inline-flex items-center gap-1 text-stone-400">
+                <HiOutlineEye className="w-3.5 h-3.5 shrink-0" />
+                <span>{blog.views} views</span>
+              </span>
+            </>
+          )}
         </div>
       </header>
 
       {/* ─── Featured Hero Image ─── */}
       {imageUrl && (
-        <div className="max-w-5xl mx-auto px-4 mb-10">
-          <div className="relative rounded-3xl overflow-hidden shadow-xl max-h-[540px] bg-stone-100">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 mb-8">
+          <div className="relative w-full h-[260px] sm:h-[340px] md:h-[380px] rounded-2xl overflow-hidden shadow-xs border border-stone-200/80 bg-[#f8f6f2] flex items-center justify-center p-2 sm:p-3">
             <img
               src={imageUrl}
               alt={blog.image?.alt || title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain rounded-xl"
             />
           </div>
         </div>
       )}
 
-      {/* ─── Main Content Container ─── */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        {/* Short excerpt / lead paragraph */}
-        {shortDescription && (
-          <div className="p-6 my-6 rounded-2xl bg-[#faf5ee] border-l-4 border-[#8b6f4e] text-base sm:text-lg font-serif italic text-stone-800 leading-relaxed">
-            &ldquo;{shortDescription}&rdquo;
-          </div>
-        )}
-
-        {/* Rich HTML Description */}
-        <div
-          className="prose prose-stone max-w-none text-stone-800 leading-relaxed text-base sm:text-lg pt-4 font-sans article-body"
-          dangerouslySetInnerHTML={{ __html: description }}
-        />
-
-        {/* Tags */}
-        {blog.tags && blog.tags.length > 0 && (
-          <div className="pt-8 mt-10 border-t border-stone-200/90 flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-stone-400 uppercase tracking-wider">Tags:</span>
-            {blog.tags.map((tag, idx) => (
-              <span
-                key={idx}
-                className="px-3 py-1 rounded-full bg-white border border-stone-200 text-stone-700 text-xs font-medium"
-              >
-                #{typeof tag === 'string' ? tag.trim() : tag}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {/* ─── Share Bar & Back to Blogs (Matching Reference) ─── */}
-        <div className="mt-12 pt-8 border-t border-stone-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div className="flex items-center flex-wrap gap-2.5">
-            <span className="text-xs uppercase tracking-[0.2em] font-semibold text-stone-500 mr-1 sm:mr-2">
-              Share On:
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleShareFacebook}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-[#8b6f4e] hover:text-[#8b6f4e] hover:bg-[#faf6f0] flex items-center justify-center transition-all shadow-2xs cursor-pointer group"
-                title="Share on Facebook"
-                aria-label="Share on Facebook"
-              >
-                <FaFacebookF className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
-              </button>
-              <button
-                type="button"
-                onClick={handleShareTwitter}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-[#8b6f4e] hover:text-[#8b6f4e] hover:bg-[#faf6f0] flex items-center justify-center transition-all shadow-2xs cursor-pointer group"
-                title="Share on X (Twitter)"
-                aria-label="Share on X (Twitter)"
-              >
-                <FaXTwitter className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
-              </button>
-              <button
-                type="button"
-                onClick={handleSharePinterest}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-[#8b6f4e] hover:text-[#8b6f4e] hover:bg-[#faf6f0] flex items-center justify-center transition-all shadow-2xs cursor-pointer group"
-                title="Share on Pinterest"
-                aria-label="Share on Pinterest"
-              >
-                <FaPinterestP className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
-              </button>
-              <button
-                type="button"
-                onClick={handleShareLinkedIn}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-[#8b6f4e] hover:text-[#8b6f4e] hover:bg-[#faf6f0] flex items-center justify-center transition-all shadow-2xs cursor-pointer group"
-                title="Share on LinkedIn"
-                aria-label="Share on LinkedIn"
-              >
-                <FaLinkedinIn className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
-              </button>
-              <button
-                type="button"
-                onClick={handleShareWhatsApp}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-[#25D366] hover:text-[#25D366] hover:bg-[#f0faf3] flex items-center justify-center transition-all shadow-2xs cursor-pointer group"
-                title="Share on WhatsApp"
-                aria-label="Share on WhatsApp"
-              >
-                <FaWhatsapp className="w-4 h-4 transition-transform group-hover:scale-110" />
-              </button>
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-stone-200 bg-white text-stone-600 hover:border-[#8b6f4e] hover:text-[#8b6f4e] hover:bg-[#faf6f0] flex items-center justify-center transition-all shadow-2xs cursor-pointer group"
-                title="Copy Article Link"
-                aria-label="Copy Article Link"
-              >
-                <HiOutlineLink className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
-              </button>
+      {/* ─── Main Article Reading Card & Unified Footer ─── */}
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
+        <div className="bg-white rounded-2xl border border-stone-200/80 shadow-2xs p-6 sm:p-9 lg:p-10">
+          {/* Lead Excerpt */}
+          {shortDescription && (
+            <div
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, white)',
+                borderColor: 'var(--btn-primary-bg, #8b6f4e)',
+              }}
+              className="px-5 py-4 mb-6 rounded-xl border-l-4 text-[15px] sm:text-lg font-serif italic text-stone-800 leading-relaxed"
+            >
+              &ldquo;{shortDescription}&rdquo;
             </div>
-          </div>
+          )}
 
-          <div className="shrink-0">
+          {/* Rich HTML Body */}
+          <div
+            className="prose prose-stone max-w-none text-stone-800 leading-relaxed text-[15px] sm:text-[16px] font-sans article-body"
+            dangerouslySetInnerHTML={{ __html: description }}
+          />
+        </div>
+
+        {/* ─── Unified Article Footer (Tags + Share + Back to Journal) ─── */}
+        <div className="bg-white rounded-2xl border border-stone-200/80 shadow-2xs p-5 sm:p-6 space-y-5">
+          {/* Tags Row */}
+          {Array.isArray(blog.tags) && blog.tags.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap pb-5 border-b border-stone-100">
+              <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-[0.16em] mr-1">
+                Topics
+              </span>
+              {blog.tags.map((tag, idx) => {
+                const label = typeof tag === 'string' ? tag.trim() : String(tag || '').trim();
+                if (!label) return null;
+                return (
+                  <Link
+                    key={idx}
+                    to={`/blog?search=${encodeURIComponent(label)}`}
+                    className="px-3 py-1 rounded-full bg-[#faf8f5] border border-stone-200/90 text-stone-700 text-xs font-medium hover:border-[var(--btn-primary-bg,#8b6f4e)] hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors"
+                  >
+                    #{label}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Share & Back Navigation Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center flex-wrap gap-2.5">
+              <span className="text-[11px] uppercase tracking-[0.18em] font-semibold text-stone-500 mr-1">
+                Share Story
+              </span>
+              <div className="flex items-center gap-2">
+                {shareButtons.map((btn) => (
+                  <button
+                    key={btn.label}
+                    type="button"
+                    onClick={btn.onClick}
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-stone-200 bg-[#faf8f5] text-stone-600 flex items-center justify-center transition-all cursor-pointer group ${
+                      btn.isWhatsApp
+                        ? 'hover:border-[#25D366] hover:text-[#25D366] hover:bg-[#f0faf3]'
+                        : 'hover:border-[var(--btn-primary-bg,#8b6f4e)] hover:text-[var(--btn-primary-bg,#8b6f4e)] hover:bg-[color-mix(in_srgb,var(--btn-primary-bg,#8b6f4e)_8%,white)]'
+                    }`}
+                    title={btn.label}
+                    aria-label={btn.label}
+                  >
+                    {btn.icon}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <Link
               to="/blog"
-              className="inline-flex items-center gap-2 pb-1 text-xs uppercase tracking-[0.18em] font-semibold text-stone-900 border-b border-stone-900 hover:text-[#8b6f4e] hover:border-[#8b6f4e] transition-colors"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 35%, #d6d3d1)',
+                color: 'var(--btn-primary-bg, #1c1917)',
+              }}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border bg-[#faf8f5] text-xs font-semibold tracking-wide hover:bg-stone-100/80 transition-colors shrink-0"
             >
-              <span>&larr;</span>
-              <span>Back to Blogs</span>
+              <HiOutlineArrowLeft className="w-3.5 h-3.5" />
+              <span>All Journal Stories</span>
             </Link>
           </div>
         </div>
@@ -385,124 +501,173 @@ export default function BlogDetail() {
 
       {/* ─── Related Articles Section ─── */}
       {recentBlogs.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 border-t border-stone-200/90 mt-16">
-          <div className="text-center max-w-xl mx-auto mb-10 space-y-2">
-            <p className="text-xs uppercase tracking-widest text-[#d4af37] font-semibold">More from {brandName}</p>
-            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-stone-900">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 border-t border-stone-200/80 mt-14">
+          <div className="text-center max-w-xl mx-auto mb-9 space-y-2">
+            <p
+              style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+              className="text-[11px] uppercase tracking-[0.25em] font-semibold"
+            >
+              More from {brandName}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-serif font-normal text-stone-900">
               Related Editorial Stories
             </h2>
+            <LuxuryDivider className="pt-1" lineWidth="w-12 sm:w-16" starSize="w-3 h-3" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {recentBlogs.map((item) => (
-              <article
-                key={item._id}
-                className="group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col"
-              >
-                <Link
-                  to={`/blog/${item.basicInfo?.slug || item.slug || item._id}`}
-                  className="relative block h-48 overflow-hidden bg-stone-100 shrink-0"
-                >
-                  <img
-                    src={item.image?.url || item.image || 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80'}
-                    alt={item.basicInfo?.title || item.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-3 left-3">
-                    <span className="px-2.5 py-0.5 bg-white/90 backdrop-blur-md text-[#8b6f4e] text-[10px] font-bold uppercase tracking-wider rounded-full shadow-2xs border border-stone-200">
-                      {item.blogCategory?.name || 'Journal'}
-                    </span>
-                  </div>
-                </Link>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+            {recentBlogs.map((item) => {
+              const itemSlug = item.basicInfo?.slug || item.slug || item._id;
+              const itemTitle = item.basicInfo?.title || item.title;
+              const itemAuthor = item.basicInfo?.author || item.author || brandName;
 
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                  <div className="space-y-1.5">
-                    <span className="text-[11px] text-stone-400">{item.basicInfo?.readTime || item.readTime || '3 min read'}</span>
-                    <h3 className="font-serif font-bold text-base text-stone-900 group-hover:text-[#8b6f4e] transition-colors leading-snug line-clamp-2">
-                      <Link to={`/blog/${item.basicInfo?.slug || item.slug || item._id}`}>
-                        {item.basicInfo?.title || item.title}
-                      </Link>
-                    </h3>
-                  </div>
+              return (
+                <article
+                  key={item._id}
+                  className="group bg-white rounded-2xl border border-stone-200/85 overflow-hidden shadow-2xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
+                >
                   <Link
-                    to={`/blog/${item.basicInfo?.slug || item.slug || item._id}`}
-                    className="text-xs font-semibold text-[#8b6f4e] hover:underline"
+                    to={`/blog/${itemSlug}`}
+                    className="relative block h-48 sm:h-52 overflow-hidden bg-[#f8f6f2] p-2 shrink-0"
                   >
-                    Read Story →
+                    <img
+                      src={item.image?.url || item.image || FALLBACK_IMAGE}
+                      alt={itemTitle}
+                      className="w-full h-full object-contain rounded-xl group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
+                    <div className="absolute top-3 left-3">
+                      <span
+                        style={{
+                          color: 'var(--btn-primary-bg, #8b6f4e)',
+                          borderColor:
+                            'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 26%, #d6d3d1)',
+                        }}
+                        className="px-2.5 py-1 bg-white/95 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider rounded-full shadow-xs border"
+                      >
+                        {item.blogCategory?.name || 'Journal'}
+                      </span>
+                    </div>
                   </Link>
-                </div>
-              </article>
-            ))}
+
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-1.5 text-[11px] text-stone-500 font-medium">
+                        <HiOutlineClock className="w-3.5 h-3.5 text-stone-400" />
+                        <span>{item.basicInfo?.readTime || item.readTime || '3 min read'}</span>
+                      </div>
+                      <h3 className="font-serif font-semibold text-base sm:text-lg text-stone-900 group-hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors leading-snug line-clamp-2">
+                        <Link to={`/blog/${itemSlug}`}>{itemTitle}</Link>
+                      </h3>
+                    </div>
+
+                    <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-stone-500 truncate">{itemAuthor}</span>
+                      <Link
+                        to={`/blog/${itemSlug}`}
+                        style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                        className="inline-flex items-center gap-1 text-xs font-semibold shrink-0 group-hover:gap-1.5 transition-all"
+                      >
+                        <span>Read Story</span>
+                        <HiOutlineArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
 
       {/* Embedded CSS for styled HTML content */}
       <style>{`
+        .article-body > :first-child {
+          margin-top: 0;
+        }
+        .article-body > :last-child {
+          margin-bottom: 0;
+        }
         .article-body h1 {
-          font-size: 2rem;
-          font-weight: 700;
+          font-size: 1.75rem;
+          font-weight: 600;
           color: #1c1917;
           margin-top: 2rem;
           margin-bottom: 0.75rem;
-          font-family: serif;
+          font-family: var(--jewel-heading-font, Georgia, serif);
+          line-height: 1.25;
         }
         .article-body h2 {
-          font-size: 1.6rem;
-          font-weight: 700;
+          font-size: 1.45rem;
+          font-weight: 600;
           color: #1c1917;
           margin-top: 1.75rem;
           margin-bottom: 0.65rem;
-          font-family: serif;
+          font-family: var(--jewel-heading-font, Georgia, serif);
+          line-height: 1.3;
         }
         .article-body h3 {
-          font-size: 1.3rem;
+          font-size: 1.2rem;
           font-weight: 600;
-          color: #292524;
+          color: #1c1917;
           margin-top: 1.5rem;
           margin-bottom: 0.5rem;
+          font-family: var(--jewel-heading-font, Georgia, serif);
+          line-height: 1.35;
         }
         .article-body p {
-          margin-top: 1rem;
-          margin-bottom: 1rem;
+          margin-top: 0.9rem;
+          margin-bottom: 0.9rem;
           line-height: 1.8;
-          color: #292524;
+          color: #44403c;
+        }
+        .article-body strong {
+          color: #1c1917;
+          font-weight: 600;
+        }
+        .article-body a {
+          color: var(--btn-primary-bg, #8b6f4e);
+          text-decoration: underline;
+          text-underline-offset: 3px;
         }
         .article-body blockquote {
-          border-left: 4px solid #8b6f4e;
-          padding-left: 1.25rem;
-          margin: 1.75rem 0;
+          border-left: 4px solid var(--btn-primary-bg, #8b6f4e);
+          padding: 0.85rem 1.25rem;
+          margin: 1.65rem 0;
           font-style: italic;
           color: #44403c;
-          background: #faf8f5;
-          padding-top: 0.75rem;
-          padding-bottom: 0.75rem;
+          background: color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, #faf8f5);
           border-radius: 0 12px 12px 0;
         }
         .article-body ul {
           list-style-type: disc;
-          padding-left: 1.75rem;
-          margin: 1rem 0;
+          padding-left: 1.5rem;
+          margin: 0.9rem 0;
         }
         .article-body ol {
           list-style-type: decimal;
-          padding-left: 1.75rem;
-          margin: 1rem 0;
+          padding-left: 1.5rem;
+          margin: 0.9rem 0;
         }
         .article-body li {
-          margin-bottom: 0.4rem;
-          line-height: 1.7;
+          margin-bottom: 0.45rem;
+          line-height: 1.75;
+          color: #44403c;
+        }
+        .article-body ul li::marker,
+        .article-body ol li::marker {
+          color: var(--btn-primary-bg, #8b6f4e);
         }
         .article-body img {
-          border-radius: 16px;
-          margin: 2rem auto;
-          box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+          border-radius: 14px;
+          margin: 1.75rem auto;
+          box-shadow: 0 10px 28px rgba(0,0,0,0.06);
           max-width: 100%;
         }
         .article-body hr {
           border: none;
           border-top: 1px solid #e7e5e4;
-          margin: 2.5rem 0;
+          margin: 2rem 0;
         }
       `}</style>
     </article>

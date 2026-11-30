@@ -275,10 +275,10 @@ const Home = () => {
         const featuredSelections = themeConfig?.featuredSelections || [];
 
         const getFeaturedItemLink = (item) => {
-          if (Array.isArray(item.productIds) && item.productIds.length > 0) {
+          if (item?._id) {
             return `/shop?featured=${encodeURIComponent(item._id)}`;
           }
-          const cat = item.categoryId;
+          const cat = item?.categoryId;
           if (cat?.slug || cat?._id) {
             return `/shop?category=${encodeURIComponent(cat.slug || cat._id)}`;
           }

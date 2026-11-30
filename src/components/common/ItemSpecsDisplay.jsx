@@ -4,7 +4,7 @@
  * Reusable luxury specification grid and diamond badge component.
  * Used across CartDrawer, Cart, Checkout, and Profile order items.
  */
-export default function ItemSpecsDisplay({ specs, className = '' }) {
+export default function ItemSpecsDisplay({ specs, className = '', showDivider = true, layout = 'columns' }) {
   if (!specs) return null;
 
   const {
@@ -21,6 +21,17 @@ export default function ItemSpecsDisplay({ specs, className = '' }) {
   } = specs;
 
   if (!diamondType && !hasSpecs) return null;
+
+  const horizontalItems = layout === 'horizontal'
+    ? [
+        metalDisplay ? { label: 'METAL', value: isSilver ? 'SILVER' : metalDisplay } : null,
+        metalColor ? { label: 'COLOR', value: metalColor } : null,
+        caratWeight != null ? { label: 'CARAT', value: caratWeight } : null,
+        clarityDisplay ? { label: 'CLARITY', value: clarityDisplay } : null,
+        diamondShape ? { label: 'SHAPE', value: diamondShape } : null,
+        sizeDisplay ? { label: 'SIZE', value: sizeDisplay } : null,
+      ].filter(Boolean)
+    : [];
 
   return (
     <div className={className}>
@@ -40,9 +51,29 @@ export default function ItemSpecsDisplay({ specs, className = '' }) {
         </div>
       )}
 
+      {/* Horizontal Label-over-Value Row */}
+      {layout === 'horizontal' && horizontalItems.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap items-start gap-x-8 sm:gap-x-12 gap-y-2">
+          {horizontalItems.map((spec) => (
+            <div key={spec.label} className="leading-tight">
+              <span className="block text-[10px] font-medium uppercase tracking-wider text-stone-400">
+                {spec.label}
+              </span>
+              <span className="block text-xs font-bold uppercase text-stone-900 mt-0.5">
+                {spec.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Attributes Grid */}
-      {hasSpecs && (
-        <div className={`mt-2 ${hasRightCol ? 'grid grid-cols-2' : 'flex'} text-[9px] sm:text-[10px] tracking-wide uppercase font-sans border-b border-stone-200/70 pb-2`}>
+      {layout !== 'horizontal' && hasSpecs && (
+        <div
+          className={`mt-2 ${hasRightCol ? 'grid grid-cols-2' : 'flex'} text-[9px] sm:text-[10px] tracking-wide uppercase font-sans ${
+            showDivider ? 'border-b border-stone-200/70 pb-2' : ''
+          }`}
+        >
           {/* Left Column */}
           <div className={`${hasRightCol ? 'border-r border-stone-200/70 pr-2' : ''} space-y-1`}>
             {metalDisplay && (

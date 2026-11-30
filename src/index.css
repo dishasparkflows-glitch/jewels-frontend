@@ -155,9 +155,13 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 15%, transparent);
 }
 
+.input-theme-focus-within:hover {
+  border-color: color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 55%, transparent);
+}
+
 .input-theme-focus-within:focus-within {
   border-color: var(--btn-primary-bg, #8b6f4e) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 15%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 18%, transparent);
 }
 
 /* One visual language for every customer facing route. */
@@ -451,4 +455,47 @@ input.autofill-neutral:-webkit-autofill:active {
 
 .animate-fadeIn {
   animation: luxuryFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Compact policy content layout inside StaticPageView */
+.policy-rich-content {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.policy-rich-content div[style*="padding"],
+.policy-rich-content div[style*="border"],
+.policy-rich-content section[style*="padding"],
+.policy-rich-content section[style*="border"] {
+  padding: 0.75rem 1rem !important;
+  margin-bottom: 0.625rem !important;
+  max-width: 100% !important;
+  border-radius: 8px !important;
+}
+.policy-rich-content h2,
+.policy-rich-content h3,
+.policy-rich-content h4 {
+  font-size: 0.875rem !important;
+  font-weight: 700;
+  color: #1c1917;
+  line-height: 1.35 !important;
+  margin-top: 0.25rem !important;
+  margin-bottom: 0.4rem !important;
+}
+.policy-rich-content p,
+.policy-rich-content li,
+.policy-rich-content div[style*="font-size"],
+.policy-rich-content span[style*="font-size"] {
+  font-size: 0.75rem !important;
+  color: #475569;
+  line-height: 1.55 !important;
+}
+.policy-rich-content p,
+.policy-rich-content li {
+  margin-top: 0.2rem !important;
+  margin-bottom: 0.2rem !important;
+}
+.policy-rich-content ul,
+.policy-rich-content ol {
+  margin-top: 0.25rem !important;
+  margin-bottom: 0.25rem !important;
 }

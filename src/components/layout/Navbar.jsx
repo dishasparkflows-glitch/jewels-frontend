@@ -11,7 +11,6 @@ import { productsAPI } from '../../api/services';
 import { formatProductPrice } from '../../utils/productCard';
 import { getImageUrl } from '../../utils/imageUrl';
 import {
-  HiOutlineShoppingCart,
   HiOutlineUser,
   HiOutlineSearch,
   HiOutlineMenu,
@@ -497,9 +496,9 @@ const Navbar = () => {
           <div ref={searchContainerRef} className="flex-1 max-w-sm lg:max-w-md xl:max-w-lg mx-auto hidden md:block relative z-40">
             <form
               onSubmit={handleSearch}
-              className="relative flex items-center w-full h-9 sm:h-10 rounded-full bg-white border border-stone-200/90 shadow-2xs hover:border-[#8b6f4e]/60 focus-within:border-[#8b6f4e] focus-within:ring-2 focus-within:ring-[#8b6f4e]/20 transition-all duration-300"
+              className="group relative flex items-center w-full h-9 sm:h-10 rounded-full bg-white border border-stone-200/90 shadow-2xs input-theme-focus-within transition-all duration-300"
             >
-              <HiOutlineSearch className="w-4 h-4 ml-3.5 text-stone-400 shrink-0 pointer-events-none transition-colors" />
+              <HiOutlineSearch className="w-4 h-4 ml-3.5 text-stone-400 group-focus-within:text-[var(--btn-primary-bg,#8b6f4e)] shrink-0 pointer-events-none transition-colors" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -523,7 +522,7 @@ const Navbar = () => {
                     setShowSearchDropdown(false);
                   }
                 }}
-                className="w-full bg-transparent px-2.5 text-xs sm:text-[13px] text-stone-900 placeholder:text-stone-400 font-normal focus:outline-none"
+                className="w-full bg-transparent pl-2.5 pr-3.5 text-xs sm:text-[13px] text-stone-900 placeholder:text-stone-400 font-normal focus:outline-none"
               />
 
               {searchQuery && (
@@ -534,25 +533,12 @@ const Navbar = () => {
                     setShowSearchDropdown(false);
                     searchInputRef.current?.focus();
                   }}
-                  className="p-1 mr-1 text-stone-400 hover:text-stone-700 rounded-full hover:bg-stone-100 transition-colors cursor-pointer"
+                  className="p-1 mr-2 text-stone-400 hover:text-stone-700 rounded-full hover:bg-stone-100 transition-colors cursor-pointer"
                   title="Clear search"
                 >
                   <HiOutlineX className="w-3.5 h-3.5" />
                 </button>
               )}
-
-              <button
-                type="submit"
-                aria-label="Submit search"
-                style={{
-                  backgroundColor: 'var(--btn-primary-bg, #8c6536)',
-                  color: 'var(--btn-primary-text, #ffffff)',
-                }}
-                className="mr-1 w-7 h-7 sm:w-8 sm:h-8 rounded-full hover:opacity-90 active:scale-95 flex items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
-                title="Search"
-              >
-                <HiOutlineSearch className="w-3.5 h-3.5 stroke-[2.2]" />
-              </button>
             </form>
 
             {/* Desktop Instant Search Dropdown (Matches Screenshot) */}
@@ -757,34 +743,36 @@ const Navbar = () => {
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="p-1.5 sm:p-2 opacity-80 hover:opacity-100 transition-opacity relative"
+                className="w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full hover:bg-stone-100/70 opacity-85 hover:opacity-100 transition-all relative shrink-0"
                 title="My Wishlist"
               >
-                <HiOutlineHeart className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-                {wishlistCount > 0 && (
-                  <span
-                    style={{ '--tw-ring-color': 'var(--storefront-header-bg, #201e1b)' }}
-                    className="absolute -top-1 -right-1 bg-[#e11d48] text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-bold shadow-md ring-2 transition-transform animate-scaleIn"
-                  >
-                    {wishlistCount}
-                  </span>
-                )}
+                <span className="relative inline-flex items-center justify-center">
+                  <HiOutlineHeart className="w-[19px] h-[19px] sm:w-5 sm:h-5" />
+                  {wishlistCount > 0 && (
+                    <span
+                      style={{ '--tw-ring-color': 'var(--storefront-header-bg, #ffffff)' }}
+                      className="absolute -top-1.5 -right-2 bg-[#e11d48] text-white text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-bold leading-none shadow-sm ring-2 transition-transform animate-scaleIn"
+                    >
+                      {wishlistCount}
+                    </span>
+                  )}
+                </span>
               </Link>
             ) : (
               <button
                 type="button"
                 onClick={() => openLoginModal(() => navigate('/wishlist'))}
-                className="p-1.5 sm:p-2 opacity-80 hover:opacity-100 transition-opacity relative cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full hover:bg-stone-100/70 opacity-85 hover:opacity-100 transition-all relative cursor-pointer shrink-0"
                 title="My Wishlist"
               >
-                <HiOutlineHeart className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+                <HiOutlineHeart className="w-[19px] h-[19px] sm:w-5 sm:h-5" />
               </button>
             )}
 
             {/* User Account / Profile */}
-            <div className="relative">
+            <div className="relative flex items-center shrink-0">
               {user ? (
-                <div className="relative" ref={userDropdownRef}>
+                <div className="relative flex items-center" ref={userDropdownRef}>
                   <button
                     onClick={() => {
                       setUserDropdownOpen((prev) => {
@@ -797,7 +785,7 @@ const Navbar = () => {
                         return next;
                       });
                     }}
-                    className="flex items-center gap-2 p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center p-0.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
                     title="Account"
                     aria-label="Account menu"
                   >
@@ -909,7 +897,7 @@ const Navbar = () => {
                 <button
                   type="button"
                   onClick={() => openLoginModal()}
-                  className="p-1.5 sm:p-2 opacity-80 hover:opacity-100 transition-opacity block cursor-pointer"
+                  className="w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full hover:bg-stone-100/70 opacity-85 hover:opacity-100 transition-all cursor-pointer shrink-0"
                   title="Sign In"
                 >
                   <HiOutlineUser className="w-5 h-5" />
@@ -917,24 +905,37 @@ const Navbar = () => {
               )}
             </div>
 
-            {/* Shopping Cart with always-visible live badge */}
+            {/* Shopping Bag with always-visible live badge */}
             <button
               type="button"
               onClick={() => setCartDrawerOpen(true)}
-              className="p-1.5 sm:p-2 opacity-85 hover:opacity-100 transition-opacity relative cursor-pointer"
-              title="Shopping Cart"
-              aria-label={`Open shopping cart, ${totalItems || 0} items`}
+              className="w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full hover:bg-stone-100/70 opacity-85 hover:opacity-100 transition-all relative cursor-pointer shrink-0"
+              title="Shopping Bag"
+              aria-label={`Open shopping bag, ${totalItems || 0} items`}
               aria-expanded={cartDrawerOpen}
             >
               <span className="relative inline-flex items-center justify-center">
-                <HiOutlineShoppingCart className="w-5 h-5 sm:w-[22px] sm:h-[22px]" />
+                <svg
+                  className="w-[19px] h-[19px] sm:w-5 sm:h-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                  <path d="M3 6h18" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
                 <span
                   style={{
                     backgroundColor: 'var(--btn-primary-bg, #8b6f4e)',
                     color: 'var(--btn-primary-text, #ffffff)',
                     '--tw-ring-color': 'var(--storefront-header-bg, #ffffff)',
                   }}
-                  className="absolute -top-2 -right-2 text-[9.5px] min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center font-bold leading-none shadow-xs ring-2"
+                  className="absolute -top-1.5 -right-2 text-[9px] min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center font-bold leading-none shadow-sm ring-2"
                 >
                   {totalItems || 0}
                 </span>
@@ -967,36 +968,26 @@ const Navbar = () => {
         >
           <form
             onSubmit={handleSearch}
-            className="relative flex items-center w-full h-11 rounded-full bg-white border border-stone-200 shadow-xs focus-within:border-[#8b6f4e] transition-all"
+            className="group relative flex items-center w-full h-11 rounded-full bg-white border border-stone-200 shadow-xs input-theme-focus-within transition-all"
           >
-            <HiOutlineSearch className="w-4 h-4 ml-3.5 text-stone-400 pointer-events-none shrink-0" />
+            <HiOutlineSearch className="w-4 h-4 ml-3.5 text-stone-400 group-focus-within:text-[var(--btn-primary-bg,#8b6f4e)] pointer-events-none shrink-0 transition-colors" />
             <input
               type="text"
               autoFocus
               placeholder="Search jewellery, diamonds, rings..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-transparent px-3 text-xs text-stone-900 placeholder:text-stone-400 font-medium focus:outline-none"
+              className="w-full bg-transparent pl-3 pr-3.5 text-xs text-stone-900 placeholder:text-stone-400 font-medium focus:outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="p-1 mr-1 text-stone-400 hover:text-stone-700"
+                className="p-1 mr-2 text-stone-400 hover:text-stone-700"
               >
                 <HiOutlineX className="w-4 h-4" />
               </button>
             )}
-            <button
-              type="submit"
-              style={{
-                backgroundColor: 'var(--btn-primary-bg, #8c6536)',
-                color: 'var(--btn-primary-text, #ffffff)',
-              }}
-              className="mr-1 w-8 h-8 rounded-full hover:opacity-90 flex items-center justify-center shrink-0 cursor-pointer shadow-xs active:scale-95"
-            >
-              <HiOutlineSearch className="w-3.5 h-3.5 stroke-[2.2]" />
-            </button>
           </form>
 
           {/* Mobile Search Results */}
@@ -1060,36 +1051,26 @@ const Navbar = () => {
           <div className="relative w-full">
             <form
               onSubmit={handleSearch}
-              className="relative flex items-center w-full h-11 rounded-full bg-white border border-stone-200 shadow-xs focus-within:border-[#8b6f4e] transition-all"
+              className="group relative flex items-center w-full h-11 rounded-full bg-white border border-stone-200 shadow-xs input-theme-focus-within transition-all"
             >
-              <HiOutlineSearch className="w-4 h-4 ml-3.5 text-stone-400 pointer-events-none shrink-0" />
+              <HiOutlineSearch className="w-4 h-4 ml-3.5 text-stone-400 group-focus-within:text-[var(--btn-primary-bg,#8b6f4e)] pointer-events-none shrink-0 transition-colors" />
               <input
                 type="text"
                 placeholder="Search jewellery, diamonds..."
                 value={searchQuery}
                 onFocus={() => { if (searchResults.length > 0) setShowSearchDropdown(true); }}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent px-3 text-xs text-stone-900 placeholder:text-stone-400 font-medium focus:outline-none"
+                className="w-full bg-transparent pl-3 pr-3.5 text-xs text-stone-900 placeholder:text-stone-400 font-medium focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="p-1 mr-1 text-stone-400 hover:text-stone-700"
+                  className="p-1 mr-2 text-stone-400 hover:text-stone-700"
                 >
                   <HiOutlineX className="w-4 h-4" />
                 </button>
               )}
-              <button
-                type="submit"
-                style={{
-                  backgroundColor: 'var(--btn-primary-bg, #8c6536)',
-                  color: 'var(--btn-primary-text, #ffffff)',
-                }}
-                className="mr-1 w-8 h-8 rounded-full hover:opacity-90 flex items-center justify-center shrink-0 cursor-pointer shadow-xs active:scale-95"
-              >
-                <HiOutlineSearch className="w-3.5 h-3.5 stroke-[2.2]" />
-              </button>
             </form>
             {showSearchDropdown && searchQuery.trim().length >= 2 && (
               <div className="mt-2 bg-white border border-stone-200 rounded-2xl shadow-xl p-3 text-left animate-fadeIn">

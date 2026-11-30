@@ -38,6 +38,7 @@ import {
   HiOutlineTag,
   HiOutlineTruck,
   HiOutlineShoppingCart,
+  HiOutlineShoppingBag,
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
 } from 'react-icons/hi';
@@ -142,39 +143,39 @@ const renderStatusBadge = (status = '') => {
   const s = String(status).toLowerCase();
   if (['delivered', 'completed'].includes(s)) {
     return (
-      <span className="px-3.5 py-1 rounded-full text-xs font-medium bg-[#eaf7ee] text-[#1b7a3a] border border-[#c4e8ce]/80 inline-flex items-center gap-1.5 shadow-2xs">
-        <HiOutlineCheck className="w-3.5 h-3.5 stroke-[2.5]" />
+      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#eaf7ee] text-[#1b7a3a] border border-[#c4e8ce]/80 inline-flex items-center gap-1">
+        <HiOutlineCheck className="w-3 h-3 stroke-[2.5]" />
         <span>Delivered</span>
       </span>
     );
   }
   if (['shipped', 'out_for_delivery'].includes(s)) {
     return (
-      <span className="px-3.5 py-1 rounded-full text-xs font-medium bg-[#e8f7fa] text-[#117688] border border-[#bee7ee]/80 inline-flex items-center gap-1.5 shadow-2xs">
-        <HiOutlineTruck className="w-3.5 h-3.5 text-[#117688]" />
+      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#e8f7fa] text-[#117688] border border-[#bee7ee]/80 inline-flex items-center gap-1">
+        <HiOutlineTruck className="w-3 h-3 text-[#117688]" />
         <span className="capitalize">{s === 'out_for_delivery' ? 'Out for Delivery' : 'Shipped'}</span>
       </span>
     );
   }
-  if (['processing', 'confirmed'].includes(s)) {
+  if (['processing', 'confirmed', 'accepted'].includes(s)) {
     return (
-      <span className="px-3.5 py-1 rounded-full text-xs font-medium bg-[#eaf1fb] text-[#1e58a7] border border-[#c7dcf7]/80 inline-flex items-center gap-1.5 shadow-2xs">
-        <HiOutlineClock className="w-3.5 h-3.5 text-[#1e58a7]" />
+      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#eaf1fb] text-[#1e58a7] border border-[#c7dcf7]/80 inline-flex items-center gap-1">
+        <HiOutlineCheck className="w-3 h-3 text-[#1e58a7]" />
         <span className="capitalize">{s}</span>
       </span>
     );
   }
   if (['cancelled', 'rejected'].includes(s)) {
     return (
-      <span className="px-3.5 py-1 rounded-full text-xs font-medium bg-[#fdeeed] text-[#9e2724] border border-[#f7c9c7]/80 inline-flex items-center gap-1.5 shadow-2xs">
-        <HiOutlineX className="w-3.5 h-3.5" />
+      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fdeeed] text-[#9e2724] border border-[#f7c9c7]/80 inline-flex items-center gap-1">
+        <HiOutlineX className="w-3 h-3" />
         <span className="capitalize">Cancelled</span>
       </span>
     );
   }
   return (
-    <span className="px-3.5 py-1 rounded-full text-xs font-medium bg-[#fdeee0] text-[#935418] border border-[#f3d7bc]/80 inline-flex items-center gap-1.5 shadow-2xs">
-      <HiOutlineClock className="w-3.5 h-3.5 text-[#935418]" />
+    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#fdeee0] text-[#935418] border border-[#f3d7bc]/80 inline-flex items-center gap-1">
+      <HiOutlineClock className="w-3 h-3 text-[#935418]" />
       <span className="capitalize">{status || 'Pending'}</span>
     </span>
   );
@@ -219,7 +220,13 @@ const getStatusBannerInfo = (status = '') => {
     title: status ? String(status).charAt(0).toUpperCase() + String(status).slice(1) : 'Processing',
     description: 'Your order has been placed and is being prepared.',
     icon: (
-      <div className="w-8 h-8 rounded-full bg-[#a36829] text-white flex items-center justify-center shrink-0 shadow-xs">
+      <div
+        style={{
+          backgroundColor: 'var(--btn-primary-bg, #8b6f4e)',
+          color: 'var(--btn-primary-text, #ffffff)',
+        }}
+        className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-xs"
+      >
         <HiOutlineClock className="w-[18px] h-[18px]" />
       </div>
     ),
@@ -298,34 +305,6 @@ const Profile = () => {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [trackingOrder, setTrackingOrder] = useState(null);
   const [reorderingId, setReorderingId] = useState(null);
-  const [downloadingOrderId, setDownloadingOrderId] = useState(null);
-
-  // Download Invoice Handler
-  const handleDownloadInvoice = async (order) => {
-    const orderId = order?._id || order?.id;
-    if (!orderId) return;
-    try {
-      setDownloadingOrderId(orderId);
-      const res = await ordersAPI.downloadInvoice(orderId);
-      const blob = new Blob([res.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      const safeOrderNum = (order.orderNumber || 'ORD').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const brandPrefix = (brandName || 'Jewels').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').toUpperCase() || 'JEWELS';
-      link.setAttribute('download', `${brandPrefix}_INVOICE_${safeOrderNum}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      toast.success('Invoice downloaded successfully! 📄');
-    } catch (err) {
-      console.error('Invoice download failed:', err);
-      toast.error('Could not download invoice. Please try again.');
-    } finally {
-      setDownloadingOrderId(null);
-    }
-  };
 
   // Review state
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -877,9 +856,9 @@ const Profile = () => {
     user?.profile?.firstName || userFullName?.split(' ')[0] || 'Guest';
 
   return (
-    <div className="bg-[#fcfbfa] min-h-screen text-[#22201e] font-sans antialiased py-6 sm:py-8 px-3 sm:px-5 lg:px-6">
+    <div className="bg-[#fcfbfa] min-h-screen text-[#22201e] font-sans antialiased py-6 sm:py-8 px-3 sm:px-5 lg:px-8">
       <SEO title="My Account & Orders" noindex={true} />
-      <div className="max-w-6xl mx-auto space-y-5">
+      <div className="max-w-7xl mx-auto space-y-5">
         {/* Top Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -1474,19 +1453,27 @@ const Profile = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-[#FAF7F2] rounded-2xl border border-[#EFE8DD] p-3 sm:p-4 space-y-3 sm:space-y-3.5">
-                    <div className="flex items-center justify-center text-center pb-0.5">
-                      <h2
-                        id="orders-section-heading"
-                        style={{
-                          fontFamily: '"Cormorant Garamond", Georgia, serif',
-                          fontVariantNumeric: 'lining-nums',
-                          fontFeatureSettings: '"lnum" 1',
-                        }}
-                        className="text-lg sm:text-xl font-medium sm:font-semibold text-[#1c1917] tracking-normal leading-tight lining-nums"
-                      >
-                        Order History ({orderPagination.totalDocs || orders.length})
-                      </h2>
+                  <div className="space-y-3.5">
+                    <div className="bg-white rounded-xl border border-stone-200/80 px-4 sm:px-5 py-3.5 shadow-2xs flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <h2
+                          id="orders-section-heading"
+                          style={{
+                            fontFamily: '"Cormorant Garamond", Georgia, serif',
+                            fontVariantNumeric: 'lining-nums',
+                            fontFeatureSettings: '"lnum" 1',
+                          }}
+                          className="text-lg sm:text-xl font-semibold text-[#1c1917] tracking-normal leading-tight lining-nums"
+                        >
+                          Order History
+                        </h2>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FAF7F2] text-stone-700 border border-[#EFE8DD] tabular-nums">
+                          {orderPagination.totalDocs || orders.length}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-stone-400 font-medium hidden sm:inline">
+                        Track and manage your orders
+                      </span>
                     </div>
 
                     <div className={`space-y-3.5 transition-opacity duration-200 ${ordersLoading ? 'opacity-60 pointer-events-none' : ''}`}>
@@ -1494,6 +1481,8 @@ const Profile = () => {
                         const orderDate = formatOrderDate(order.meta?.createdAt || order.createdAt);
                         const totalAmount = order.pricing?.total ?? order.totalAmount ?? 0;
                         const status = String(order.orderStatus || 'pending').toLowerCase();
+                        const orderItems = Array.isArray(order.items) ? order.items : [];
+                        const itemCount = orderItems.reduce((sum, it) => sum + (Number(it?.quantity) || 1), 0);
 
                         const orderNumText = order.orderNumber
                           ? order.orderNumber.startsWith('Order')
@@ -1504,225 +1493,226 @@ const Profile = () => {
                         return (
                           <div
                             key={order._id || order.id}
-                            className="bg-white rounded-2xl border border-[#EFE8DD] p-4 sm:p-5 space-y-3.5 shadow-2xs transition-all hover:shadow-xs"
+                            className="bg-white rounded-2xl border border-[#ece6dd] shadow-2xs transition-all hover:border-[#8b6f4e]/40 hover:shadow-xs overflow-hidden"
                           >
-                            {/* Top Header Row */}
-                            <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-stone-100">
-                              <div className="flex items-center gap-3.5 flex-wrap">
-                                <span className="font-mono font-semibold text-xs text-stone-800 bg-[#FAF7F2] border border-[#EFE8DD] px-3.5 py-1 rounded-full">
-                                  {orderNumText}
+                            {/* Top Header Strip */}
+                            <div className="px-4 sm:px-6 py-3 bg-[#fcfaf7] border-b border-stone-100 flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+                                <span className="inline-flex items-center gap-2 font-semibold text-xs sm:text-sm text-stone-900">
+                                  <HiOutlineShoppingBag
+                                    style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                                    className="w-4 h-4 shrink-0"
+                                  />
+                                  <span>{orderNumText}</span>
                                 </span>
                                 {orderDate && (
-                                  <span className="text-stone-700 font-normal flex items-center gap-1.5 text-xs">
-                                    <HiOutlineCalendar className="w-4 h-4 text-stone-500" />
+                                  <span className="text-stone-500 font-normal inline-flex items-center gap-1.5 text-xs">
+                                    <HiOutlineCalendar className="w-3.5 h-3.5 text-stone-400" />
                                     {orderDate}
                                   </span>
                                 )}
                               </div>
 
-                              <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-4 sm:gap-5">
                                 {renderStatusBadge(status)}
-                                <span className="font-bold text-stone-900 text-base sm:text-lg ml-1">
-                                  ₹{Number(totalAmount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                                </span>
+                                <div className="text-right leading-tight">
+                                  <span className="text-[11px] font-normal text-stone-500 block">
+                                    Order Total
+                                  </span>
+                                  <span className="font-bold text-stone-900 text-sm sm:text-base tabular-nums">
+                                    ₹{Number(totalAmount).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                  </span>
+                                </div>
                               </div>
                             </div>
 
                             {/* Items in Order */}
-                            <div className="space-y-4">
-                              {Array.isArray(order.items) &&
-                                order.items.map((item, idx) => {
-                                  const itemThumb = resolveItemImage(item);
-                                  const itemSku =
-                                    item.sku ||
-                                    item.productId?.basicInfo?.sku || '';
-                                  const productLink = resolveProductLink(item);
+                            <div className="divide-y divide-stone-100 px-4 sm:px-6">
+                              {orderItems.map((item, idx) => {
+                                const itemThumb = resolveItemImage(item);
+                                const itemSku =
+                                  item.sku ||
+                                  item.productId?.basicInfo?.sku || '';
+                                const productLink = resolveProductLink(item);
+                                const itemTotal = Number(item.totalItemPrice || item.price || 0);
 
-                                  return (
-                                    <div
-                                      key={item._id || idx}
-                                      className="flex items-center justify-between gap-4"
-                                    >
-                                      <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                return (
+                                  <div
+                                    key={item._id || idx}
+                                    className="py-4 sm:py-5 flex items-start justify-between gap-4 sm:gap-5"
+                                  >
+                                    <div className="flex items-start gap-4 min-w-0 flex-1">
+                                      {productLink ? (
+                                        <Link
+                                          to={productLink}
+                                          className="w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-xl bg-[#FAF7F2] border border-[#EFE8DD]/80 p-2 flex items-center justify-center shrink-0 overflow-hidden hover:border-[#8b6f4e]/50 hover:shadow-2xs transition-all group cursor-pointer"
+                                          title="View Product Details"
+                                        >
+                                          {itemThumb ? (
+                                            <img
+                                              src={getImageUrl(itemThumb)}
+                                              alt={item.title || 'Product'}
+                                              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                                              onError={(e) => {
+                                                e.currentTarget.style.display = 'none';
+                                                if (e.currentTarget.parentElement) {
+                                                  e.currentTarget.parentElement.innerHTML =
+                                                    '<span class="text-xl">💍</span>';
+                                                }
+                                              }}
+                                            />
+                                          ) : (
+                                            <span className="text-xl">💍</span>
+                                          )}
+                                        </Link>
+                                      ) : (
+                                        <div className="w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-xl bg-[#FAF7F2] border border-[#EFE8DD]/80 p-2 flex items-center justify-center shrink-0 overflow-hidden">
+                                          {itemThumb ? (
+                                            <img
+                                              src={getImageUrl(itemThumb)}
+                                              alt={item.title || 'Product'}
+                                              className="w-full h-full object-contain"
+                                              onError={(e) => {
+                                                e.currentTarget.style.display = 'none';
+                                                if (e.currentTarget.parentElement) {
+                                                  e.currentTarget.parentElement.innerHTML =
+                                                    '<span class="text-xl">💍</span>';
+                                                }
+                                              }}
+                                            />
+                                          ) : (
+                                            <span className="text-xl">💍</span>
+                                          )}
+                                        </div>
+                                      )}
+
+                                      <div className="min-w-0 flex-1 space-y-1">
                                         {productLink ? (
                                           <Link
                                             to={productLink}
-                                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#FAF7F2] border border-[#EFE8DD] p-1.5 flex items-center justify-center shrink-0 overflow-hidden hover:border-[#8b6f4e]/50 hover:shadow-2xs transition-all group cursor-pointer"
-                                            title="View Product Details"
+                                            className="font-semibold text-stone-900 text-sm sm:text-[15px] leading-snug line-clamp-2 hover:text-[#8b6f4e] transition-colors cursor-pointer"
+                                            title={item.title || 'Jewellery Item'}
                                           >
-                                            {itemThumb ? (
-                                              <img
-                                                src={getImageUrl(itemThumb)}
-                                                alt={item.title || 'Product'}
-                                                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                                                onError={(e) => {
-                                                  e.currentTarget.style.display = 'none';
-                                                  if (e.currentTarget.parentElement) {
-                                                    e.currentTarget.parentElement.innerHTML =
-                                                      '<span class="text-xl">💍</span>';
-                                                  }
-                                                }}
-                                              />
-                                            ) : (
-                                              <span className="text-xl">💍</span>
-                                            )}
+                                            {item.title || 'Jewellery Item'}
                                           </Link>
                                         ) : (
-                                          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#FAF7F2] border border-[#EFE8DD] p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
-                                            {itemThumb ? (
-                                              <img
-                                                src={getImageUrl(itemThumb)}
-                                                alt={item.title || 'Product'}
-                                                className="w-full h-full object-contain"
-                                                onError={(e) => {
-                                                  e.currentTarget.style.display = 'none';
-                                                  if (e.currentTarget.parentElement) {
-                                                    e.currentTarget.parentElement.innerHTML =
-                                                      '<span class="text-xl">💍</span>';
-                                                  }
-                                                }}
-                                              />
-                                            ) : (
-                                              <span className="text-xl">💍</span>
-                                            )}
-                                          </div>
+                                          <h4
+                                            className="font-semibold text-stone-900 text-sm sm:text-[15px] leading-snug line-clamp-2"
+                                            title={item.title || 'Jewellery Item'}
+                                          >
+                                            {item.title || 'Jewellery Item'}
+                                          </h4>
                                         )}
 
-                                        <div className="min-w-0 flex-1 space-y-1.5">
-                                          {productLink ? (
-                                            <Link
-                                              to={productLink}
-                                              className="font-bold text-stone-900 text-xs sm:text-sm leading-snug truncate block hover:text-[#8b6f4e] transition-colors cursor-pointer"
-                                              title={item.title || 'Jewellery Item'}
-                                            >
-                                              {item.title || 'Jewellery Item'}
-                                            </Link>
-                                          ) : (
-                                            <h4
-                                              className="font-bold text-stone-900 text-xs sm:text-sm leading-snug truncate"
-                                              title={item.title || 'Jewellery Item'}
-                                            >
-                                              {item.title || 'Jewellery Item'}
-                                            </h4>
+                                        {/* Compact SKU & Qty Line */}
+                                        <div className="flex flex-wrap items-center gap-x-5 gap-y-0.5 text-xs text-stone-500">
+                                          {itemSku && (
+                                            <span>
+                                              SKU: <span className="font-medium text-stone-700">{itemSku}</span>
+                                            </span>
                                           )}
-                                          {/* Attributes Grid & Details */}
-                                          {(() => {
-                                            const specs = getItemSpecs(item);
-
-                                            return (
-                                              <div className="space-y-1 pt-0.5">
-                                                <ItemSpecsDisplay specs={specs} />
-
-                                                {/* SKU & Quantity Badges */}
-                                                <div className="flex items-center gap-2 flex-wrap text-xs pt-0.5">
-                                                  {itemSku && (
-                                                    <span className="px-2.5 py-0.5 rounded-md bg-[#FAF7F2] border border-[#EFE8DD] text-stone-700 font-medium text-[11px]">
-                                                      Product Code: {itemSku}
-                                                    </span>
-                                                  )}
-                                                  <span className="px-2.5 py-0.5 rounded-md bg-[#FAF7F2] border border-[#EFE8DD] text-stone-700 font-medium text-[11px]">
-                                                    Qty: {item.quantity || 1}
-                                                  </span>
-                                                </div>
-                                              </div>
-                                            );
-                                          })()}
+                                          <span>
+                                            Qty: <span className="font-medium text-stone-700">{item.quantity || 1}</span>
+                                          </span>
                                         </div>
-                                      </div>
 
-                                      <div className="text-right shrink-0">
-                                        <div className="font-bold text-stone-900 text-sm sm:text-base">
-                                          ₹{Number(item.totalItemPrice || item.price || 0).toLocaleString('en-IN')}
-                                        </div>
-                                        {item.quantity > 1 && (
-                                          <div className="text-[11px] text-stone-400 mt-0.5">
-                                            ₹{Number(item.price || 0).toLocaleString('en-IN')} each
-                                          </div>
-                                        )}
+                                        {/* Attributes Horizontal Row */}
+                                        <ItemSpecsDisplay
+                                          specs={getItemSpecs(item)}
+                                          layout="horizontal"
+                                          showDivider={false}
+                                          className="pt-0.5"
+                                        />
                                       </div>
                                     </div>
-                                  );
-                                })}
+
+                                    <div className="text-right shrink-0 pt-0.5 leading-tight">
+                                      <span className="text-[11px] font-normal text-stone-500 block mb-0.5">
+                                        Item Price
+                                      </span>
+                                      <div className="font-bold text-stone-900 text-sm sm:text-base tabular-nums">
+                                        ₹{itemTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                                      </div>
+                                      {item.quantity > 1 && (
+                                        <div className="text-[10px] text-stone-400 mt-0.5 tabular-nums">
+                                          ₹{Number(item.price || 0).toLocaleString('en-IN')} each
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
 
                             {/* Card Footer: Actions */}
-                            <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 sm:gap-2.5 pt-2">
-                              <button
-                                type="button"
-                                onClick={() => handleDownloadInvoice(order)}
-                                disabled={downloadingOrderId === (order._id || order.id)}
-                                style={{
-                                  borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 30%, transparent)',
-                                  backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, white)',
-                                  color: 'var(--btn-primary-bg, #8b6f4e)',
-                                }}
-                                className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border hover:opacity-90 text-xs font-medium transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap disabled:opacity-50"
-                                title="Download Official Tax Invoice (PDF)"
-                              >
-                                <HiOutlineDocumentText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                <span>{downloadingOrderId === (order._id || order.id) ? 'Downloading...' : 'Download Invoice'}</span>
-                              </button>
-                              {Boolean(order.shiprocketInfo?.awbCode) && (
+                            <div className="px-4 sm:px-6 py-3 bg-[#fcfaf7]/60 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2.5">
+                              <span className="text-xs font-normal text-stone-500 hidden sm:inline">
+                                {itemCount} {itemCount === 1 ? 'Item' : 'Items'}
+                              </span>
+
+                              <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto">
+                                {Boolean(order.shiprocketInfo?.awbCode) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setTrackingOrder(order)}
+                                    style={{
+                                      borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 28%, transparent)',
+                                      backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, white)',
+                                      color: 'var(--btn-primary-bg, #8b6f4e)',
+                                    }}
+                                    className="px-4 py-2 rounded-full border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+                                  >
+                                    <HiOutlineCube className="w-3.5 h-3.5" />
+                                    <span>Track Package</span>
+                                  </button>
+                                )}
+                                {['delivered', 'completed'].includes(status) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const target = order.items?.[0];
+                                      if (target) openReviewModal(target, order);
+                                    }}
+                                    style={{
+                                      borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 28%, transparent)',
+                                      backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, white)',
+                                      color: 'var(--btn-primary-bg, #8b6f4e)',
+                                    }}
+                                    className="px-4 py-2 rounded-full border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+                                  >
+                                    <FaStar className="w-3.5 h-3.5" />
+                                    <span>Write Review</span>
+                                  </button>
+                                )}
+                                {['delivered', 'completed'].includes(status) && (
+                                  <button
+                                    type="button"
+                                    disabled={reorderingId === (order._id || order.id)}
+                                    onClick={() => handleBuyAgain(order)}
+                                    style={{
+                                      backgroundColor: 'var(--btn-primary-bg, #8c6536)',
+                                      color: 'var(--btn-primary-text, #ffffff)',
+                                      borderColor: 'var(--btn-primary-bg, #8c6536)',
+                                    }}
+                                    className="px-4 py-2 rounded-full border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer active:scale-95 disabled:opacity-60 whitespace-nowrap"
+                                  >
+                                    <HiOutlineShoppingCart
+                                      className={`w-3.5 h-3.5 text-white ${
+                                        reorderingId === (order._id || order.id) ? 'animate-spin' : ''
+                                      }`}
+                                    />
+                                    <span>{reorderingId === (order._id || order.id) ? 'Adding…' : 'Buy Again'}</span>
+                                  </button>
+                                )}
                                 <button
                                   type="button"
-                                  onClick={() => setTrackingOrder(order)}
-                                  style={{
-                                    borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 30%, transparent)',
-                                    backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, white)',
-                                    color: 'var(--btn-primary-bg, #8b6f4e)',
-                                  }}
-                                  className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border hover:opacity-90 text-xs font-medium transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap"
+                                  onClick={() => setSelectedOrder(order)}
+                                  className="px-4 py-2 rounded-full border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-stone-800 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap shadow-2xs"
                                 >
-                                  <HiOutlineCube className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                  <span>Track Package</span>
+                                  <HiOutlineEye className="w-3.5 h-3.5 text-stone-600" />
+                                  <span>View Details</span>
                                 </button>
-                              )}
-                              {['delivered', 'completed'].includes(status) && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const target = order.items?.[0];
-                                    if (target) openReviewModal(target, order);
-                                  }}
-                                  style={{
-                                    borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 30%, transparent)',
-                                    backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, white)',
-                                    color: 'var(--btn-primary-bg, #8b6f4e)',
-                                  }}
-                                  className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border hover:opacity-90 text-xs font-medium transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap"
-                                >
-                                  <FaStar className="w-3.5 h-3.5" />
-                                  <span>Write Review</span>
-                                </button>
-                              )}
-                              {['delivered', 'completed'].includes(status) && (
-                                <button
-                                  type="button"
-                                  disabled={reorderingId === (order._id || order.id)}
-                                  onClick={() => handleBuyAgain(order)}
-                                  style={{
-                                    backgroundColor: 'var(--btn-primary-bg, #8c6536)',
-                                    color: 'var(--btn-primary-text, #ffffff)',
-                                    borderColor: 'var(--btn-primary-bg, #8c6536)',
-                                  }}
-                                  className="px-4 sm:px-5 py-1.5 sm:py-2 rounded-xl border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-2xs active:scale-95 disabled:opacity-60 whitespace-nowrap"
-                                >
-                                  <HiOutlineShoppingCart
-                                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-white ${
-                                      reorderingId === (order._id || order.id) ? 'animate-spin' : ''
-                                    }`}
-                                  />
-                                  <span>{reorderingId === (order._id || order.id) ? 'Adding…' : 'Buy Again'}</span>
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => setSelectedOrder(order)}
-                                className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-2xs active:scale-95 whitespace-nowrap"
-                              >
-                                <HiOutlineEye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-600" />
-                                <span>View Details</span>
-                              </button>
+                              </div>
                             </div>
                           </div>
                         );
@@ -1733,7 +1723,7 @@ const Profile = () => {
                     {orderPagination.totalPages > 1 && (
                       <nav
                         aria-label="Order history pagination"
-                        className="mt-6 pt-5 border-t border-[#EFE8DD] flex flex-col items-center gap-4"
+                        className="bg-white rounded-xl border border-stone-200/80 px-4 py-3 shadow-2xs flex flex-col items-center gap-4"
                       >
                         {/* Desktop View (Single unified row) */}
                         <div className="hidden sm:flex items-center justify-between w-full">
@@ -2264,6 +2254,7 @@ const Profile = () => {
       {selectedOrder && (() => {
         const statusBanner = getStatusBannerInfo(selectedOrder.orderStatus);
         const orderDateStr = formatOrderDate(selectedOrder.meta?.createdAt || selectedOrder.createdAt);
+
         return (
           <div
             onClick={() => setSelectedOrder(null)}
@@ -2271,26 +2262,37 @@ const Profile = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl lg:max-w-3xl bg-[#fdfbf7] rounded-2xl shadow-2xl overflow-hidden animate-scale-in my-auto sm:my-4 max-h-[92vh] flex flex-col cursor-default border border-[#e8ded0]"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 2%, #ffffff)',
+                borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 18%, #e7e5e4)',
+              }}
+              className="w-full max-w-2xl lg:max-w-[780px] rounded-2xl shadow-2xl overflow-hidden animate-scale-in my-auto sm:my-4 max-h-[92vh] flex flex-col cursor-default border"
             >
               {/* Modal Header */}
-              <div className="bg-[#291e16] text-white px-4 sm:px-7 py-3.5 sm:py-4 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                    <HiOutlineCube className="w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#d5c7b3]" />
+              <div
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #3a2718) 82%, #1c140e)',
+                  color: 'var(--btn-primary-text, #ffffff)',
+                }}
+                className="px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between shrink-0"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                    <HiOutlineCube className="w-5 h-5 text-white/90" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-serif text-sm sm:text-lg font-medium text-white leading-tight">
+                    <h3 className="font-serif text-base sm:text-lg font-medium leading-tight">
                       Order Details
                     </h3>
-                    <p className="font-mono text-xs sm:text-sm font-semibold text-stone-300 tracking-wider truncate mt-0.5">
+                    <p className="font-mono text-xs text-white/75 tracking-wider truncate mt-0.5">
                       #{selectedOrder.orderNumber}
                     </p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setSelectedOrder(null)}
-                  className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-stone-400 hover:text-white transition-colors cursor-pointer shrink-0 ml-2"
+                  className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-white/75 hover:text-white transition-colors cursor-pointer shrink-0 ml-2"
                   aria-label="Close modal"
                 >
                   <HiOutlineX className="w-5 h-5" />
@@ -2300,21 +2302,13 @@ const Profile = () => {
               {/* Modal Body */}
               <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 custom-scrollbar">
                 {/* Status & Date Banner */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-[#faf6f0] border border-[#ebe1d3] flex items-center justify-between flex-wrap gap-4 relative overflow-hidden">
-                  {/* Subtle decorative floral watermark */}
-                  <svg
-                    className="pointer-events-none absolute -right-2 -bottom-4 w-28 h-28 text-[#8b6f4e] opacity-[0.09]"
-                    viewBox="0 0 100 100"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                  >
-                    <path d="M10 80 Q 40 40 85 15 M 40 40 Q 60 30 70 18 M 40 40 Q 50 60 70 65 M 25 55 Q 35 70 50 72 M 55 30 Q 70 32 78 22" />
-                    <circle cx="85" cy="15" r="2" fill="currentColor" />
-                    <circle cx="70" cy="18" r="2" fill="currentColor" />
-                    <circle cx="70" cy="65" r="2" fill="currentColor" />
-                  </svg>
-
+                <div
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, #ffffff)',
+                    borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 18%, #e7e5e4)',
+                  }}
+                  className="p-4 sm:px-5 rounded-xl border flex items-center justify-between flex-wrap gap-4 relative overflow-hidden"
+                >
                   {/* Left: Status info */}
                   <div className="flex items-center gap-3.5 relative z-10">
                     {statusBanner.icon}
@@ -2329,17 +2323,25 @@ const Profile = () => {
                   </div>
 
                   {/* Vertical Divider */}
-                  <div className="h-10 w-[1px] bg-stone-200 hidden sm:block relative z-10" />
+                  <div
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 16%, #e7e5e4)',
+                    }}
+                    className="h-9 w-[1px] hidden sm:block relative z-10"
+                  />
 
                   {/* Right: Ordered on */}
                   {orderDateStr && (
                     <div className="flex items-center gap-3 relative z-10">
-                      <HiOutlineCalendar className="w-5 h-5 sm:w-6 sm:h-6 text-[#8b6f4e] shrink-0" />
+                      <HiOutlineCalendar
+                        style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                        className="w-5 h-5 sm:w-6 sm:h-6 shrink-0"
+                      />
                       <div>
-                        <span className="block text-[11px] text-stone-400 font-medium leading-tight">
+                        <span className="block text-[11px] text-stone-500 font-medium leading-tight">
                           Ordered On
                         </span>
-                        <span className="text-xs sm:text-sm font-semibold text-stone-800 leading-tight">
+                        <span className="text-xs sm:text-sm font-semibold text-stone-900 leading-tight">
                           {orderDateStr}
                         </span>
                       </div>
@@ -2349,29 +2351,43 @@ const Profile = () => {
 
                 {/* Items Section */}
                 <div>
-                  <span className="text-xs uppercase font-serif font-bold tracking-wider text-stone-700 block mb-2.5">
+                  <span className="font-serif font-bold text-sm text-stone-900 block mb-2.5">
                     Items ({selectedOrder.items?.length || 0})
                   </span>
                   <div className="space-y-3 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
                     {Array.isArray(selectedOrder.items) &&
                       selectedOrder.items.map((item, idx) => {
                         const itemThumb = resolveItemImage(item);
-                        const itemSku =
-                          item.sku ||
-                          item.productId?.basicInfo?.sku || '';
+                        const itemSku = item.sku || item.productId?.basicInfo?.sku || '';
                         const productLink = resolveProductLink(item);
+                        const specs = getItemSpecs(item);
+                        const inlineSpecs = [
+                          specs?.metalDisplay
+                            ? `Metal: ${specs.metalColor ? `${specs.metalColor} ` : ''}${specs.isSilver ? 'Silver' : specs.metalDisplay}`
+                            : null,
+                          specs?.caratWeight != null ? `Carat: ${specs.caratWeight}` : null,
+                          specs?.sizeDisplay ? `Size: ${specs.sizeDisplay}` : null,
+                          `Qty: ${item.quantity || 1}`,
+                        ].filter(Boolean);
 
                         return (
                           <div
                             key={item._id || idx}
-                            className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#ebe1d3] flex items-center justify-between gap-4 shadow-[0_1px_4px_rgba(0,0,0,0.02)]"
+                            style={{
+                              borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 16%, #e7e5e4)',
+                            }}
+                            className="p-3.5 sm:p-4 rounded-xl bg-white border flex items-center justify-between gap-4 shadow-[0_1px_4px_rgba(0,0,0,0.02)]"
                           >
-                            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                            <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
                               {productLink ? (
                                 <Link
                                   to={productLink}
                                   onClick={() => setSelectedOrder(null)}
-                                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#faf8f5] border border-stone-200/80 p-1.5 flex items-center justify-center shrink-0 overflow-hidden hover:border-[#8b6f4e]/60 transition-colors group cursor-pointer"
+                                  style={{
+                                    backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 4%, #ffffff)',
+                                    borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 14%, #e7e5e4)',
+                                  }}
+                                  className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-xl border p-1.5 flex items-center justify-center shrink-0 overflow-hidden transition-colors group cursor-pointer"
                                   title="View Product Details"
                                 >
                                   {itemThumb ? (
@@ -2392,7 +2408,13 @@ const Profile = () => {
                                   )}
                                 </Link>
                               ) : (
-                                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#faf8f5] border border-stone-200/80 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                                <div
+                                  style={{
+                                    backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 4%, #ffffff)',
+                                    borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 14%, #e7e5e4)',
+                                  }}
+                                  className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-xl border p-1.5 flex items-center justify-center shrink-0 overflow-hidden"
+                                >
                                   {itemThumb ? (
                                     <img
                                       src={getImageUrl(itemThumb)}
@@ -2412,45 +2434,47 @@ const Profile = () => {
                                 </div>
                               )}
 
-                              <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="min-w-0 flex-1 space-y-1">
                                 {productLink ? (
                                   <Link
                                     to={productLink}
                                     onClick={() => setSelectedOrder(null)}
-                                    className="font-serif font-semibold text-stone-900 text-xs sm:text-sm leading-snug hover:text-[#8b6f4e] transition-colors block line-clamp-2 cursor-pointer"
+                                    className="font-semibold text-stone-900 text-xs sm:text-sm leading-snug link-theme-hover transition-colors block line-clamp-2 cursor-pointer"
                                     title={item.title}
                                   >
                                     {item.title}
                                   </Link>
                                 ) : (
-                                  <p className="font-serif font-semibold text-stone-900 text-xs sm:text-sm leading-snug line-clamp-2">
+                                  <p className="font-semibold text-stone-900 text-xs sm:text-sm leading-snug line-clamp-2">
                                     {item.title}
                                   </p>
                                 )}
-                                <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                                  {item.selectedMetal && (
-                                    <span className="px-2.5 py-0.5 rounded-md bg-[#faf8f5] text-stone-700 font-medium border border-[#e5dcd0] text-[11px]">
-                                      {item.selectedMetal}
-                                    </span>
-                                  )}
-                                  {itemSku && (
-                                    <span className="px-2.5 py-0.5 rounded-md bg-[#faf8f5] text-stone-700 font-medium border border-[#e5dcd0] text-[11px]">
-                                      Product Code: {itemSku}
-                                    </span>
-                                  )}
-                                  <span className="px-2.5 py-0.5 rounded-md bg-[#faf8f5] text-stone-600 font-medium border border-[#e5dcd0] text-[11px]">
-                                    Qty: {item.quantity || 1}
-                                  </span>
-                                </div>
+
+                                {itemSku && (
+                                  <p className="text-xs text-stone-500">
+                                    SKU: <span className="font-medium text-stone-700">{itemSku}</span>
+                                  </p>
+                                )}
+
+                                {inlineSpecs.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-y-1 text-xs text-stone-600 pt-0.5">
+                                    {inlineSpecs.map((txt, sIdx) => (
+                                      <span key={sIdx} className="inline-flex items-center">
+                                        {sIdx > 0 && <span className="mx-2 text-stone-300">|</span>}
+                                        <span>{txt}</span>
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
                             </div>
 
-                            <div className="text-right shrink-0">
-                              <div className="font-serif font-bold text-stone-900 text-sm sm:text-base">
-                                ₹{Number(item.totalItemPrice || item.price || 0).toLocaleString('en-IN')}
+                            <div className="text-right shrink-0 border-l border-stone-100 pl-3 sm:pl-5">
+                              <div className="font-bold text-stone-900 text-sm sm:text-base tabular-nums">
+                                ₹{Number(item.totalItemPrice || item.price || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                               </div>
                               {item.quantity > 1 && (
-                                <div className="text-[10px] text-stone-400 mt-0.5">
+                                <div className="text-[10px] text-stone-400 mt-0.5 tabular-nums">
                                   ₹{Number(item.price || 0).toLocaleString('en-IN')} each
                                 </div>
                               )}
@@ -2464,21 +2488,27 @@ const Profile = () => {
                 {/* Delivery Address & Price Breakdown Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Delivery Address Card */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-[#faf6f0] border border-[#ebe1d3] space-y-2.5">
-                    <div className="flex items-center gap-2 text-stone-800">
-                      <HiOutlineLocationMarker className="w-4 h-4 text-[#8b6f4e]" />
-                      <span className="font-serif font-bold text-xs sm:text-sm">Delivery Address</span>
+                  <div
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 4%, #ffffff)',
+                      borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 16%, #e7e5e4)',
+                    }}
+                    className="p-4 sm:p-5 rounded-xl border space-y-2.5"
+                  >
+                    <div className="flex items-center gap-2 text-stone-900">
+                      <HiOutlineLocationMarker
+                        style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                        className="w-4 h-4 shrink-0"
+                      />
+                      <span className="font-serif font-bold text-sm">Delivery Address</span>
                     </div>
 
                     {selectedOrder.shippingAddress ? (
-                      <div className="space-y-2 text-xs">
-                        <div className="flex items-start gap-1.5">
-                          <span className="text-stone-400 text-sm mt-[-1px]">📍</span>
-                          <p className="font-semibold text-stone-900 text-xs sm:text-sm">
-                            {selectedOrder.shippingAddress.fullName || selectedOrder.customer?.firstName}
-                          </p>
-                        </div>
-                        <p className="pl-5 text-stone-600 text-xs leading-relaxed">
+                      <div className="space-y-1.5 text-xs">
+                        <p className="font-semibold text-stone-900 text-xs sm:text-sm">
+                          {selectedOrder.shippingAddress.fullName || selectedOrder.customer?.firstName}
+                        </p>
+                        <p className="text-stone-600 text-xs leading-relaxed">
                           {[
                             selectedOrder.shippingAddress.addressLine,
                             selectedOrder.shippingAddress.apartment,
@@ -2486,12 +2516,17 @@ const Profile = () => {
                             selectedOrder.shippingAddress.state,
                             selectedOrder.shippingAddress.postalCode,
                             selectedOrder.shippingAddress.country,
-                          ].filter(Boolean).join(', ')}
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
                         </p>
                         {(selectedOrder.shippingAddress.phone || selectedOrder.customer?.phone) && (
-                          <div className="flex items-center gap-2 pt-0.5 text-stone-700 pl-5">
-                            <HiOutlinePhone className="w-3.5 h-3.5 text-[#8b6f4e] shrink-0" />
-                            <span className="text-xs font-medium">
+                          <div className="flex items-center gap-2 pt-1 text-stone-800">
+                            <HiOutlinePhone
+                              style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                              className="w-3.5 h-3.5 shrink-0"
+                            />
+                            <span className="text-xs font-semibold">
                               {selectedOrder.shippingAddress.phone || selectedOrder.customer?.phone}
                             </span>
                           </div>
@@ -2503,74 +2538,114 @@ const Profile = () => {
                   </div>
 
                   {/* Price Breakdown Card */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-[#faf6f0] border border-[#ebe1d3] space-y-2">
-                    <div className="flex items-center gap-2 text-stone-800 mb-1">
-                      <HiOutlineSquare3Stack3D className="w-4 h-4 text-[#8b6f4e]" />
-                      <span className="font-serif font-bold text-xs sm:text-sm">Price Breakdown</span>
+                  <div
+                    style={{
+                      backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 4%, #ffffff)',
+                      borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 16%, #e7e5e4)',
+                    }}
+                    className="p-4 sm:p-5 rounded-xl border space-y-2.5 flex flex-col justify-between"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-stone-900">
+                        <HiOutlineSquare3Stack3D
+                          style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                          className="w-4 h-4 shrink-0"
+                        />
+                        <span className="font-serif font-bold text-sm">Price Breakdown</span>
+                      </div>
+
+                      <div className="space-y-1.5 text-xs text-stone-600">
+                        {selectedOrder.pricing?.subtotal !== undefined && (
+                          <div className="flex justify-between items-center">
+                            <span>Subtotal</span>
+                            <span className="font-medium text-stone-800 tabular-nums">
+                              ₹{Number(selectedOrder.pricing.subtotal).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                        )}
+                        {(Number(selectedOrder.pricing?.discount) > 0 || selectedOrder.coupon?.code) && (
+                          <div className="flex items-center justify-between text-emerald-700">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span>Discount</span>
+                              {selectedOrder.coupon?.code && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono font-bold text-[10px] tracking-wide border border-emerald-300">
+                                  <HiOutlineTag className="w-3 h-3 text-emerald-600" />
+                                  <span>{selectedOrder.coupon.code}</span>
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-medium tabular-nums">
+                              -₹{Number(selectedOrder.pricing?.discount || selectedOrder.coupon?.discountAmount || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                        )}
+                        {selectedOrder.pricing?.tax !== undefined && (
+                          <div className="flex justify-between items-center">
+                            <span>Estimated Tax (GST 3%)</span>
+                            <span className="font-medium text-stone-800 tabular-nums">
+                              ₹{Number(selectedOrder.pricing.tax).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex justify-between items-center">
+                          <span>Shipping</span>
+                          <span className="text-emerald-700 font-semibold">
+                            {selectedOrder.pricing?.shipping === 0 || !selectedOrder.pricing?.shipping
+                              ? 'FREE'
+                              : `₹${selectedOrder.pricing.shipping}`}
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="space-y-1.5 text-xs text-stone-600">
-                      {selectedOrder.pricing?.subtotal !== undefined && (
-                        <div className="flex justify-between items-center">
-                          <span>Subtotal</span>
-                          <span className="font-medium text-stone-800">₹{Number(selectedOrder.pricing.subtotal).toLocaleString('en-IN')}</span>
-                        </div>
-                      )}
-                      {(Number(selectedOrder.pricing?.discount) > 0 || selectedOrder.coupon?.code) && (
-                        <div className="flex items-center justify-between text-emerald-700">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span>Discount</span>
-                            {selectedOrder.coupon?.code && (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono font-bold text-[10px] tracking-wide border border-emerald-300">
-                                <HiOutlineTag className="w-3 h-3 text-emerald-600" />
-                                <span>{selectedOrder.coupon.code}</span>
-                              </span>
-                            )}
-                          </div>
-                          <span className="font-medium">-₹{Number(selectedOrder.pricing?.discount || selectedOrder.coupon?.discountAmount || 0).toLocaleString('en-IN')}</span>
-                        </div>
-                      )}
-                      {selectedOrder.pricing?.tax !== undefined && (
-                        <div className="flex justify-between items-center">
-                          <span>Estimated Tax (GST 3%)</span>
-                          <span className="font-medium text-stone-800">₹{Number(selectedOrder.pricing.tax).toLocaleString('en-IN')}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between items-center">
-                        <span>Shipping</span>
-                        <span className="text-emerald-700 font-semibold">
-                          {selectedOrder.pricing?.shipping === 0 || !selectedOrder.pricing?.shipping ? 'FREE' : `₹${selectedOrder.pricing.shipping}`}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center pt-2.5 border-t border-[#ebe1d3] mt-2">
-                        <span className="font-serif font-bold text-sm text-stone-900">Total Paid</span>
-                        <span className="font-serif font-bold text-base sm:text-lg text-[#7a5b3a]">
-                          ₹{Number(selectedOrder.pricing?.total ?? selectedOrder.totalAmount ?? 0).toLocaleString('en-IN')}
-                        </span>
-                      </div>
+                    <div
+                      style={{
+                        backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 10%, #ffffff)',
+                        color: 'var(--btn-primary-bg, #7a5b3a)',
+                      }}
+                      className="flex justify-between items-center px-3 py-2 rounded-lg mt-1"
+                    >
+                      <span className="font-bold text-xs sm:text-sm">Total Paid</span>
+                      <span className="font-bold text-sm sm:text-base tabular-nums">
+                        ₹{Number(selectedOrder.pricing?.total ?? selectedOrder.totalAmount ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Modal Footer */}
-              <div className="p-3.5 sm:p-5 sm:px-7 bg-[#fcfbfa] border-t border-[#ebe1d3] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0 rounded-b-2xl">
+              <div
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 3%, #ffffff)',
+                  borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 16%, #e7e5e4)',
+                }}
+                className="p-3.5 sm:p-4 sm:px-6 border-t flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0 rounded-b-2xl"
+              >
                 <Link
                   to={`/order-success?orderId=${selectedOrder._id || selectedOrder.id}&orderNumber=${encodeURIComponent(selectedOrder.orderNumber)}`}
-                  className="inline-flex items-center justify-center sm:justify-start gap-1.5 text-xs sm:text-sm text-[#8b6f4e] hover:text-[#755c3e] font-medium transition-colors cursor-pointer py-0.5 sm:py-0"
+                  className="inline-flex items-center justify-center sm:justify-start gap-1.5 px-3.5 py-2 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 transition-colors cursor-pointer"
                 >
-                  <HiOutlineDocumentText className="w-4 h-4 shrink-0" />
-                  <span>View Order Receipt →</span>
+                  <HiOutlineDocumentText
+                    style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                    className="w-4 h-4 shrink-0"
+                  />
+                  <span>View Order Receipt</span>
                 </Link>
 
-                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
                   {selectedOrder.shiprocketInfo?.awbCode && (
                     <button
                       type="button"
                       onClick={() => setTrackingOrder(selectedOrder)}
-                      className="px-3 sm:px-4 py-2 sm:py-2 rounded-xl border border-[#dcc8b0] bg-[#faf6f0] hover:bg-[#f3eadf] text-[#7a5b3a] text-xs font-medium transition-all inline-flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer shadow-2xs whitespace-nowrap active:scale-95"
+                      style={{
+                        backgroundColor: 'var(--btn-primary-bg, #6f4e2a)',
+                        color: 'var(--btn-primary-text, #ffffff)',
+                        borderColor: 'var(--btn-primary-bg, #6f4e2a)',
+                      }}
+                      className="px-4 py-2 rounded-lg border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap active:scale-95"
                     >
-                      <HiOutlineCube className="w-4 h-4 text-[#7a5b3a] shrink-0" />
+                      <HiOutlineTruck className="w-4 h-4 shrink-0" />
                       <span>Track Package</span>
                     </button>
                   )}
@@ -2581,9 +2656,9 @@ const Profile = () => {
                         const target = selectedOrder.items?.[0];
                         if (target) openReviewModal(target, selectedOrder);
                       }}
-                      className="px-3 sm:px-4 py-2 sm:py-2 rounded-xl border border-[#dcc8b0] bg-[#faf6f0] hover:bg-[#f3eadf] text-[#7a5b3a] text-xs font-medium transition-all inline-flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer shadow-2xs whitespace-nowrap active:scale-95"
+                      className="btn-theme-outline px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap active:scale-95"
                     >
-                      <FaStar className="w-3.5 h-3.5 text-[#a4784a] shrink-0" />
+                      <FaStar className="w-3.5 h-3.5 shrink-0" />
                       <span>Write Review</span>
                     </button>
                   )}
@@ -2600,16 +2675,20 @@ const Profile = () => {
                         color: 'var(--btn-primary-text, #ffffff)',
                         borderColor: 'var(--btn-primary-bg, #8c6536)',
                       }}
-                      className="px-3.5 sm:px-5 py-2 sm:py-2 rounded-xl border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-wait shadow-2xs whitespace-nowrap active:scale-95"
+                      className="px-4 py-2 rounded-lg border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-wait shadow-2xs whitespace-nowrap active:scale-95"
                     >
-                      <HiOutlineShoppingCart className={`w-4 h-4 shrink-0 ${reorderingId === (selectedOrder._id || selectedOrder.id) ? 'animate-spin' : ''}`} />
+                      <HiOutlineShoppingCart
+                        className={`w-4 h-4 shrink-0 ${
+                          reorderingId === (selectedOrder._id || selectedOrder.id) ? 'animate-spin' : ''
+                        }`}
+                      />
                       <span>{reorderingId === (selectedOrder._id || selectedOrder.id) ? 'Adding…' : 'Buy Again'}</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setSelectedOrder(null)}
-                    className="px-4 sm:px-5 py-2 sm:py-2 rounded-xl border border-stone-200 hover:border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium transition-all cursor-pointer whitespace-nowrap shadow-2xs inline-flex items-center justify-center active:scale-95 col-span-1 [&:only-child]:col-span-2 [&:nth-child(3):last-child]:col-span-2 sm:col-auto sm:[&:only-child]:col-auto sm:[&:nth-child(3):last-child]:col-auto"
+                    className="px-4 py-2 rounded-lg border border-stone-200 hover:border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shadow-2xs inline-flex items-center justify-center active:scale-95"
                   >
                     Close
                   </button>
