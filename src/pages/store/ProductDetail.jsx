@@ -5,6 +5,8 @@ import {
   HiOutlineHeart,
   HiHeart,
   HiOutlineShare,
+  HiOutlineShoppingBag,
+  HiOutlineTruck,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { productsAPI, couponsAPI, reviewsAPI, getCachedProductBySku } from '../../api/services';
@@ -64,7 +66,6 @@ import {
   ProductImageLightboxModal,
   ProductSizeGuideModal,
   ProductCertificateModal,
-  ProductShareModal,
   ProductWriteReviewModal,
 } from '../../components/product/detail';
 
@@ -1360,32 +1361,54 @@ export default function ProductDetail() {
     }
   };
 
-  // Share state & handlers
-  const [shareModalOpen, setShareModalOpen] = useState(false);
-
+  // Share handler: uses native browser/OS share sheet when supported, else copies link
   const handleShare = async () => {
     const shareUrl = window.location.href;
-    const shareTitle = product?.name || `${brandName} Luxury Jewellery`;
-    const shareText = `Discover ${product?.name || 'this luxury piece'} on ${brandName}`;
-
-    const shareData = {
-      title: shareTitle,
-      text: shareText,
-      url: shareUrl,
-    };
+    const shareTitle = product?.basicInfo?.title || product?.name || `${brandName} Luxury Jewellery`;
+    const shareText = `Discover ${product?.basicInfo?.title || product?.name || 'this luxury piece'} on ${brandName}`;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        await navigator.share(shareData);
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
         return;
       } catch (err) {
-        // If user cancelled / closed native share window, do not error or open modal
         if (err?.name === 'AbortError') return;
       }
     }
 
-    // Fallback: Open in-app luxury share dialog
-    setShareModalOpen(true);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success('Product link copied to clipboard!');
+        return;
+      }
+    } catch {
+      // Fall through to execCommand / toast fallback
+    }
+
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = shareUrl;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (copied) {
+        toast.success('Product link copied to clipboard!');
+        return;
+      }
+    } catch {
+      // Fall through to toast fallback
+    }
+
+    toast(`Share link: ${shareUrl}`);
   };
 
   const [localWished, setLocalWished] = useState(null);
@@ -1556,89 +1579,90 @@ export default function ProductDetail() {
               openLightboxAtIndex={openLightboxAtIndex}
             />
 
-          <div className="lg:col-span-5 space-y-6">
-            {/* Title & Brand */}
-            <div className="space-y-1.5">
-              <h1 className="text-xl sm:text-2xl text-gray-900 font-medium leading-tight tracking-[0.02em] font-poppins">
+          <div className="lg:col-span-5 space-y-4 sm:space-y-5">
+            {/* Title, SKU & Social Proof */}
+            <div className="space-y-2">
+              <h1 className="text-xl sm:text-[23px] text-stone-900 font-semibold leading-snug tracking-tight font-poppins">
                 {product.basicInfo?.title || ''}
               </h1>
 
               {/* SKU Reference */}
               {displayedSku && (
-                <div className="pt-0.5 pb-1">
-                  <span className="text-[11px] sm:text-xs text-stone-500 font-medium tracking-wide">
-                    Product Code: <span className="font-semibold text-stone-700 tracking-wider font-mono">{displayedSku}</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#faf7f2] border border-[#efe8dd] text-[11px] sm:text-xs text-stone-500 font-medium tracking-wide">
+                    <span>Product Code:</span>
+                    <span className="font-semibold text-stone-800 tracking-wider font-mono">{displayedSku}</span>
                   </span>
                 </div>
               )}
+
+              {/* ─── Social Proof & Urgency (Reviews & Sold Counter) ─── */}
+              {(() => {
+                const spConfig = storeSettings?.socialProof || {};
+                const showReviews = spConfig.showReviews !== false;
+                const showSold = spConfig.showSoldCounter !== false;
+                if (!showReviews && !showSold) return null;
+
+                const soldHours = spConfig.soldTimeHours || 3;
+                const soldCount = Number(product?.demoMetrics?.soldCount ?? spConfig.defaultSoldCount ?? 24);
+                const displayReviewCount = reviewStats.total > 0 ? reviewStats.total : Number(product?.demoMetrics?.reviewCount ?? spConfig.defaultReviewCount ?? 13);
+
+                if (soldCount <= 0 && displayReviewCount <= 0) return null;
+
+                return (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 select-none">
+                    {/* Reviews Star Rating Badge */}
+                    {showReviews && displayReviewCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const el = document.getElementById('customer-reviews');
+                          if (el) el.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="flex items-center gap-1.5 hover:opacity-80 transition-opacity text-left cursor-pointer"
+                      >
+                        <div className="flex items-center text-amber-400 text-xs sm:text-sm tracking-normal leading-none" aria-label="star rating">
+                          ★★★★★
+                        </div>
+                        <span className="text-xs sm:text-[13px] text-stone-600 font-medium">
+                          <strong className="font-semibold text-stone-900">{displayReviewCount}</strong> reviews
+                        </span>
+                      </button>
+                    )}
+
+                    {/* Hourly Sold Counter Badge */}
+                    {showSold && soldCount > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm leading-none" role="img" aria-label="fire">🔥</span>
+                        <span className="text-xs sm:text-[13px] font-medium text-stone-700">
+                          <strong className="font-semibold text-stone-900">{soldCount}</strong> sold in last {soldHours} hours
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
-            {/* ─── Social Proof & Urgency (Reviews & Sold Counter) ─── */}
-            {(() => {
-              const spConfig = storeSettings?.socialProof || {};
-              const showReviews = spConfig.showReviews !== false;
-              const showSold = spConfig.showSoldCounter !== false;
-              if (!showReviews && !showSold) return null;
-
-              const soldHours = spConfig.soldTimeHours || 3;
-              const soldCount = Number(product?.demoMetrics?.soldCount ?? spConfig.defaultSoldCount ?? 24);
-              const displayReviewCount = reviewStats.total > 0 ? reviewStats.total : Number(product?.demoMetrics?.reviewCount ?? spConfig.defaultReviewCount ?? 13);
-
-              if (soldCount <= 0 && displayReviewCount <= 0) return null;
-
-              return (
-                <div className="space-y-1.5 sm:space-y-2 pt-0.5 pb-1 select-none">
-                  {/* Reviews Star Rating Badge */}
-                  {showReviews && displayReviewCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const el = document.getElementById('customer-reviews');
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="flex items-center gap-1.5 hover:opacity-80 transition-opacity text-left cursor-pointer"
-                    >
-                      <div className="flex items-center text-amber-400 text-xs sm:text-sm tracking-normal leading-none" aria-label="star rating">
-                        ★★★★★
-                      </div>
-                      <span className="text-xs sm:text-sm text-stone-600 font-medium">
-                        <strong className="font-semibold text-stone-900">{displayReviewCount}</strong> reviews
-                      </span>
-                    </button>
-                  )}
-
-                  {/* Hourly Sold Counter Badge */}
-                  {showSold && soldCount > 0 && (
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-sm leading-none" role="img" aria-label="fire">🔥</span>
-                      <span className="text-xs sm:text-sm font-medium text-stone-700">
-                        <strong className="font-semibold text-stone-900">{soldCount}</strong> sold in last {soldHours} hours
-                      </span>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {/* Price Row with Wishlist & Share */}
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-100">
+            {/* Price Row with Wishlist, Share & Similar */}
+            <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-stone-200/80">
               <div className="flex flex-col gap-0.5 min-w-0">
                 <div className="flex items-baseline flex-wrap gap-1.5 sm:gap-2.5">
-                  <span className="text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight font-sans">
+                  <span className="text-2xl sm:text-[28px] font-bold text-stone-900 tracking-tight font-sans tabular-nums">
                     {formatPrice(currentPrice)}
                   </span>
                   {Number(mrpPrice) > Number(currentPrice) && (
-                    <span className="text-sm sm:text-base text-stone-400 line-through">
+                    <span className="text-sm sm:text-base text-stone-400 line-through tabular-nums">
                       {formatPrice(mrpPrice)}
                     </span>
                   )}
                 </div>
-                <span className="text-[10.5px] sm:text-xs text-stone-400 font-normal whitespace-nowrap">
+                <span className="text-[11px] text-stone-500 font-normal whitespace-nowrap">
                   (MRP Incl. of all taxes)
                 </span>
               </div>
 
-              {/* Action Buttons: Wishlist & Share (Styled matching GIVA) */}
+              {/* Action Buttons: Wishlist & Share */}
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <div className="relative group">
                   <button
@@ -1653,7 +1677,7 @@ export default function ProductDetail() {
                       <HiOutlineHeart className="w-5 h-5 sm:w-6 sm:h-6 transition-transform duration-200 hover:scale-110" />
                     )}
                   </button>
-                  {/* Tooltip matching GIVA reference screenshot - hidden on touch/mobile to prevent sticking */}
+                  {/* Tooltip */}
                   <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden md:group-hover:flex flex-col items-center pointer-events-none z-30">
                     <div className="bg-black text-white text-[11px] font-medium px-2.5 py-1 rounded shadow-lg whitespace-nowrap">
                       {isItemWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
@@ -1686,16 +1710,17 @@ export default function ProductDetail() {
 
             {/* People Viewing Banner (Live Socket Real Viewer Count) */}
             {liveViewersCount > 0 && (
-              <div className="flex items-center gap-2 text-xs text-stone-600 select-none">
-                <span className="relative flex h-2 w-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-50/70 border border-rose-100/90 text-xs text-stone-600 select-none">
+                <span className="relative flex h-2 w-2 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
                 </span>
-                <span className="text-[11.5px] font-medium text-stone-600 flex items-center gap-1">
+                <span className="text-[11.5px] font-medium text-stone-700 flex items-center gap-1">
                   <strong
-                    className={`font-semibold text-stone-900 transition-all duration-300 inline-block ${
-                      liveViewersUpdated ? 'text-[#8b6f4e] scale-110' : ''
+                    className={`font-semibold text-stone-900 transition-all duration-300 inline-block tabular-nums ${
+                      liveViewersUpdated ? 'scale-110' : ''
                     }`}
+                    style={liveViewersUpdated ? { color: 'var(--btn-primary-bg, #8b6f4e)' } : undefined}
                   >
                     {liveViewersCount} {liveViewersCount === 1 ? 'person is' : 'people are'}
                   </strong>{' '}
@@ -1710,32 +1735,40 @@ export default function ProductDetail() {
             {/* ══════════════════════════════════════════════════════════
                 VARIANT SELECTORS (Gold Jewelry Only; Silver has no diamond/metal variants)
             ═══════════════════════════════════════════════════════════ */}
-            <div className="space-y-4 pt-1">
+            <div className="space-y-4 pt-0.5">
               {isGold && (
                 <>
                   {/* 1. Diamond Type / Gemstone Type Selector */}
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-stone-700">
+                    <label className="block text-[11px] font-bold text-stone-600 uppercase tracking-wider">
                       {isColorStone ? 'Gemstone Type:' : 'Diamond Type:'}{' '}
-                      <span className="font-semibold text-stone-900">{diamondType || (isColorStone ? 'Lab Grown Gemstone' : 'Lab Grown Diamond')}</span>
+                      <span className="font-semibold text-stone-900 normal-case tracking-normal">
+                        {diamondType || (isColorStone ? 'Lab Grown Gemstone' : 'Lab Grown Diamond')}
+                      </span>
                     </label>
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        className="px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-wide uppercase bg-[#1f3a2b] text-white shadow-xs cursor-default"
+                      <span
+                        style={{
+                          backgroundColor: 'var(--btn-primary-bg, #1f3a2b)',
+                          color: 'var(--btn-primary-text, #ffffff)',
+                        }}
+                        className="inline-flex items-center px-3.5 py-1.5 rounded-lg text-[11px] font-bold tracking-wider uppercase shadow-2xs select-none"
                       >
                         {diamondType || (isColorStone ? 'Lab Grown Gemstone' : 'Lab Grown Diamond')}
-                      </button>
+                      </span>
                     </div>
                   </div>
 
-                  {/* 2. Diamond Quality Selector (Grid Format matching Screenshot 2 - Hidden for Colorstone) */}
+                  {/* 2. Diamond Quality Selector */}
                   {!isColorStone && qualities.length > 0 && (
                     <div className="space-y-2">
-                      <label className="block text-[11px] font-bold text-stone-700">
-                        Diamond Quality: <span className="font-semibold text-stone-900">{selectedQuality.replace(' · ', ' ')}</span>
+                      <label className="block text-[11px] font-bold text-stone-600 uppercase tracking-wider">
+                        Diamond Quality:{' '}
+                        <span className="font-semibold text-stone-900 normal-case tracking-normal">
+                          {selectedQuality.replace(' · ', ' ')}
+                        </span>
                       </label>
-                      <div className="grid grid-cols-4 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {qualities.map((q) => {
                           const isSel = selectedQuality === q;
                           const label = q.replace(' · ', ' ');
@@ -1744,10 +1777,19 @@ export default function ProductDetail() {
                               key={q}
                               type="button"
                               onClick={() => setSelectedQuality(q)}
-                              className={`py-2 px-1 text-center rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                              style={
                                 isSel
-                                  ? 'bg-[#1f3a2b] text-white shadow-xs ring-1 ring-[#1f3a2b]'
-                                  : 'bg-white border border-stone-200 text-stone-700 hover:border-stone-400'
+                                  ? {
+                                      backgroundColor: 'var(--btn-primary-bg, #1f3a2b)',
+                                      color: 'var(--btn-primary-text, #ffffff)',
+                                      borderColor: 'var(--btn-primary-bg, #1f3a2b)',
+                                    }
+                                  : undefined
+                              }
+                              className={`py-2 px-1.5 text-center rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                isSel
+                                  ? 'shadow-xs'
+                                  : 'bg-white border-stone-200 text-stone-700 hover:border-stone-400 hover:bg-stone-50/70'
                               }`}
                             >
                               {label}
@@ -1758,16 +1800,24 @@ export default function ProductDetail() {
                     </div>
                   )}
 
-                  {/* 3. Metal Selector: Unified Purity + Color Swatches (Exact Guide Spec) */}
+                  {/* 3. Metal Selector: Unified Purity + Color Swatches */}
                   {metalSwatches.length > 0 && (
                     <div className="space-y-2">
-                      <label className="block text-[11px] font-bold text-stone-700">
-                        Metal: <span className="font-semibold text-stone-900">{metalDisplayName}</span>
+                      <label className="block text-[11px] font-bold text-stone-600 uppercase tracking-wider">
+                        Metal:{' '}
+                        <span className="font-semibold text-stone-900 normal-case tracking-normal">
+                          {metalDisplayName}
+                        </span>
                       </label>
 
-                      <div className="flex items-center gap-3 sm:gap-4 flex-wrap mb-2">
-                        {purityGroups.map((group) => (
-                          <div key={group.key} className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap pb-1">
+                        {purityGroups.map((group, groupIdx) => (
+                          <div
+                            key={group.key}
+                            className={`flex items-center gap-2 shrink-0 ${
+                              groupIdx > 0 ? 'pl-2.5 border-l border-stone-200/80' : ''
+                            }`}
+                          >
                             {group.swatches.map((swatch) => {
                               const isSel = isSwatchSelected(swatch);
                               const metallic = getMetallicColorStyle(swatch.color, swatch.colorCode, swatch.colorCodeEnd);
@@ -1779,20 +1829,22 @@ export default function ProductDetail() {
                                   onClick={() => handleSelectMetalSwatch(swatch)}
                                   className={`relative w-9 h-9 rounded-full transition-all duration-200 flex items-center justify-center cursor-pointer select-none ${
                                     isSel
-                                      ? 'ring-2 ring-black ring-offset-2 ring-offset-white shadow-md scale-105 z-10'
+                                      ? 'scale-105 z-10'
                                       : 'hover:scale-105 opacity-90 hover:opacity-100'
                                   }`}
                                   style={{
                                     background: metallic.background,
-                                    boxShadow: isSel ? '0 0 0 2px #ffffff, 0 0 0 4px #000000, 0 4px 12px rgba(0, 0, 0, 0.2)' : metallic.boxShadow,
-                                    border: isSel ? '2px solid #000000' : (metallic.border || '1px solid rgba(0, 0, 0, 0.08)'),
+                                    boxShadow: isSel
+                                      ? '0 0 0 2px #ffffff, 0 0 0 4px var(--btn-primary-bg, #1c1917), 0 4px 10px rgba(0, 0, 0, 0.16)'
+                                      : metallic.boxShadow,
+                                    border: isSel ? '1px solid rgba(0, 0, 0, 0.18)' : (metallic.border || '1px solid rgba(0, 0, 0, 0.08)'),
                                   }}
                                   title={`${swatch.label} ${swatch.color}`}
                                   aria-label={`${swatch.label} ${swatch.color}`}
                                 >
                                   <span
-                                    className={`text-[10px] font-bold select-none drop-shadow-sm ${
-                                      isSel ? 'text-black' : 'text-gray-800'
+                                    className={`text-[10px] font-bold select-none ${
+                                      isSel ? 'text-stone-950' : 'text-stone-800'
                                     }`}
                                     style={{ textShadow: '0 1px 1px rgba(255, 255, 255, 0.7)' }}
                                   >
@@ -1832,11 +1884,16 @@ export default function ProductDetail() {
                           title={c.name}
                           aria-label={`Select color ${c.name}`}
                         >
-                          {/* Circular Swatch with active dark ring & white gap matching screenshot */}
+                          {/* Circular Swatch with active ring */}
                           <div
+                            style={
+                              isSel
+                                ? { boxShadow: '0 0 0 2px #ffffff, 0 0 0 4px var(--btn-primary-bg, #1c1917)' }
+                                : undefined
+                            }
                             className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full transition-all flex items-center justify-center p-0.5 relative ${
                               isSel
-                                ? 'ring-2 ring-black ring-offset-2 ring-offset-white scale-105 shadow-md'
+                                ? 'scale-105 shadow-md'
                                 : 'ring-1 ring-stone-200/90 hover:ring-stone-400 group-hover:scale-105 opacity-90 hover:opacity-100'
                             }`}
                           >
@@ -1890,14 +1947,15 @@ export default function ProductDetail() {
               {sortedSizes.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="product-size" className="block text-[11px] font-bold text-stone-800">
+                    <label htmlFor="product-size" className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider">
                       {sizeLabel}
                     </label>
                     {hasCategorySizeChart && (
                       <button
                         type="button"
                         onClick={() => setShowSizeModal(true)}
-                        className="text-[11px] font-bold text-stone-900 hover:text-[#8f6d43] uppercase tracking-wider underline underline-offset-2 cursor-pointer transition-colors"
+                        style={{ color: 'var(--btn-primary-bg, #8f6d43)' }}
+                        className="text-[11px] font-bold hover:opacity-80 uppercase tracking-wider underline underline-offset-2 cursor-pointer transition-opacity"
                       >
                         SIZE CHART
                       </button>
@@ -1913,7 +1971,7 @@ export default function ProductDetail() {
                       label: size.name || String(size),
                     }))}
                     placeholder="Choose a size"
-                    buttonClassName="w-full h-11 px-3.5 rounded-lg border border-stone-200 bg-white text-xs font-semibold text-stone-800 hover:border-stone-300 focus:outline-none focus:border-[#8f6d43] flex items-center justify-between cursor-pointer"
+                    buttonClassName="w-full h-11 px-3.5 rounded-lg border border-stone-200 bg-white text-xs font-semibold text-stone-800 hover:border-stone-300 input-theme-focus flex items-center justify-between cursor-pointer"
                     menuClassName="z-[50]"
                   />
                 </div>
@@ -1925,7 +1983,8 @@ export default function ProductDetail() {
                   <button
                     type="button"
                     onClick={() => setShowSizeModal(true)}
-                    className="text-[11px] font-bold text-stone-900 hover:text-[#8f6d43] uppercase tracking-wider underline underline-offset-2 cursor-pointer transition-colors"
+                    style={{ color: 'var(--btn-primary-bg, #8f6d43)' }}
+                    className="text-[11px] font-bold hover:opacity-80 uppercase tracking-wider underline underline-offset-2 cursor-pointer transition-opacity"
                   >
                     SIZE CHART
                   </button>
@@ -1935,7 +1994,7 @@ export default function ProductDetail() {
               {/* 4. Center Stone Carat Weight Dropdown */}
               {isCenterDriven && carats.length > 0 && (
                 <div className="space-y-1.5">
-                  <label htmlFor="carat-select" className="block text-[11px] font-bold text-stone-700">
+                  <label htmlFor="carat-select" className="block text-[11px] font-bold text-stone-700 uppercase tracking-wider">
                     {isColorStone ? 'Total Center Gemstone Weight' : 'Total Center Diamond Weight'}
                   </label>
                   <Dropdown
@@ -1945,7 +2004,7 @@ export default function ProductDetail() {
                     onChange={(val) => setSelectedCarat(Number(val))}
                     options={carats.map((ct) => ({ value: ct, label: `${ct} CT` }))}
                     placeholder="Select Carat"
-                    buttonClassName="w-full h-11 px-3.5 rounded-lg border border-stone-200 bg-white text-xs font-semibold text-stone-800 hover:border-stone-300 focus:outline-none focus:border-[#8f6d43] flex items-center justify-between cursor-pointer"
+                    buttonClassName="w-full h-11 px-3.5 rounded-lg border border-stone-200 bg-white text-xs font-semibold text-stone-800 hover:border-stone-300 input-theme-focus flex items-center justify-between cursor-pointer"
                     menuClassName="z-[50]"
                   />
                 </div>
@@ -1953,12 +2012,16 @@ export default function ProductDetail() {
             </div>
 
             {/* ─── ADD TO CART Button Row ─── */}
-            <div className="pt-2">
+            <div className="pt-1 space-y-2.5">
               <button
                 type="button"
                 onClick={handleAddToCart}
                 disabled={addingToCart}
-                className="w-full py-4 bg-[#141414] hover:bg-black active:scale-[0.99] text-white font-bold text-xs uppercase tracking-widest rounded-lg shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                style={{
+                  backgroundColor: 'var(--btn-primary-bg, #141414)',
+                  color: 'var(--btn-primary-text, #ffffff)',
+                }}
+                className="w-full h-12 hover:opacity-95 active:scale-[0.99] font-bold text-xs uppercase tracking-[0.14em] rounded-xl shadow-sm hover:shadow transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {addingToCart ? (
                   <>
@@ -1966,14 +2029,20 @@ export default function ProductDetail() {
                     <span>ADDING TO BAG...</span>
                   </>
                 ) : (
-                  <span>ADD TO CART</span>
+                  <>
+                    <HiOutlineShoppingBag className="w-4 h-4 shrink-0" />
+                    <span>ADD TO CART</span>
+                  </>
                 )}
               </button>
-            </div>
 
-            {/* Delivery Estimate Bar (Matches Screenshot 3) */}
-            <div className="text-center pt-1 text-xs text-stone-500">
-              Order Now for estimated delivery by <strong className="text-stone-800 font-semibold">{deliveryDateString}</strong>
+              {/* Delivery Estimate Bar */}
+              <div className="rounded-lg bg-[#faf7f2] border border-[#efe8dd] px-3.5 py-2 flex items-center justify-center gap-2 text-xs text-stone-600">
+                <HiOutlineTruck className="w-4 h-4 text-stone-500 shrink-0" />
+                <span>
+                  Order Now for estimated delivery by <strong className="text-stone-900 font-semibold">{deliveryDateString}</strong>
+                </span>
+              </div>
             </div>
 
             {/* ══════════════════════════════════════════════════════════
@@ -2051,16 +2120,6 @@ export default function ProductDetail() {
         addingToCart={addingToCart}
         handleToggleWishlist={handleToggleWishlist}
         isItemWishlisted={isItemWishlisted}
-      />
-
-      {/* ─── Luxury Share Modal ─── */}
-      <ProductShareModal
-        isOpen={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        product={product}
-        galleryImages={galleryImages}
-        currentPrice={currentPrice}
-        formatPrice={formatPrice}
       />
 
       {/* ─── Write a Review Modal ─── */}
