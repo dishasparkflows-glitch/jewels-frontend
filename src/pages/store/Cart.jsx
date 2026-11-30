@@ -522,7 +522,7 @@ const Cart = () => {
               backgroundColor: 'var(--btn-primary-bg, #8c6536)',
               color: 'var(--btn-primary-text, #ffffff)',
             }}
-            className="w-full rounded-xl hover:opacity-90 flex items-center justify-center gap-2 text-xs sm:text-sm uppercase tracking-wider py-3.5 transition-all cursor-pointer shadow-sm"
+            className="w-full rounded-lg hover:opacity-90 flex items-center justify-center gap-2 text-xs sm:text-sm uppercase tracking-wider py-3.5 transition-all cursor-pointer shadow-sm"
           >
             <HiOutlineLockClosed className="w-5 h-5" />
             <span>Proceed to Checkout</span>

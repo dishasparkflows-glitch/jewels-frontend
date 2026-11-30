@@ -121,16 +121,16 @@ export default function Shop({ defaultCategory = '' }) {
     };
   };
 
-  // Fetch Category Display Banner when category is selected
+  // Fetch Category Display Banner when category is selected (only once with resolved categoryId)
   useEffect(() => {
-    const targetCat = categoryId || category?._id || categoryParam;
-    if (!targetCat) {
+    if (!navigationReady) return;
+    if (!categoryId) {
       setDisplayBanner(null);
       return;
     }
     let current = true;
     bannersAPI
-      .getCategoryDisplay({ category: targetCat, platform: 'web' })
+      .getCategoryDisplay({ category: categoryId, platform: 'web' })
       .then((res) => {
         if (!current) return;
         const bannerData = res?.data?.data?.banner || null;
@@ -140,7 +140,7 @@ export default function Shop({ defaultCategory = '' }) {
         if (current) setDisplayBanner(null);
       });
     return () => { current = false; };
-  }, [categoryId, category?._id, categoryParam]);
+  }, [navigationReady, categoryId]);
 
   // Fetch featured showcase details when featuredParam is present
   useEffect(() => {
@@ -254,12 +254,13 @@ export default function Shop({ defaultCategory = '' }) {
 
   // 2. Fetch Category-Specific Filters Dynamically (plus Diamond Attributes for Diamond category)
   useEffect(() => {
+    if (!navigationReady) return;
     let current = true;
     if (!dynamicFilters.length) {
       setLoadingFilters(true);
     }
     const featCatId = featuredData?.categoryId?._id || featuredData?.categoryId;
-    const catQuery = categoryId || categoryParam || featCatId;
+    const catQuery = categoryId || featCatId || (isDiamondCategory ? categoryParam : '');
 
     const requests = [
       api.get('/filters', { params: catQuery ? { category: catQuery } : {} }),
@@ -368,7 +369,7 @@ export default function Shop({ defaultCategory = '' }) {
       });
 
     return () => { current = false; };
-  }, [categoryParam, categoryId, featuredData, isDiamondCategory]);
+  }, [navigationReady, categoryParam, categoryId, featuredData, isDiamondCategory]);
 
   // 3. Fetch Products (or Diamonds when Diamond category is selected)
   useEffect(() => {

@@ -38,7 +38,6 @@ import {
   HiOutlineTag,
   HiOutlineTruck,
   HiOutlineShoppingCart,
-  HiOutlineArrowLeft,
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
 } from 'react-icons/hi';
@@ -1433,18 +1432,6 @@ const Profile = () => {
                       </div>
                     )}
                   </div>
-                </div>
-
-                {/* Bottom Actions: Back */}
-                <div className="flex items-center justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('profile')}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg border border-[#d6c7b2] bg-white hover:bg-[#FAF7F2] text-[#8b6f4e] hover:text-[#745735] text-xs font-semibold uppercase tracking-wider transition-all shadow-2xs hover:shadow-xs active:scale-95 cursor-pointer"
-                  >
-                    <HiOutlineArrowLeft className="w-4 h-4" />
-                    <span>Back</span>
-                  </button>
                 </div>
               </div>
             )}

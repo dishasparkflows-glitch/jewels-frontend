@@ -246,7 +246,11 @@ export default function ProductDetail() {
 
   // Luxury Image Viewer Lightbox Modal & Size modal
   const [lightboxIndex, setLightboxIndex] = useState(null);
-  const openLightboxAtIndex = (idx) => setLightboxIndex(idx);
+  const [lightboxColor, setLightboxColor] = useState('');
+  const openLightboxAtIndex = (idx) => {
+    setLightboxColor(selectedColor);
+    setLightboxIndex(idx);
+  };
   const closeLightbox = () => setLightboxIndex(null);
 
   const [showSizeModal, setShowSizeModal] = useState(false);
@@ -621,18 +625,17 @@ export default function ProductDetail() {
     return pStr || cStr || 'Gold';
   }, [selectedPurity, selectedColor, isGold]);
 
-  // Extract clean studio gallery images for the current selected metal color
-  const galleryImages = useMemo(() => {
+  const resolveGalleryImagesByColor = useCallback((colorName) => {
     if (!product) return [];
 
-    if (selectedColor && Array.isArray(product.colorImages)) {
+    if (colorName && Array.isArray(product.colorImages)) {
       const match = product.colorImages.find((ci) => {
         const cName = ci.metalColorId?.name || ci.colorName || ci.name || '';
-        if (cName && cName.toLowerCase() === selectedColor.toLowerCase()) return true;
+        if (cName && cName.toLowerCase() === colorName.toLowerCase()) return true;
         const matchedFromList = colors.find(
           (c) => String(c.id || c._id) === String(ci.metalColorId?._id || ci.metalColorId)
         );
-        return Boolean(matchedFromList && matchedFromList.name?.toLowerCase() === selectedColor.toLowerCase());
+        return Boolean(matchedFromList && matchedFromList.name?.toLowerCase() === colorName.toLowerCase());
       });
 
       if (match && Array.isArray(match.images) && match.images.length > 0) {
@@ -646,7 +649,20 @@ export default function ProductDetail() {
 
     const fallback = getValidProductImages(product);
     return fallback.length > 0 ? fallback : [];
-  }, [product, selectedColor, colors]);
+  }, [product, colors]);
+
+  // Extract clean studio gallery images for the current selected metal color
+  const galleryImages = useMemo(
+    () => resolveGalleryImagesByColor(selectedColor),
+    [resolveGalleryImagesByColor, selectedColor]
+  );
+
+  // Isolated gallery images for the lightbox modal so switching color in-modal doesn't mutate the page behind it
+  const activeLightboxColor = lightboxColor || selectedColor;
+  const lightboxGalleryImages = useMemo(
+    () => resolveGalleryImagesByColor(activeLightboxColor),
+    [resolveGalleryImagesByColor, activeLightboxColor]
+  );
 
   // Keyboard navigation & handlers for Luxury Image Viewer Modal
   useEffect(() => {
@@ -656,15 +672,15 @@ export default function ProductDetail() {
       if (e.key === 'Escape') {
         closeLightbox();
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        setLightboxIndex((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1));
+        setLightboxIndex((prev) => (prev > 0 ? prev - 1 : lightboxGalleryImages.length - 1));
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        setLightboxIndex((prev) => (prev + 1) % galleryImages.length);
+        setLightboxIndex((prev) => (prev + 1) % lightboxGalleryImages.length);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, galleryImages.length]);
+  }, [lightboxIndex, lightboxGalleryImages.length]);
 
 
   const modalColorsToRender = useMemo(() => {
@@ -2005,9 +2021,9 @@ export default function ProductDetail() {
         lightboxIndex={lightboxIndex}
         setLightboxIndex={setLightboxIndex}
         onClose={closeLightbox}
-        galleryImages={galleryImages}
-        selectedColor={selectedColor}
-        setSelectedColor={setSelectedColor}
+        galleryImages={lightboxGalleryImages}
+        selectedColor={activeLightboxColor}
+        setSelectedColor={setLightboxColor}
         modalColorsToRender={modalColorsToRender}
       />
 

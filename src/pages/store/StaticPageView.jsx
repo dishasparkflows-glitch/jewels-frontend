@@ -69,7 +69,11 @@ export default function StaticPageView() {
         </p>
         <Link
           to="/"
-          className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#1c1917] text-white text-xs font-semibold tracking-wider uppercase hover:bg-stone-800 transition-colors"
+          style={{
+            backgroundColor: 'var(--btn-primary-bg, #1c1917)',
+            color: 'var(--btn-primary-text, #ffffff)',
+          }}
+          className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-xs font-semibold tracking-wider uppercase hover:opacity-90 transition-opacity"
         >
           Return to Home
         </Link>
@@ -103,7 +107,10 @@ export default function StaticPageView() {
         <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-stone-900">
           {page.title}
         </h1>
-        <div className="w-12 h-0.5 bg-[#d2b18a] mx-auto mt-4" />
+        <div
+          style={{ backgroundColor: 'var(--btn-primary-bg, #8b6f4e)' }}
+          className="w-12 h-0.5 rounded-full mx-auto mt-4"
+        />
       </div>
 
       {/* ─── Page Content Body ──────────────────────────────── */}
@@ -114,7 +121,7 @@ export default function StaticPageView() {
             prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:mt-8 prose-h2:mb-4
             prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:mt-6 prose-h3:mb-3
             prose-p:my-4 prose-p:leading-relaxed
-            prose-a:text-[#b58838] prose-a:underline hover:prose-a:text-[#8b6f4e]
+            [&_a]:text-[var(--btn-primary-bg,#8b6f4e)] [&_a]:underline hover:[&_a]:opacity-80
             prose-strong:text-stone-900 prose-strong:font-semibold
             prose-img:rounded-2xl prose-img:shadow-md"
           dangerouslySetInnerHTML={{ __html: page.content || '' }}

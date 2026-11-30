@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { prefetchProductBySku } from "../../api/services";
 import {
   LuHeart,
   LuChevronLeft,
@@ -138,12 +137,6 @@ export default function ProductCard({ product, showSimilarButton = true, size = 
         .join(' · ')
     : '';
 
-  const handlePrefetch = () => {
-    if (isDiamond) return;
-    const code = product.basicInfo?.slug || product.basicInfo?.sku || product.sku || product._id || product.id;
-    if (code) prefetchProductBySku(code);
-  };
-
   const handleCardClick = () => {
     sessionStorage.setItem("cameFromProduct", "1");
     sessionStorage.setItem("shopScrollPos", String(window.scrollY));
@@ -153,9 +146,6 @@ export default function ProductCard({ product, showSimilarButton = true, size = 
   return (
     <div
       onClick={handleCardClick}
-      onMouseEnter={handlePrefetch}
-      onFocus={handlePrefetch}
-      onTouchStart={handlePrefetch}
       className={`group cursor-pointer flex flex-col justify-between h-full bg-white border border-gray-100 hover:shadow-md transition-all ${
         isLarge
           ? "p-2.5 sm:p-3.5 lg:p-4 rounded-xl"

@@ -1,31 +1,101 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
+import Dropdown from '../../components/common/Dropdown';
 import { reviewsAPI } from '../../api/services';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import { getMediaUrl } from '../../utils/imageUrl';
-import { HiOutlineHome, HiOutlineChevronRight, HiOutlineChatAlt2, HiStar } from 'react-icons/hi';
+import {
+  HiOutlineHome,
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
+  HiOutlineChatAlt2,
+  HiStar,
+} from 'react-icons/hi';
+
+const PAGE_SIZE_OPTIONS = [
+  { value: 12, label: '12' },
+  { value: 24, label: '24' },
+  { value: 36, label: '36' },
+];
+
+const getPageNumbers = (current, total) => {
+  if (!total || total <= 1) return [1];
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, '...', total];
+  }
+  if (current >= total - 3) {
+    return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+  }
+  return [1, '...', current - 1, current, current + 1, '...', total];
+};
 
 export default function Reviews() {
   const { brandName } = useStoreSettings();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const page = Math.max(1, parseInt(searchParams.get('page'), 10) || 1);
+  const rawLimit = parseInt(searchParams.get('limit'), 10);
+  const limit = [12, 24, 36].includes(rawLimit) ? rawLimit : 12;
+
   const [reviews, setReviews] = useState([]);
+  const [pagination, setPagination] = useState({ totalDocs: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
+
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const goToPage = useCallback((newPage) => {
+    if (newPage < 1 || (pagination.totalPages && newPage > pagination.totalPages)) return;
+    const next = new URLSearchParams(searchParams);
+    if (newPage <= 1) {
+      next.delete('page');
+    } else {
+      next.set('page', String(newPage));
+    }
+    setSearchParams(next);
+    scrollToTop();
+  }, [pagination.totalPages, searchParams, setSearchParams, scrollToTop]);
+
+  const handleLimitChange = useCallback((val) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('page');
+    next.set('limit', String(val));
+    setSearchParams(next);
+    scrollToTop();
+  }, [searchParams, setSearchParams, scrollToTop]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
 
     reviewsAPI
-      .getApproved({ limit: 50 })
+      .getApproved({ page, limit })
       .then((res) => {
         if (!active) return;
-        const list = res?.data?.data?.items || res?.data?.data || [];
-        setReviews(Array.isArray(list) ? list : []);
+        const list = Array.isArray(res?.data?.data)
+          ? res.data.data
+          : (res?.data?.data?.items || []);
+        const validList = Array.isArray(list) ? list : [];
+        setReviews(validList);
+        setPagination(
+          res?.data?.pagination || {
+            totalDocs: validList.length,
+            totalPages: 1,
+          }
+        );
       })
       .catch((err) => {
         console.error('Failed to load customer reviews:', err);
-        if (active) setReviews([]);
+        if (active) {
+          setReviews([]);
+          setPagination({ totalDocs: 0, totalPages: 1 });
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -34,7 +104,9 @@ export default function Reviews() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [page, limit]);
+
+  const totalReviewsCount = pagination.totalDocs || reviews.length;
 
   const averageRating = useMemo(() => {
     if (reviews.length === 0) return null;
@@ -69,8 +141,8 @@ export default function Reviews() {
             {averageRating ? (
               <p className="text-xs sm:text-sm text-stone-600 lining-nums">
                 Rated <span className="font-semibold text-stone-900">{averageRating} / 5</span> across{' '}
-                <span className="font-semibold text-stone-900">{reviews.length}</span> verified customer{' '}
-                {reviews.length === 1 ? 'review' : 'reviews'}
+                <span className="font-semibold text-stone-900">{totalReviewsCount}</span> verified customer{' '}
+                {totalReviewsCount === 1 ? 'review' : 'reviews'}
               </p>
             ) : (
               <p className="text-xs sm:text-sm text-stone-500">
@@ -177,6 +249,182 @@ export default function Reviews() {
               );
             })}
           </div>
+        )}
+
+        {/* Pagination Controls */}
+        {!loading && pagination.totalDocs > 0 && (
+          <nav
+            aria-label="Reviews pagination"
+            className="mt-12 pt-8 border-t border-stone-200/80"
+          >
+            {/* Desktop View */}
+            <div className="hidden sm:flex items-center justify-between gap-4">
+              <div className="text-xs sm:text-sm text-stone-500 lining-nums">
+                Showing{' '}
+                <span className="font-semibold text-stone-900">
+                  {Math.min((page - 1) * limit + 1, pagination.totalDocs)}
+                </span>
+                {' '}–{' '}
+                <span className="font-semibold text-stone-900">
+                  {Math.min(page * limit, pagination.totalDocs)}
+                </span>
+                {' '}of{' '}
+                <span className="font-semibold text-stone-900">
+                  {pagination.totalDocs}
+                </span>
+                {' '}{pagination.totalDocs === 1 ? 'review' : 'reviews'}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => goToPage(page - 1)}
+                  className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 pagination-theme-btn disabled:opacity-40 disabled:hover:bg-white disabled:hover:border-stone-200 disabled:hover:text-stone-700 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer shadow-2xs"
+                  aria-label="Previous page"
+                  title="Previous page"
+                >
+                  <HiOutlineChevronLeft className="w-4 h-4" />
+                </button>
+
+                {getPageNumbers(page, pagination.totalPages).map((pageNum, idx) => {
+                  if (pageNum === '...') {
+                    return (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        className="px-2 py-1 text-xs sm:text-sm text-stone-400 select-none"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  const isActive = pageNum === page;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => goToPage(pageNum)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`min-w-[36px] h-9 px-3 flex items-center justify-center text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 cursor-pointer ${
+                        isActive
+                          ? 'btn-theme-primary border border-transparent shadow-2xs font-semibold'
+                          : 'bg-white text-stone-700 border border-stone-200 pagination-theme-btn'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  disabled={page >= pagination.totalPages}
+                  onClick={() => goToPage(page + 1)}
+                  className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 pagination-theme-btn disabled:opacity-40 disabled:hover:bg-white disabled:hover:border-stone-200 disabled:hover:text-stone-700 disabled:cursor-not-allowed transition-all duration-150 cursor-pointer shadow-2xs"
+                  aria-label="Next page"
+                  title="Next page"
+                >
+                  <HiOutlineChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-stone-500 font-medium">
+                <span>Show:</span>
+                <Dropdown
+                  value={limit}
+                  onChange={handleLimitChange}
+                  options={PAGE_SIZE_OPTIONS}
+                  size="sm"
+                  direction="up"
+                  className="w-20 text-xs"
+                  menuClassName="min-w-[5rem]"
+                  showDivider={false}
+                />
+              </div>
+            </div>
+
+            {/* Mobile View */}
+            <div className="flex sm:hidden flex-col items-center w-full gap-3">
+              <div className="flex items-center justify-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => goToPage(page - 1)}
+                  className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 pagination-theme-btn disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs"
+                  aria-label="Previous page"
+                >
+                  <HiOutlineChevronLeft className="w-4 h-4" />
+                </button>
+
+                {getPageNumbers(page, pagination.totalPages).map((pageNum, idx) => {
+                  if (pageNum === '...') {
+                    return (
+                      <span
+                        key={`ellipsis-m-${idx}`}
+                        className="px-1 text-xs text-stone-400 select-none"
+                      >
+                        …
+                      </span>
+                    );
+                  }
+                  const isActive = pageNum === page;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => goToPage(pageNum)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`min-w-[36px] h-9 px-3 flex items-center justify-center text-xs font-semibold rounded-lg transition-all ${
+                        isActive
+                          ? 'btn-theme-primary border border-transparent shadow-xs'
+                          : 'bg-white text-stone-700 border border-stone-200 active:bg-[#FAF7F2]'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  disabled={page >= pagination.totalPages}
+                  onClick={() => goToPage(page + 1)}
+                  className="w-9 h-9 flex items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 pagination-theme-btn disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-2xs"
+                  aria-label="Next page"
+                >
+                  <HiOutlineChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between w-full pt-3 border-t border-stone-100 text-[11px] text-stone-500 lining-nums">
+                <div>
+                  Showing{' '}
+                  <span className="font-semibold text-stone-800">
+                    {Math.min((page - 1) * limit + 1, pagination.totalDocs)}–{Math.min(page * limit, pagination.totalDocs)}
+                  </span>
+                  {' '}of{' '}
+                  <span className="font-semibold text-stone-800">
+                    {pagination.totalDocs}
+                  </span>
+                  {' '}{pagination.totalDocs === 1 ? 'review' : 'reviews'}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <span className="text-stone-400">Show:</span>
+                  <Dropdown
+                    value={limit}
+                    onChange={handleLimitChange}
+                    options={PAGE_SIZE_OPTIONS}
+                    size="sm"
+                    direction="up"
+                    className="w-16 text-xs"
+                    menuClassName="min-w-[4.5rem]"
+                    showDivider={false}
+                  />
+                </div>
+              </div>
+            </div>
+          </nav>
         )}
       </div>
     </div>
