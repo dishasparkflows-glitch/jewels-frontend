@@ -320,8 +320,8 @@ export const blogsAPI = {
 
 // ─── Static Pages ─────────────────────────────────
 export const staticPagesAPI = {
-  getAll: (params) => getOnce('/static-pages', { params }),
-  getBySlug: (slug) => getOnce(`/static-pages/slug/${slug}`),
+  getAll: (params) => getOnce('/content-pages', { params }),
+  getBySlug: (slug) => getOnce(`/content-pages/slug/${slug}`),
 };
 
 // ─── Stores ───────────────────────────────────────

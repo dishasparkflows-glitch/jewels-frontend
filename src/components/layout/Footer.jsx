@@ -30,7 +30,7 @@ const SOCIAL_PLATFORMS = [
 ];
 
 const Footer = () => {
-  const { settings, brandName, navigation: bootstrapNavigation } = useStoreSettings();
+  const { settings, brandName, categories: bootstrapNavigation } = useStoreSettings();
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [categories, setCategories] = useState([]);
 
@@ -507,8 +507,15 @@ const Footer = () => {
       {/* Floating Scroll to Top button */}
       {showScrollTop && (
         <button
+          type="button"
           onClick={scrollToTop}
-          className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1c1917] border border-amber-600/30 text-amber-300/90 shadow-xl flex items-center justify-center hover:bg-black transition-all cursor-pointer group hover:scale-105 active:scale-95"
+          style={{
+            '--scroll-top-bg': 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 8%, #ffffff)',
+            '--scroll-top-hover-bg': 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 16%, #ffffff)',
+            borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 35%, #ffffff)',
+            color: 'var(--btn-primary-bg, #8b6f4e)',
+          }}
+          className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-40 w-10 h-10 sm:w-11 sm:h-11 !rounded-full border bg-[var(--scroll-top-bg)] hover:bg-[var(--scroll-top-hover-bg)] shadow-lg flex items-center justify-center transition-all cursor-pointer group hover:scale-105 active:scale-95"
           aria-label="Scroll to top"
         >
           <HiChevronUp className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />

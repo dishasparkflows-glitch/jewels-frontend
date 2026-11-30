@@ -55,7 +55,7 @@ export default function ZoomableProductImage({ image, alt, index, onOpenLightbox
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onTouchStart={handleMouseLeave}
-      className={`group relative aspect-square bg-[#fbf9f6] rounded-sm overflow-hidden border border-stone-100 flex items-center justify-center p-4 sm:p-6 select-none ${isVideo ? 'cursor-pointer' : 'cursor-crosshair'}`}
+      className={`group relative aspect-square bg-white rounded-sm overflow-hidden border border-stone-100 flex items-center justify-center p-4 sm:p-6 select-none ${isVideo ? 'cursor-pointer' : 'cursor-crosshair'}`}
     >
       {isVideo ? (
         <div className="relative w-full h-full flex items-center justify-center">
@@ -83,7 +83,7 @@ export default function ZoomableProductImage({ image, alt, index, onOpenLightbox
       {/* Floating Magnifier Loupe Lens (Images only) */}
       {!isVideo && isHovered && coords.width > 0 && (
         <div
-          className="absolute pointer-events-none z-30 border border-white/90 rounded-sm overflow-hidden bg-[#fbf9f6]"
+          className="absolute pointer-events-none z-30 border border-white/90 rounded-sm overflow-hidden bg-white"
           style={{
             width: `${LENS_SIZE}px`,
             height: `${LENS_SIZE}px`,
@@ -103,7 +103,7 @@ export default function ZoomableProductImage({ image, alt, index, onOpenLightbox
               transformOrigin: `${coords.x}px ${coords.y}px`,
               transform: `scale(${ZOOM_FACTOR})`,
             }}
-            className="flex items-center justify-center p-4 sm:p-6 bg-[#fbf9f6]"
+            className="flex items-center justify-center p-4 sm:p-6 bg-white"
           >
             <img
               src={image}

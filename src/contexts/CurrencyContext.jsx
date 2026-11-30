@@ -1,6 +1,5 @@
 /* eslint-disable react/prop-types */
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
-import { currenciesAPI } from '../api/services';
 import { useStoreSettings } from './StoreSettingsContext';
 import { setActiveCurrency, DEFAULT_CURRENCY } from '../utils/currency';
 
@@ -45,14 +44,12 @@ function normalizeCurrency(doc) {
 }
 
 export function CurrencyProvider({ children }) {
-  const { settings, loading: settingsLoading } = useStoreSettings();
+  const { settings, currencies: bootstrapCurrencies, loading: settingsLoading } = useStoreSettings();
   const hasExplicitSetting = typeof settings?.currency?.showOnStorefront === 'boolean';
   const shouldLoadCurrencies = settings?.currency?.showOnStorefront !== false;
   const showOnStorefront = hasExplicitSetting
     ? settings.currency.showOnStorefront
     : !settingsLoading;
-  const [currencies, setCurrencies] = useState([]);
-  const [hasFetchedCurrencies, setHasFetchedCurrencies] = useState(false);
   const [selectedCode, setSelectedCode] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_KEY) || '';
@@ -60,44 +57,17 @@ export function CurrencyProvider({ children }) {
       return '';
     }
   });
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!shouldLoadCurrencies || hasFetchedCurrencies) {
-      setLoading(false);
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    currenciesAPI
-      .getLookup()
-      .then((res) => {
-        if (!active) return;
-        const rawList = Array.isArray(res?.data?.data)
-          ? res.data.data
-          : Array.isArray(res?.data?.items)
-            ? res.data.items
-            : [];
-        const normalized = rawList.map(normalizeCurrency).filter(Boolean);
-        // Always keep INR available as the default base option regardless of lookup sort order or entries
-        const withInrDefault =
-          normalized.length > 0 && !normalized.some((c) => c.code === 'INR')
-            ? [DEFAULT_CURRENCY, ...normalized]
-            : normalized;
-        setCurrencies(withInrDefault);
-        setHasFetchedCurrencies(true);
-      })
-      .catch(() => {
-        if (active) setCurrencies([]);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const currencies = useMemo(() => {
+    if (!shouldLoadCurrencies || !Array.isArray(bootstrapCurrencies)) return [];
+    const normalized = bootstrapCurrencies.map(normalizeCurrency).filter(Boolean);
+    // Always keep INR available as the default base option regardless of lookup sort order or entries
+    return normalized.length > 0 && !normalized.some((c) => c.code === 'INR')
+      ? [DEFAULT_CURRENCY, ...normalized]
+      : normalized;
+  }, [shouldLoadCurrencies, bootstrapCurrencies]);
 
-    return () => {
-      active = false;
-    };
-  }, [shouldLoadCurrencies, hasFetchedCurrencies]);
+  const loading = shouldLoadCurrencies ? settingsLoading : false;
 
   const defaultInrCurrency = useMemo(
     () => currencies.find((c) => c.code === 'INR') || DEFAULT_CURRENCY,

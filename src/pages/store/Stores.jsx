@@ -332,7 +332,7 @@ export default function Stores() {
                 backgroundColor: THEME_SOFT_BG,
                 color: 'var(--jewel-ink, #29251f)',
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold hover:shadow-xs transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 !rounded-xl border text-xs font-semibold hover:shadow-sm transition-all cursor-pointer"
             >
               <HiOutlineLocationMarker className="w-3.5 h-3.5 shrink-0" style={{ color: THEME_PRIMARY }} />
               <span>View All States</span>
@@ -341,18 +341,18 @@ export default function Stores() {
         )}
 
         {loading ? (
-          <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
+          <div className="flex flex-wrap justify-center gap-4">
             {Array.from({ length: 7 }).map((_, idx) => (
               <div
                 key={idx}
-                className="w-[calc(50%-0.5rem)] sm:w-[155px] h-[155px] rounded-xl bg-white border border-stone-200/70 animate-pulse"
+                className="w-[calc(50%-0.5rem)] sm:w-[164px] h-[164px] rounded-2xl bg-white border border-stone-200/80 shadow-xs animate-pulse"
               />
             ))}
           </div>
         ) : selectedState ? (
           /* ─── State Selected: Centered Horizontal City Pill Cards ─── */
           stateCities.length > 0 ? (
-            <div className="flex flex-wrap justify-center gap-3.5 mb-6">
+            <div className="flex flex-wrap justify-center gap-4 mb-6">
               {stateCities.map((c) => {
                 const isSelected =
                   selectedCity.toLowerCase() === c.city.toLowerCase() || stateCities.length === 1;
@@ -366,17 +366,17 @@ export default function Stores() {
                         ? {
                             borderColor: THEME_PRIMARY,
                             backgroundColor: THEME_SOFT_BG,
-                            boxShadow: THEME_GLOW,
+                            boxShadow: '0 4px 16px -4px rgba(0, 0, 0, 0.08)',
                           }
                         : undefined
                     }
-                    className={`min-w-[205px] max-w-xs px-5 py-3.5 rounded-xl bg-white border flex items-center gap-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm cursor-pointer ${
-                      isSelected ? 'border-[1.5px]' : 'border-stone-200/90 hover:border-stone-300'
+                    className={`min-w-[200px] max-w-xs px-5 py-3.5 !rounded-2xl bg-white border flex items-center gap-3.5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
+                      isSelected ? 'border' : 'border-stone-200/90 hover:border-stone-300 shadow-xs'
                     }`}
                   >
                     <div
                       style={{ backgroundColor: THEME_BADGE_BG, color: THEME_PRIMARY }}
-                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                      className="w-10 h-10 !rounded-full flex items-center justify-center shrink-0"
                     >
                       <HiOutlineLocationMarker className="w-5 h-5" />
                     </div>
@@ -395,7 +395,7 @@ export default function Stores() {
           ) : null
         ) : statesSummary.states.length > 0 ? (
           /* ─── No State Selected: Centered State Cards Grid ─── */
-          <div className="flex flex-wrap justify-center gap-3.5 sm:gap-4">
+          <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
             {statesSummary.states.map((st, idx) => {
               const isSelected = selectedState.toLowerCase() === st.state.toLowerCase();
               const iconUrl = st.stateIcon?.url || (typeof st.stateIcon === 'string' ? st.stateIcon : '');
@@ -414,27 +414,30 @@ export default function Stores() {
                         }
                       : undefined
                   }
-                  className="group w-[calc(50%-0.5rem)] sm:w-[156px] h-[156px] p-4 rounded-xl bg-white border border-stone-200/90 hover:border-stone-300 flex flex-col items-center justify-between text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer"
+                  className="group w-[calc(50%-0.5rem)] sm:w-[164px] h-[164px] p-4 !rounded-2xl bg-white border border-stone-200/90 hover:border-stone-300 shadow-xs hover:shadow-lg flex flex-col items-center justify-between text-center transition-all duration-300 hover:-translate-y-1 cursor-pointer"
                 >
                   <div
-                    style={{ color: THEME_PRIMARY }}
-                    className="flex-1 flex items-center justify-center w-full"
+                    style={{
+                      backgroundColor: THEME_SOFT_BG,
+                      color: THEME_PRIMARY,
+                    }}
+                    className="w-16 h-16 !rounded-xl border border-stone-200/60 flex items-center justify-center shrink-0 mt-1 transition-transform duration-300 group-hover:scale-105"
                   >
                     {iconUrl ? (
                       <img
                         src={getImageUrl(iconUrl)}
                         alt={st.state}
-                        className="w-12 h-12 object-contain mx-auto"
+                        className="w-11 h-11 object-contain mx-auto"
                       />
                     ) : (
                       <StateLandmarkIcon variant={idx} />
                     )}
                   </div>
-                  <div className="w-full">
-                    <h2 className="text-xs sm:text-sm font-semibold text-stone-900 truncate" title={formatProperText(st.state)}>
+                  <div className="w-full pt-1">
+                    <h2 className="text-xs sm:text-[13px] font-semibold text-stone-900 truncate" title={formatProperText(st.state)}>
                       {formatProperText(st.state)}
                     </h2>
-                    <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 lining-nums">
+                    <p className="text-[11px] text-stone-500 mt-0.5 font-medium lining-nums">
                       {st.count} {st.count === 1 ? 'Store' : 'Stores'}
                     </p>
                   </div>
@@ -530,11 +533,11 @@ export default function Stores() {
                 return (
                   <article
                     key={store._id}
-                    className="rounded-2xl border border-stone-200/80 bg-white shadow-2xs hover:shadow-md transition-all p-4 sm:p-5 lg:p-6"
+                    className="!rounded-2xl border border-stone-200/90 bg-white shadow-sm hover:shadow-md transition-all duration-300 p-4 sm:p-5 lg:p-6"
                   >
                     <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-7">
                       {/* Left: Store Photo or Theme-tinted Architectural Placeholder */}
-                      <div className="w-full lg:w-[270px] xl:w-[295px] h-48 sm:h-52 lg:h-[186px] rounded-xl overflow-hidden border border-stone-200/70 shrink-0 bg-stone-100">
+                      <div className="w-full lg:w-[270px] xl:w-[295px] h-48 sm:h-52 lg:h-[186px] !rounded-xl overflow-hidden border border-stone-200/70 shrink-0 bg-stone-50">
                         {imgSrc ? (
                           <img
                             src={imgSrc}
@@ -545,9 +548,11 @@ export default function Stores() {
                         ) : (
                           <div
                             style={{ backgroundColor: THEME_SOFT_BG, color: THEME_PRIMARY }}
-                            className="w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center"
+                            className="w-full h-full flex flex-col items-center justify-center gap-2.5 p-4 text-center"
                           >
-                            <StateLandmarkIcon variant={0} />
+                            <div className="w-14 h-14 !rounded-full bg-white/80 border border-stone-200/60 flex items-center justify-center shadow-2xs">
+                              <StateLandmarkIcon variant={0} />
+                            </div>
                             <span className="font-serif text-sm font-medium text-stone-700">
                               {brandName} {displayCity ? `• ${displayCity}` : ''}
                             </span>
@@ -562,7 +567,7 @@ export default function Stores() {
                             backgroundColor: THEME_BADGE_BG,
                             color: THEME_PRIMARY,
                           }}
-                          className="inline-block px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest"
+                          className="inline-block px-3 py-1 !rounded-full text-[10px] font-bold uppercase tracking-widest"
                         >
                           {[displayArea, displayCity].filter(Boolean).join(' • ')}
                         </span>
@@ -638,7 +643,7 @@ export default function Stores() {
                           onMouseLeave={(e) => {
                             e.currentTarget.style.backgroundColor = THEME_PRIMARY;
                           }}
-                          className="flex-1 lg:flex-none lg:w-full min-h-[42px] py-2.5 px-5 inline-flex items-center justify-center gap-2 rounded-lg text-xs sm:text-[13px] font-semibold whitespace-nowrap shadow-2xs transition-colors"
+                          className="flex-1 lg:flex-none lg:w-full min-h-[42px] py-2.5 px-5 inline-flex items-center justify-center gap-2 !rounded-xl text-xs sm:text-[13px] font-semibold whitespace-nowrap shadow-xs transition-colors"
                         >
                           <HiOutlineExternalLink className="w-4 h-4 shrink-0" />
                           <span>Get Directions</span>
@@ -659,7 +664,7 @@ export default function Stores() {
                             e.currentTarget.style.backgroundColor = '#ffffff';
                             e.currentTarget.style.borderColor = THEME_BORDER_SOFT;
                           }}
-                          className="flex-1 lg:flex-none lg:w-full min-h-[42px] py-2.5 px-5 inline-flex items-center justify-center gap-2 rounded-lg border bg-white text-xs sm:text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                          className="flex-1 lg:flex-none lg:w-full min-h-[42px] py-2.5 px-5 inline-flex items-center justify-center gap-2 !rounded-xl border bg-white text-xs sm:text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
                         >
                           <HiOutlineCalendar className="w-4 h-4 shrink-0" style={{ color: THEME_PRIMARY }} />
                           <span>Book Visit</span>

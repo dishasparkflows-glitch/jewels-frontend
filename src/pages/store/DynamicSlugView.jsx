@@ -34,7 +34,7 @@ function findMatchingCategory(categories, slug) {
  */
 export default function DynamicSlugView() {
   const { slug } = useParams();
-  const { navigation: bootstrapNav } = useStoreSettings();
+  const { categories: bootstrapNav } = useStoreSettings();
 
   const bootstrapMatch = useMemo(() => {
     if (!Array.isArray(bootstrapNav) || bootstrapNav.length === 0 || !slug) return undefined;

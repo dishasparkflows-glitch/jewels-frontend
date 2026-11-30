@@ -7,8 +7,6 @@ import {
   bannersAPI,
   featuredAPI,
   productsAPI,
-  reviewsAPI,
-  instagramAPI,
   categoriesAPI,
 } from '../../api/services';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
@@ -46,7 +44,13 @@ function SectionHeading({
 }
 
 const Home = () => {
-  const { settings: storeSettings, brandName, theme: themeConfig } = useStoreSettings();
+  const {
+    settings: storeSettings,
+    brandName,
+    theme: themeConfig,
+    reviews: bootstrapReviews,
+    instagramPosts: bootstrapInstagramPosts,
+  } = useStoreSettings();
 
   const activeTrustBadges = useMemo(() => {
     if (!Array.isArray(storeSettings?.trustBadges)) return [];
@@ -83,10 +87,29 @@ const Home = () => {
   const [bookAppointBanner, setBookAppointBanner] = useState(null);
   const [customBanner, setCustomBanner] = useState(null);
 
-  const [reviews, setReviews] = useState([]);
-  const displayReviews = useMemo(() => reviews.slice(0, 4), [reviews]);
+  const displayReviews = useMemo(() => {
+    if (!Array.isArray(bootstrapReviews)) return [];
+    return bootstrapReviews.slice(0, 4).map((r) => ({
+      id: r._id || r.id,
+      clientName: r.customer?.name || r.clientName || 'Client',
+      rating: Number(r.review?.rating ?? r.rating) || 5,
+      title: r.review?.title || r.title || '',
+      comment: r.review?.comment || r.comment || '',
+      image: r.image?.url || (typeof r.image === 'string' ? r.image : '') || '',
+    }));
+  }, [bootstrapReviews]);
 
-  const [instagramPosts, setInstagramPosts] = useState([]);
+  const instagramPosts = useMemo(() => {
+    if (!Array.isArray(bootstrapInstagramPosts)) return [];
+    return bootstrapInstagramPosts
+      .filter((p) => p?.url?.trim())
+      .map((p) => ({
+        _id: p._id,
+        url: p.url.trim(),
+        title: p.title || '',
+      }));
+  }, [bootstrapInstagramPosts]);
+
   const [storeCategories, setStoreCategories] = useState([]);
 
   const themeCategoryItems = useMemo(() => {
@@ -467,51 +490,6 @@ const Home = () => {
     return () => clearInterval(timer);
   }, [goldProducts.length, platinumProducts.length, isMostLovedHovered]);
 
-  // ─── 4. FETCH REVIEWS (/api/reviews?status=approved) ─────────────────
-  useEffect(() => {
-    const fetchReviews = async () => {
-      try {
-        const res = await reviewsAPI.getApproved();
-        const list = res?.data?.data?.items || [];
-        setReviews(
-          list.map((r) => ({
-            id: r._id,
-            clientName: r.customer?.name || 'Client',
-            rating: r.review?.rating || 5,
-            title: r.review?.title || '',
-            comment: r.review?.comment || '',
-            image: r.image?.url || '',
-          }))
-        );
-      } catch (err) {
-        console.error('Failed to load reviews:', err);
-      }
-    };
-    fetchReviews();
-  }, []);
-
-  // ─── 5. FETCH INSTAGRAM POSTS (/api/instagram-posts/lookup) ─────────
-  useEffect(() => {
-    const fetchInstagram = async () => {
-      try {
-        const res = await instagramAPI.getLookup();
-        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
-        setInstagramPosts(
-          list
-            .filter((p) => p.url?.trim())
-            .map((p) => ({
-              _id: p._id,
-              url: p.url.trim(),
-              title: p.title || '',
-            }))
-        );
-      } catch (err) {
-        console.error('Failed to load instagram posts:', err);
-      }
-    };
-    fetchInstagram();
-  }, []);
-
   const openAppointmentModal = () => {
     window.dispatchEvent(new CustomEvent('open-virtual-appointment'));
   };
@@ -673,7 +651,7 @@ const Home = () => {
           2. CELEBRATE WITH BRAND
       ─────────────────────────────────────────────────────────────────── */}
       {effectiveCategoryItems.length > 0 && (
-        <section style={sectionStyle('categories')} className="w-full max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-4 sm:pb-5">
+        <section style={sectionStyle('categories')} className="w-full max-w-7xl 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-6 sm:pb-8">
           <SectionHeading title={`Celebrate With ${brandName}`} />
 
           <div
@@ -742,7 +720,7 @@ const Home = () => {
       {/* ─────────────────────────────────────────────────────────────────
           3. PRODUCTS SECTION
       ─────────────────────────────────────────────────────────────────── */}
-      <section style={sectionStyle('products')} className="w-full max-w-[95%] 2xl:max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-4 sm:pb-6 space-y-12">
+      <section style={sectionStyle('products')} className="w-full max-w-[95%] 2xl:max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-8 sm:pb-10 space-y-12">
         {/* Most Loved on - Gold Products Sub-Section */}
         {(goldProducts.length > 0 || platinumProducts.length > 0) && (
           <div>
@@ -873,7 +851,7 @@ const Home = () => {
           5. TRUST BADGES ROW
       ─────────────────────────────────────────────────────────────────── */}
       {activeTrustBadges.length > 0 && (
-        <section style={sectionStyle('trustBadges')} className="w-full max-w-7xl 2xl:max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4 lg:py-5">
+        <section style={sectionStyle('trustBadges')} className="w-full max-w-7xl 2xl:max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-5 sm:pt-10 sm:pb-6 lg:pt-12 lg:pb-7">
           <div className="py-1 sm:py-2">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 items-center justify-items-center gap-y-6 gap-x-4 sm:gap-x-6 lg:gap-x-6 text-center">
               {activeTrustBadges.map((item, index) => {
@@ -1272,7 +1250,7 @@ const Home = () => {
           11. WHAT OUR CLIENTS ARE SAYING
       ─────────────────────────────────────────────────────────────────── */}
       {displayReviews.length > 0 && (
-        <section style={sectionStyle('reviews')} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <section style={sectionStyle('reviews')} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 pb-6 sm:pb-8">
           <SectionHeading title="What Customers are Saying" wrapperClass="mb-10 sm:mb-12" />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -1284,7 +1262,7 @@ const Home = () => {
                 <div className="h-44 sm:h-48 bg-[#f5efe6] relative overflow-hidden flex items-center justify-center shrink-0">
                   {rev.image ? (
                     <img
-                      src={rev.image}
+                      src={getMediaUrl(rev.image)}
                       alt={rev.title || rev.clientName}
                       className="w-full h-full object-cover"
                     />
@@ -1327,7 +1305,7 @@ const Home = () => {
       {/* ─────────────────────────────────────────────────────────────────
           12. FOLLOW US ON INSTAGRAM
       ─────────────────────────────────────────────────────────────────── */}
-      <section style={sectionStyle('instagram')} className="pt-16 pb-12 bg-white">
+      <section style={sectionStyle('instagram')} className="pt-6 sm:pt-8 pb-12 bg-white">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
           <SectionHeading title="Follow Us on Instagram" wrapperClass="mb-8">
             <a

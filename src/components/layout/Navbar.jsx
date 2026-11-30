@@ -7,7 +7,7 @@ import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import MegaMenuNav from './MegaMenuNav';
 import { getOnce } from '../../api/axios';
-import { productsAPI, storesAPI } from '../../api/services';
+import { productsAPI } from '../../api/services';
 import { formatProductPrice } from '../../utils/productCard';
 import { getImageUrl } from '../../utils/imageUrl';
 import {
@@ -175,8 +175,8 @@ const Navbar = () => {
   const [categories, setCategories] = useState([]);
   const [navigationError, setNavigationError] = useState(false);
   const [navigationRevision, setNavigationRevision] = useState(0);
-  const { settings: storeSettings, theme: themeConfig, topAnnouncement: contextTopAnnouncement, navigation: bootstrapNavigation } = useStoreSettings();
-  const topAnnouncement = contextTopAnnouncement || { isEnabled: false, displayDirection: 'horizontal', autoplayInterval: 4000, items: [] };
+  const { settings: storeSettings, theme: themeConfig, categories: bootstrapNavigation } = useStoreSettings();
+  const topAnnouncement = storeSettings?.topAnnouncement || { isEnabled: false, displayDirection: 'horizontal', autoplayInterval: 4000, items: [] };
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const brandLogo = {
     desktop: getImageUrl(storeSettings.logoImage?.url),
@@ -636,10 +636,7 @@ const Navbar = () => {
             {/* STORES Button (Matching Reference) */}
             <Link
               to="/stores"
-              onMouseEnter={() => {
-                storesAPI.getStates?.();
-                storesAPI.getLookup?.();
-              }}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-full hover:bg-stone-100 text-stone-800 transition-all cursor-pointer shrink-0 group"
               title="Find our Boutiques & Stores"
             >

@@ -111,7 +111,7 @@ export default function ProductGallery({
           )}
         </div>
       ) : (
-        <div className="aspect-square bg-[#fbf9f6] rounded-sm border border-stone-100 flex items-center justify-center text-sm text-stone-400">
+        <div className="aspect-square bg-white rounded-sm border border-stone-100 flex items-center justify-center text-sm text-stone-400">
           Image coming soon
         </div>
       )}

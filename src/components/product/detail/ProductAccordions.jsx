@@ -4,23 +4,18 @@ import { HiOutlineStar } from 'react-icons/hi';
 import { useStoreSettings } from '../../../contexts/StoreSettingsContext';
 import FormattedContent from './FormattedContent';
 
-const formatBreakdownValue = (val) => {
-  if (val === undefined || val === null || val === '' || isNaN(val)) return '-';
+const formatBreakdownCurrency = (val) => {
+  if (val === undefined || val === null || val === '' || isNaN(val)) return null;
   const num = Number(val);
-  if (num === 0) return '-';
-  if (num % 1 !== 0) {
-    return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}`;
-  }
-  return `₹${num.toLocaleString('en-IN')}`;
+  if (num === 0) return null;
+  return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const formatBreakdownRate = (val) => {
-  if (!val || isNaN(val) || Number(val) === 0) return '-';
-  const num = Number(val);
-  if (num % 1 !== 0) {
-    return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}/g`;
-  }
-  return `₹${num.toLocaleString('en-IN')}/g`;
+const formatBreakdownValue = (val) => formatBreakdownCurrency(val) || '-';
+
+const formatBreakdownRate = (val, unit = 'g') => {
+  const formatted = formatBreakdownCurrency(val);
+  return formatted ? `${formatted}/${unit}` : '-';
 };
 
 const formatBreakdownWeight = (val, unit = 'g') => {
@@ -54,14 +49,21 @@ export default function ProductAccordions({
   };
 
   return (
-    <div className="border border-[#EFE8DD] divide-y divide-[#EFE8DD] rounded-none sm:rounded-sm overflow-hidden text-xs bg-white">
+    <div
+      className="border border-[var(--acc-border)] divide-y divide-[var(--acc-border)] rounded-none sm:rounded-sm overflow-hidden text-xs bg-white"
+      style={{
+        '--acc-border': 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 18%, #ffffff)',
+        '--acc-bg': 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 5%, #ffffff)',
+        '--acc-hover-bg': 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 10%, #ffffff)',
+      }}
+    >
       {/* Accordion 1: Product Description */}
       {Boolean((product.basicInfo?.description || '').trim()) && (
         <div>
           <button
             type="button"
             onClick={() => toggleAccordion('desc')}
-            className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[#FAF7F2] hover:bg-[#F5EFE6]"
+            className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[var(--acc-bg)] hover:bg-[var(--acc-hover-bg)]"
           >
             <span className="text-xs sm:text-[13px] font-medium text-stone-900 tracking-normal">
               Product Description
@@ -72,7 +74,7 @@ export default function ProductAccordions({
           </button>
           <div className={`accordion-collapse ${openAccordions.desc ? 'open' : ''}`}>
             <div className="accordion-collapse-inner">
-              <div className="px-5 pb-5 pt-3 bg-white border-t border-[#EFE8DD]">
+              <div className="px-5 pb-5 pt-3 bg-white border-t border-[var(--acc-border)]">
                 <FormattedContent content={product.basicInfo?.description} />
               </div>
             </div>
@@ -86,7 +88,7 @@ export default function ProductAccordions({
           <button
             type="button"
             onClick={() => toggleAccordion('specs')}
-            className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[#FAF7F2] hover:bg-[#F5EFE6]"
+            className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[var(--acc-bg)] hover:bg-[var(--acc-hover-bg)]"
           >
             <span className="text-xs sm:text-[13px] font-medium text-stone-900 tracking-normal">
               Product Specifications
@@ -97,7 +99,7 @@ export default function ProductAccordions({
           </button>
           <div className={`accordion-collapse ${openAccordions.specs ? 'open' : ''}`}>
             <div className="accordion-collapse-inner">
-              <div className="px-5 pb-5 pt-3 bg-white border-t border-[#EFE8DD]">
+              <div className="px-5 pb-5 pt-3 bg-white border-t border-[var(--acc-border)]">
                 <div className="border border-stone-200 rounded bg-stone-50/50 p-3.5 sm:p-4">
                   <div
                     className={`grid gap-2.5 ${
@@ -130,7 +132,7 @@ export default function ProductAccordions({
           <button
             type="button"
             onClick={() => toggleAccordion('price')}
-            className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[#FAF7F2] hover:bg-[#F5EFE6]"
+            className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[var(--acc-bg)] hover:bg-[var(--acc-hover-bg)]"
           >
             <span className="text-[11.5px] sm:text-xs font-semibold tracking-wider uppercase text-stone-900">
               PRICE BREAK UP
@@ -142,67 +144,67 @@ export default function ProductAccordions({
           <div className={`accordion-collapse ${openAccordions.price ? 'open' : ''}`}>
             <div className="accordion-collapse-inner">
               {breakdown && (
-                <div className="px-3.5 sm:px-5 pb-5 pt-3 bg-white border-t border-[#EFE8DD] text-xs">
+                <div className="px-4 sm:px-6 pb-5 pt-3.5 bg-white border-t border-[var(--acc-border)] text-[13px] sm:text-sm">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse lining-nums tabular-nums">
                       <thead>
-                        <tr className="border-b border-stone-200 text-[10px] sm:text-[10.5px] font-medium text-stone-400 uppercase tracking-wider">
-                          <th className="pb-2.5 px-1 font-medium text-stone-400 text-left">COMPONENT</th>
-                          <th className="pb-2.5 px-1 font-medium text-stone-400 text-center">RATE</th>
-                          <th className="pb-2.5 px-1 font-medium text-stone-400 text-center">WEIGHT</th>
-                          <th className="pb-2.5 px-1 font-medium text-stone-400 text-right">VALUE</th>
+                        <tr className="border-b border-stone-200 text-[10.5px] sm:text-[11px] font-medium text-stone-400 uppercase tracking-wider">
+                          <th className="pb-3 px-1.5 font-medium text-stone-400 text-left">COMPONENT</th>
+                          <th className="pb-3 px-1.5 font-medium text-stone-400 text-center">RATE</th>
+                          <th className="pb-3 px-1.5 font-medium text-stone-400 text-center">WEIGHT</th>
+                          <th className="pb-3 px-1.5 font-medium text-stone-400 text-right">VALUE</th>
                         </tr>
                       </thead>
-                      <tbody className="text-xs">
+                      <tbody className="text-[13px] sm:text-sm">
                         {/* METALS */}
                         <tr>
-                          <td colSpan={4} className="pt-3.5 pb-1.5 px-1 text-[10.5px] font-bold tracking-wider text-stone-900 uppercase">
+                          <td colSpan={4} className="pt-4 pb-1.5 px-1.5 text-[11px] font-bold tracking-wider text-stone-900 uppercase">
                             METALS
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-1 px-1 font-normal text-stone-800">{breakdown.metalName}</td>
-                          <td className="py-1 px-1 text-center font-normal text-stone-700">{formatBreakdownRate(breakdown.metalRate)}</td>
-                          <td className="py-1 px-1 text-center font-normal text-stone-700">{formatBreakdownWeight(breakdown.metalWeight, 'g')}</td>
-                          <td className="py-1 px-1 text-right font-normal text-stone-900">{formatBreakdownValue(breakdown.metalCost)}</td>
+                          <td className="py-2 px-1.5 font-normal text-stone-800">{breakdown.metalName}</td>
+                          <td className="py-2 px-1.5 text-center font-normal text-stone-700 whitespace-nowrap">{formatBreakdownRate(breakdown.metalRate)}</td>
+                          <td className="py-2 px-1.5 text-center font-normal text-stone-700 whitespace-nowrap">{formatBreakdownWeight(breakdown.metalWeight, 'g')}</td>
+                          <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">{formatBreakdownValue(breakdown.metalCost)}</td>
                         </tr>
 
                         {/* GEMSTONES (Center & Side Colorstone) */}
                         {(breakdown.hasColorStone || breakdown.hasSideColorStone) && (
                           <>
                             <tr>
-                              <td colSpan={4} className="pt-3.5 pb-1.5 px-1 text-[10.5px] font-bold tracking-wider text-stone-900 uppercase">
+                              <td colSpan={4} className="pt-4 pb-1.5 px-1.5 text-[11px] font-bold tracking-wider text-stone-900 uppercase">
                                 GEMSTONES
                               </td>
                             </tr>
                             {breakdown.hasColorStone && (
                               <tr>
-                                <td className="py-1 px-1 font-normal text-stone-800">
+                                <td className="py-2 px-1.5 font-normal text-stone-800">
                                   {breakdown.hasSideColorStone ? 'Center Labgrown Gemstone' : 'Labgrown Gemstone'}
                                 </td>
-                                <td className="py-1 px-1 text-center font-normal text-stone-700">
-                                  {breakdown.colorStoneRate ? `₹${Number(breakdown.colorStoneRate).toLocaleString('en-IN')}/ct` : '-'}
+                                <td className="py-2 px-1.5 text-center font-normal text-stone-700 whitespace-nowrap">
+                                  {formatBreakdownRate(breakdown.colorStoneRate, 'ct')}
                                 </td>
-                                <td className="py-1 px-1 text-center font-normal text-stone-700">
+                                <td className="py-2 px-1.5 text-center font-normal text-stone-700 whitespace-nowrap">
                                   {formatBreakdownWeight(breakdown.colorStoneWeight, 'cts')}
                                 </td>
-                                <td className="py-1 px-1 text-right font-normal text-stone-900">
+                                <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">
                                   {formatBreakdownValue(breakdown.colorStoneCost)}
                                 </td>
                               </tr>
                             )}
                             {breakdown.hasSideColorStone && (
                               <tr>
-                                <td className="py-1 px-1 font-normal text-stone-800">
+                                <td className="py-2 px-1.5 font-normal text-stone-800">
                                   Side Labgrown Gemstone
                                 </td>
-                                <td className="py-1 px-1 text-center font-normal text-stone-700">
-                                  {breakdown.sideColorStoneRate ? `₹${Number(breakdown.sideColorStoneRate).toLocaleString('en-IN')}/ct` : '-'}
+                                <td className="py-2 px-1.5 text-center font-normal text-stone-700 whitespace-nowrap">
+                                  {formatBreakdownRate(breakdown.sideColorStoneRate, 'ct')}
                                 </td>
-                                <td className="py-1 px-1 text-center font-normal text-stone-700">
+                                <td className="py-2 px-1.5 text-center font-normal text-stone-700 whitespace-nowrap">
                                   {formatBreakdownWeight(breakdown.sideColorStoneWeight, 'cts')}
                                 </td>
-                                <td className="py-1 px-1 text-right font-normal text-stone-900">
+                                <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">
                                   {formatBreakdownValue(breakdown.sideColorStoneCost)}
                                 </td>
                               </tr>
@@ -214,77 +216,89 @@ export default function ProductAccordions({
                         {(!breakdown.hasColorStone || breakdown.hasDiamond || Number(breakdown.diamondCost) > 0) && (
                           <>
                             <tr>
-                              <td colSpan={4} className="pt-3.5 pb-1.5 px-1 text-[10.5px] font-bold tracking-wider text-stone-900 uppercase">
+                              <td colSpan={4} className="pt-4 pb-1.5 px-1.5 text-[11px] font-bold tracking-wider text-stone-900 uppercase">
                                 DIAMONDS
                               </td>
                             </tr>
                             <tr>
-                              <td className="py-1 px-1 font-normal text-stone-800">{breakdown.diamondLabel}</td>
-                              <td className="py-1 px-1 text-center text-stone-400">-</td>
-                              <td className="py-1 px-1 text-center font-normal text-stone-700">{formatBreakdownWeight(breakdown.diamondCarat, 'cts')}</td>
-                              <td className="py-1 px-1 text-right font-normal text-stone-900">{formatBreakdownValue(breakdown.diamondCost)}</td>
+                              <td className="py-2 px-1.5 font-normal text-stone-800">{breakdown.diamondLabel}</td>
+                              <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                              <td className="py-2 px-1.5 text-center font-normal text-stone-700 whitespace-nowrap">{formatBreakdownWeight(breakdown.diamondCarat, 'cts')}</td>
+                              <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">{formatBreakdownValue(breakdown.diamondCost)}</td>
                             </tr>
                           </>
                         )}
 
                         {/* MAKING CHARGES */}
                         <tr>
-                          <td colSpan={4} className="pt-3.5 pb-1.5 px-1 text-[10.5px] font-bold tracking-wider text-stone-900 uppercase">
+                          <td colSpan={4} className="pt-4 pb-1.5 px-1.5 text-[11px] font-bold tracking-wider text-stone-900 uppercase">
                             MAKING CHARGES
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-1 px-1 font-normal text-stone-800">Making Charge</td>
-                          <td className="py-1 px-1 text-center text-stone-400">-</td>
-                          <td className="py-1 px-1 text-center text-stone-400">-</td>
-                          <td className="py-1 px-1 text-right font-normal text-stone-900">{formatBreakdownValue(breakdown.labourCharge)}</td>
+                          <td className="py-2 px-1.5 font-normal text-stone-800">Making Charge</td>
+                          <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                          <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                          <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">{formatBreakdownValue(breakdown.labourCharge)}</td>
                         </tr>
 
                         {/* OTHER CHARGES */}
                         <tr>
-                          <td colSpan={4} className="pt-3.5 pb-1.5 px-1 text-[10.5px] font-bold tracking-wider text-stone-900 uppercase">
+                          <td colSpan={4} className="pt-4 pb-1.5 px-1.5 text-[11px] font-bold tracking-wider text-stone-900 uppercase">
                             OTHER CHARGES
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-1 px-1 font-normal text-stone-800">Certificate Charge</td>
-                          <td className="py-1 px-1 text-center text-stone-400">-</td>
-                          <td className="py-1 px-1 text-center text-stone-400">-</td>
-                          <td className="py-1 px-1 text-right font-normal text-stone-900">{formatBreakdownValue(breakdown.certificateCharge)}</td>
+                          <td className="py-2 px-1.5 font-normal text-stone-800">Certificate Charge</td>
+                          <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                          <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                          <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">{formatBreakdownValue(breakdown.certificateCharge)}</td>
                         </tr>
 
                         {/* SUMMARY */}
                         <tr>
-                          <td colSpan={4} className="pt-3.5 pb-1.5 px-1 text-[10.5px] font-bold tracking-wider text-stone-900 uppercase">
+                          <td colSpan={4} className="pt-4 pb-1.5 px-1.5 text-[11px] font-bold tracking-wider text-stone-900 uppercase">
                             SUMMARY
                           </td>
                         </tr>
                         <tr>
-                          <td className="py-1 px-1 font-normal text-stone-800">Subtotal</td>
-                          <td className="py-1 px-1 text-center text-stone-400">-</td>
-                          <td className="py-1 px-1 text-center text-stone-400">-</td>
-                          <td className="py-1 px-1 text-right font-normal text-stone-900">{formatBreakdownValue(breakdown.subtotal)}</td>
+                          <td className="py-2 px-1.5 font-normal text-stone-800">Subtotal</td>
+                          <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                          <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                          <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">{formatBreakdownValue(breakdown.subtotal)}</td>
                         </tr>
                         <tr>
-                          <td className="py-1 px-1 font-normal text-stone-800">GST (3%)</td>
-                          <td className="py-1 px-1 text-center text-stone-400">-</td>
-                          <td className="py-1 px-1 text-center text-stone-400">-</td>
-                          <td className="py-1 px-1 text-right font-normal text-stone-900">{formatBreakdownValue(breakdown.gstAmount)}</td>
+                          <td className="py-2 px-1.5 font-normal text-stone-800">GST (3%)</td>
+                          <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                          <td className="py-2 px-1.5 text-center text-stone-400">-</td>
+                          <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">{formatBreakdownValue(breakdown.gstAmount)}</td>
                         </tr>
                         <tr className="border-t border-stone-200">
-                          <td className="pt-3 pb-1 px-1 font-bold text-stone-900 text-xs">Grand Total</td>
-                          <td className="pt-3 pb-1 px-1 text-center text-stone-400 font-normal">-</td>
-                          <td className="pt-3 pb-1 px-1 text-center text-stone-400 font-normal">-</td>
-                          <td className="pt-3 pb-1 px-1 text-right font-bold text-stone-900 text-xs">{formatBreakdownValue(breakdown.finalPrice)}</td>
+                          <td className="pt-3.5 pb-2 px-1.5 font-bold text-stone-900 text-sm sm:text-[15px]">Grand Total</td>
+                          <td className="pt-3.5 pb-2 px-1.5 text-center text-stone-400 font-normal">-</td>
+                          <td className="pt-3.5 pb-2 px-1.5 text-center text-stone-400 font-normal">-</td>
+                          <td className="pt-3.5 pb-2 px-1.5 text-right font-bold text-stone-900 text-sm sm:text-[15px] whitespace-nowrap">{formatBreakdownValue(breakdown.finalPrice)}</td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
 
                   {/* Variation in Weight Notice Card */}
-                  <div className="mt-4 p-3.5 sm:p-4 rounded-xl border border-[#faedd3] bg-[#fffdf7] flex items-start gap-3">
-                    <HiOutlineStar className="w-4 h-4 text-[#8b6f4e] shrink-0 mt-0.5" />
-                    <p className="text-[13px] text-[#44382c] leading-relaxed font-normal">
+                  <div
+                    className="mt-4 p-3.5 sm:p-4 rounded-xl border flex items-start gap-3"
+                    style={{
+                      borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 25%, #ffffff)',
+                      backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 5%, #ffffff)',
+                    }}
+                  >
+                    <HiOutlineStar
+                      className="w-4 h-4 shrink-0 mt-0.5"
+                      style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                    />
+                    <p
+                      className="text-[13px] leading-relaxed font-normal"
+                      style={{ color: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 40%, #1c1917)' }}
+                    >
                       The final invoice amount will be adjusted in case of variation in weight.
                     </p>
                   </div>
@@ -315,7 +329,7 @@ export default function ProductAccordions({
                 <button
                   type="button"
                   onClick={() => toggleAccordion(secKey)}
-                  className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[#FAF7F2] hover:bg-[#F5EFE6]"
+                  className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[var(--acc-bg)] hover:bg-[var(--acc-hover-bg)]"
                 >
                   <span className="text-xs sm:text-[13px] font-medium text-stone-900 tracking-normal">
                     {secTitle}
@@ -326,7 +340,7 @@ export default function ProductAccordions({
                 </button>
                 <div className={`accordion-collapse ${openAccordions[secKey] ? 'open' : ''}`}>
                   <div className="accordion-collapse-inner">
-                    <div className="px-5 pb-5 pt-3 bg-white border-t border-[#EFE8DD]">
+                    <div className="px-5 pb-5 pt-3 bg-white border-t border-[var(--acc-border)]">
                       <FormattedContent content={secContent} />
                     </div>
                   </div>
@@ -341,7 +355,7 @@ export default function ProductAccordions({
           <button
             type="button"
             onClick={() => toggleAccordion('origin')}
-            className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[#FAF7F2] hover:bg-[#F5EFE6]"
+            className="w-full flex items-center justify-between px-5 py-3.5 sm:py-4 text-left cursor-pointer transition-colors bg-[var(--acc-bg)] hover:bg-[var(--acc-hover-bg)]"
           >
             <span className="text-xs sm:text-[13px] font-medium text-stone-900 tracking-normal">
               Manufacturer &amp; Origin
@@ -352,11 +366,11 @@ export default function ProductAccordions({
           </button>
           <div className={`accordion-collapse ${openAccordions.origin ? 'open' : ''}`}>
             <div className="accordion-collapse-inner">
-              <div className="px-5 pb-5 pt-3 bg-white border-t border-[#EFE8DD] text-xs sm:text-[13px] space-y-1.5">
+              <div className="px-5 pb-5 pt-3 bg-white border-t border-[var(--acc-border)] text-xs sm:text-[13px] space-y-1.5">
                 {manufacturer && (
                   <div
                     className={`flex justify-between items-center py-2 ${
-                      countryOfOrigin ? 'border-b border-[#EFE8DD]' : ''
+                      countryOfOrigin ? 'border-b border-[var(--acc-border)]' : ''
                     }`}
                   >
                     <span className="font-bold text-stone-900">Manufacturer:</span>

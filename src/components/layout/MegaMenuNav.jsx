@@ -199,29 +199,34 @@ function MenuContents({ category, onNavigate, mobile = false }) {
       {showcaseCards.length > 0 && (
         <aside
           aria-label={`${category.name} highlights`}
-          style={{ borderColor: 'color-mix(in srgb, currentColor 12%, transparent)' }}
-          className="flex items-center gap-5 shrink-0 pl-8 border-l"
+          className="flex items-center gap-5 shrink-0 pl-4"
         >
           {showcaseCards.slice(0, 2).map((card, idx) => (
             <Link
               key={idx}
               to={card.link || categoryLink(category)}
               onClick={onNavigate}
-              className="group/card relative w-[205px] xl:w-[230px] h-[215px] xl:h-[240px] rounded-2xl overflow-hidden border border-white/10 bg-[#181513] shadow-2xl transition-all duration-300 hover:-translate-y-1 block cursor-pointer"
+              className="group/card relative w-[205px] xl:w-[230px] h-[220px] xl:h-[245px] rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 block cursor-pointer"
             >
-              {/* Full Box Photo (Zoomed to fill complete box without empty letterbox spaces) */}
+              {/* Borderless Full-Bleed Photo */}
               <img
                 src={card.image}
                 alt={card.title}
                 loading="lazy"
-                className="w-full h-full object-cover object-center transition-transform duration-700 group-hover/card:scale-105"
+                className="w-full h-full object-cover object-center scale-[1.02] transition-transform duration-700 ease-out group-hover/card:scale-[1.06]"
               />
 
-              {/* Bottom Subtle Gradient & Title */}
+              {/* Soft Editorial Scrim & Title */}
               {card.title && card.title.trim() && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent p-3.5 pt-8 flex items-end">
-                  <span className="text-xs sm:text-[13px] font-medium text-white tracking-wide leading-snug drop-shadow-sm group-hover/card:text-[#d2b18a] transition-colors line-clamp-1">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent px-4 pb-3.5 pt-10 flex items-end justify-between gap-2">
+                  <span className="text-xs sm:text-[13px] font-medium text-white tracking-wide leading-snug drop-shadow-sm transition-colors line-clamp-1">
                     {card.title}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-white/85 transform transition-transform duration-300 group-hover/card:translate-x-1"
+                  >
+                    →
                   </span>
                 </div>
               )}

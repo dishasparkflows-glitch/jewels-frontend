@@ -12,7 +12,10 @@ export const defaultStoreSettingsValue = {
     items: [],
   },
   websiteConfig: null,
-  navigation: [],
+  categories: [],
+  instagramPosts: [],
+  reviews: [],
+  currencies: [],
   revision: 0,
   theme: null,
   themeStyle: {},
@@ -21,13 +24,17 @@ export const defaultStoreSettingsValue = {
 };
 
 const StoreSettingsContext = createContext(defaultStoreSettingsValue);
-const BOOTSTRAP_STORAGE_KEY = 'neirah_storefront_bootstrap_v3';
+const BOOTSTRAP_STORAGE_KEY = 'neirah_storefront_bootstrap_v7';
 
 // Clear legacy cached bootstrap versions that may contain stale settings
 if (typeof window !== 'undefined') {
   try {
     sessionStorage.removeItem('neirah_storefront_bootstrap_v1');
     sessionStorage.removeItem('neirah_storefront_bootstrap_v2');
+    sessionStorage.removeItem('neirah_storefront_bootstrap_v3');
+    sessionStorage.removeItem('neirah_storefront_bootstrap_v4');
+    sessionStorage.removeItem('neirah_storefront_bootstrap_v5');
+    sessionStorage.removeItem('neirah_storefront_bootstrap_v6');
   } catch {
     /* ignore */
   }
@@ -47,14 +54,11 @@ export function StoreSettingsProvider({ children }) {
   const cached = useMemo(() => getInitialCachedBootstrap(), []);
 
   const [settings, setSettings] = useState(() => cached?.settings || {});
-  const [topAnnouncement, setTopAnnouncement] = useState(() => cached?.topAnnouncement || {
-    isEnabled: false,
-    displayDirection: 'horizontal',
-    autoplayInterval: 4000,
-    items: [],
-  });
   const [websiteConfig, setWebsiteConfig] = useState(() => cached?.websiteConfig || null);
-  const [navigation, setNavigation] = useState(() => cached?.navigation || []);
+  const [categories, setCategories] = useState(() => cached?.categories || []);
+  const [instagramPosts, setInstagramPosts] = useState(() => (Array.isArray(cached?.instagramPosts) ? cached.instagramPosts : []));
+  const [reviews, setReviews] = useState(() => (Array.isArray(cached?.reviews) ? cached.reviews : []));
+  const [currencies, setCurrencies] = useState(() => (Array.isArray(cached?.currencies) ? cached.currencies : []));
   const [revision, setRevision] = useState(() => cached?.revision || 0);
   const [loading, setLoading] = useState(() => !cached);
 
@@ -79,9 +83,11 @@ export function StoreSettingsProvider({ children }) {
         },
       });
     }
-    if (data.topAnnouncement) setTopAnnouncement(data.topAnnouncement);
     if (data.websiteConfig) setWebsiteConfig(data.websiteConfig);
-    if (Array.isArray(data.navigation)) setNavigation(data.navigation);
+    if (Array.isArray(data.categories)) setCategories(data.categories);
+    if (Array.isArray(data.instagramPosts)) setInstagramPosts(data.instagramPosts);
+    if (Array.isArray(data.reviews)) setReviews(data.reviews);
+    if (Array.isArray(data.currencies)) setCurrencies(data.currencies);
     if (typeof data.revision === 'number') {
       setRevision(data.revision);
       currentRevisionRef.current = data.revision;
@@ -247,6 +253,15 @@ export function StoreSettingsProvider({ children }) {
     };
   }, [theme, settings?.themeColors]);
 
+  const topAnnouncement = useMemo(() => (
+    settings?.topAnnouncement || {
+      isEnabled: false,
+      displayDirection: 'horizontal',
+      autoplayInterval: 4000,
+      items: [],
+    }
+  ), [settings?.topAnnouncement]);
+
   return (
     <StoreSettingsContext.Provider
       value={{
@@ -254,7 +269,10 @@ export function StoreSettingsProvider({ children }) {
         brandName,
         topAnnouncement,
         websiteConfig,
-        navigation,
+        categories,
+        instagramPosts,
+        reviews,
+        currencies,
         revision,
         theme,
         themeStyle,
