@@ -13,6 +13,8 @@ function isVideoMedia(url = '', mediaType = '') {
   return mediaType === 'video' || /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(url);
 }
 
+const HERO_SECTION_CLASS = 'w-full px-3 sm:px-6 lg:px-10 pt-3 sm:pt-4';
+
 export default function HeroBannerCarousel({ banners = [], loading = false }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -45,7 +47,7 @@ export default function HeroBannerCarousel({ banners = [], loading = false }) {
 
   if (loading) {
     return (
-      <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-3 sm:pt-4">
+      <section className={HERO_SECTION_CLASS}>
         <div className="h-[240px] sm:h-[380px] lg:h-[470px] w-full animate-pulse rounded-2xl sm:rounded-[22px] bg-[#eae8ff]/60" />
         <div className="mt-3.5 flex items-center justify-center gap-2">
           <span className="h-1 w-7 rounded-full bg-[#241b52]" />
@@ -57,7 +59,7 @@ export default function HeroBannerCarousel({ banners = [], loading = false }) {
 
   if (count === 0) {
     return (
-      <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-3 sm:pt-4">
+      <section className={HERO_SECTION_CLASS}>
         <div className="relative flex h-[260px] sm:h-[380px] lg:h-[470px] w-full items-center overflow-hidden rounded-2xl sm:rounded-[22px] bg-gradient-to-r from-[#8f4c58] via-[#b7747f] to-[#d9a6ae] px-8 sm:px-16 text-white">
           <div className="max-w-lg space-y-3">
             <p className="fb-editorial-font text-xl sm:text-3xl font-light tracking-wide uppercase">
@@ -86,7 +88,7 @@ export default function HeroBannerCarousel({ banners = [], loading = false }) {
 
   return (
     <section
-      className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-3 sm:pt-4"
+      className={HERO_SECTION_CLASS}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
