@@ -81,6 +81,10 @@ export function StoreSettingsProvider({ children }) {
           showOnStorefront:
             (data.settings?.currency?.showOnStorefront ?? data.currency?.showOnStorefront) !== false,
         },
+        store: {
+          showOnStorefront:
+            (data.settings?.store?.showOnStorefront ?? data.store?.showOnStorefront) !== false,
+        },
       });
     }
     if (data.websiteConfig) setWebsiteConfig(data.websiteConfig);

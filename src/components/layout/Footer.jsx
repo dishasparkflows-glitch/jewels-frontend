@@ -113,13 +113,16 @@ const Footer = () => {
     const rawFooterLinks = settings?.footerLinks;
     if (!rawFooterLinks || typeof rawFooterLinks !== 'object') return [];
 
+    const showStoresOnStorefront = settings?.store?.showOnStorefront !== false;
+
     const normalizeActiveLinks = (items = []) =>
       (Array.isArray(items) ? items : []).filter(
         (item) =>
           item &&
           item.status !== 'inactive' &&
           String(item.name || '').trim() &&
-          String(item.path || '').trim()
+          String(item.path || '').trim() &&
+          (showStoresOnStorefront || !/^\/?stores\/?$/i.test(String(item.path).trim()))
       );
 
     return [
@@ -134,7 +137,7 @@ const Footer = () => {
         links: normalizeActiveLinks(rawFooterLinks.policies),
       },
     ].filter((col) => col.links.length > 0);
-  }, [settings?.footerLinks, brandName]);
+  }, [settings?.footerLinks, settings?.store?.showOnStorefront, brandName]);
 
   const renderFooterLink = (item) => {
     const rawPath = String(item.path || '').trim();

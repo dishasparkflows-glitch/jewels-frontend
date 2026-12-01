@@ -111,7 +111,8 @@ const formatStoreAddress = (loc = {}) => {
 };
 
 export default function Stores() {
-  const { brandName } = useStoreSettings();
+  const { brandName, settings } = useStoreSettings();
+  const showStoresOnStorefront = settings?.store?.showOnStorefront !== false;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [statesSummary, setStatesSummary] = useState({ totalStores: 0, totalStates: 0, states: [] });
@@ -244,6 +245,34 @@ export default function Stores() {
     const countries = Array.from(new Set(stores.map((s) => s.location?.country).filter(Boolean)));
     return countries.length === 1 ? countries[0] : 'India';
   }, [stores]);
+
+  if (!showStoresOnStorefront) {
+    return (
+      <div
+        style={{
+          backgroundColor: 'var(--jewel-paper, #fbfaf8)',
+          color: 'var(--jewel-ink, #29251f)',
+        }}
+        className="min-h-[65vh] flex items-center justify-center px-4 py-16"
+      >
+        <div className="max-w-md w-full rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-xl font-serif font-semibold text-stone-900">
+            Store Locator Unavailable
+          </h1>
+          <p className="mt-2 text-sm text-stone-600">
+            The store locator is currently hidden from the storefront.
+          </p>
+          <Link
+            to="/"
+            className="mt-6 inline-flex items-center justify-center rounded-full px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-opacity hover:opacity-90"
+            style={{ backgroundColor: 'var(--btn-primary-bg, #8b6f4e)' }}
+          >
+            Back to Home
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

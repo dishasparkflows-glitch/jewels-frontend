@@ -176,6 +176,7 @@ const Navbar = () => {
   const [navigationRevision, setNavigationRevision] = useState(0);
   const { settings: storeSettings, theme: themeConfig, categories: bootstrapNavigation } = useStoreSettings();
   const topAnnouncement = storeSettings?.topAnnouncement || { isEnabled: false, displayDirection: 'horizontal', autoplayInterval: 4000, items: [] };
+  const showStoresOnStorefront = storeSettings?.store?.showOnStorefront !== false;
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const brandLogo = {
     desktop: getImageUrl(storeSettings.logoImage?.url),
@@ -620,17 +621,19 @@ const Navbar = () => {
             </button>
 
             {/* STORES Button (Matching Reference) */}
-            <Link
-              to="/stores"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-full hover:bg-stone-100 text-stone-800 transition-all cursor-pointer shrink-0 group"
-              title="Find our Boutiques & Stores"
-            >
-              <StoreLocationPinIcon className="w-4 h-4 text-stone-700 group-hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors shrink-0" />
-              <span className="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-stone-800 group-hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors">
-                STORES
-              </span>
-            </Link>
+            {showStoresOnStorefront && (
+              <Link
+                to="/stores"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-full hover:bg-stone-100 text-stone-800 transition-all cursor-pointer shrink-0 group"
+                title="Find our Boutiques & Stores"
+              >
+                <StoreLocationPinIcon className="w-4 h-4 text-stone-700 group-hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors shrink-0" />
+                <span className="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-stone-800 group-hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors">
+                  STORES
+                </span>
+              </Link>
+            )}
 
             {/* Currency Dropdown */}
             {showCurrencyOnStorefront && currencies.length > 0 && (
@@ -1148,18 +1151,20 @@ const Navbar = () => {
                 <span>My Wishlist</span>
               </button>
             )}
-            <Link
-              to="/stores"
-              onClick={() => setMobileMenuOpen(false)}
-              style={{ borderColor: 'color-mix(in srgb, currentColor 12%, transparent)' }}
-              className="text-xs uppercase font-medium tracking-[0.16em] opacity-90 hover:opacity-100 py-1.5 border-b flex items-center justify-between transition-opacity"
-            >
-              <div className="flex items-center gap-2">
-                <StoreLocationPinIcon className="w-4 h-4 text-[#8b6f4e]" />
-                <span>Stores &amp; Boutiques</span>
-              </div>
-              <HiOutlineChevronRight className="w-3.5 h-3.5 opacity-60" />
-            </Link>
+            {showStoresOnStorefront && (
+              <Link
+                to="/stores"
+                onClick={() => setMobileMenuOpen(false)}
+                style={{ borderColor: 'color-mix(in srgb, currentColor 12%, transparent)' }}
+                className="text-xs uppercase font-medium tracking-[0.16em] opacity-90 hover:opacity-100 py-1.5 border-b flex items-center justify-between transition-opacity"
+              >
+                <div className="flex items-center gap-2">
+                  <StoreLocationPinIcon className="w-4 h-4 text-[#8b6f4e]" />
+                  <span>Stores &amp; Boutiques</span>
+                </div>
+                <HiOutlineChevronRight className="w-3.5 h-3.5 opacity-60" />
+              </Link>
+            )}
             <Link
               to="/blog"
               onClick={() => setMobileMenuOpen(false)}

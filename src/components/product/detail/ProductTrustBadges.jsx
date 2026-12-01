@@ -12,15 +12,20 @@ export default function ProductTrustBadges({
   onOpenCertificate,
 }) {
   const { brandName } = useStoreSettings();
+  const accentColorStyle = { color: 'var(--btn-primary-bg, #144b44)' };
+
   return (
     <div className="pt-4 flex flex-col md:flex-row items-center md:items-stretch gap-4 md:gap-6 divide-y md:divide-y-0 md:divide-x divide-stone-200">
       {/* Left side: Trust Badges (Matches Reference Design) */}
       <div className="flex-1 w-full grid grid-cols-3 gap-y-6 gap-x-2 sm:gap-x-4">
         {/* Badge 1: Global Online Jeweller */}
         <div className="flex flex-col items-center text-center">
-          <div className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-[#144b44] shrink-0 shadow-2xs">
+          <div
+            style={accentColorStyle}
+            className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center shrink-0 shadow-2xs"
+          >
             <svg
-              className="w-5 h-5 text-[#144b44]"
+              className="w-5 h-5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -39,9 +44,12 @@ export default function ProductTrustBadges({
 
         {/* Badge 2: BIS Hallmark */}
         <div className="flex flex-col items-center text-center">
-          <div className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-[#144b44] shrink-0 shadow-2xs">
+          <div
+            style={accentColorStyle}
+            className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center shrink-0 shadow-2xs"
+          >
             <svg
-              className="w-5 h-5 text-[#144b44]"
+              className="w-5 h-5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -62,7 +70,10 @@ export default function ProductTrustBadges({
         {/* Badge 3: Rated 4.7/5 Globally */}
         <div className="flex flex-col items-center text-center">
           <div className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center shrink-0 shadow-2xs">
-            <span className="text-[13px] font-semibold text-[#144b44] tracking-tight flex items-center gap-0.5 font-sans">
+            <span
+              style={accentColorStyle}
+              className="text-[13px] font-semibold tracking-tight flex items-center gap-0.5 font-sans"
+            >
               4.7 <span className="text-[10px]">★</span>
             </span>
           </div>
@@ -73,9 +84,12 @@ export default function ProductTrustBadges({
 
         {/* Badge 4: Brand Certified */}
         <div className="flex flex-col items-center text-center">
-          <div className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-[#144b44] shrink-0 shadow-2xs">
+          <div
+            style={accentColorStyle}
+            className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center shrink-0 shadow-2xs"
+          >
             <svg
-              className="w-5 h-5 text-[#144b44]"
+              className="w-5 h-5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -94,9 +108,12 @@ export default function ProductTrustBadges({
 
         {/* Badge 5: Free Secure Shipping */}
         <div className="flex flex-col items-center text-center">
-          <div className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center text-[#144b44] shrink-0 shadow-2xs">
+          <div
+            style={accentColorStyle}
+            className="w-12 h-12 rounded-full border border-stone-200 bg-stone-50 flex items-center justify-center shrink-0 shadow-2xs"
+          >
             <svg
-              className="w-5 h-5 text-[#144b44]"
+              className="w-5 h-5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -133,9 +150,10 @@ export default function ProductTrustBadges({
           <button
             type="button"
             onClick={onOpenCertificate}
-            className="mt-2.5 flex items-center gap-1.5 text-[11px] font-bold text-stone-800 hover:text-[#92704E] transition-colors cursor-pointer"
+            style={accentColorStyle}
+            className="mt-2.5 flex items-center gap-1.5 text-[11px] font-bold hover:opacity-80 transition-opacity cursor-pointer"
           >
-            <HiOutlineEye className="w-3.5 h-3.5 text-stone-600" />
+            <HiOutlineEye className="w-3.5 h-3.5 shrink-0" />
             <span>View Certificate</span>
           </button>
         </div>

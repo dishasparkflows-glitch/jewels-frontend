@@ -41,6 +41,22 @@ export default function ProductImageLightboxModal({
     setLightboxPan({ x: 0, y: 0 });
   }, [lightboxIndex, isOpen]);
 
+  // Keyboard navigation (Escape, Left, Right)
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose?.();
+      } else if (e.key === 'ArrowLeft' && galleryImages.length > 1) {
+        setLightboxIndex((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1));
+      } else if (e.key === 'ArrowRight' && galleryImages.length > 1) {
+        setLightboxIndex((prev) => (prev + 1) % galleryImages.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, galleryImages.length, onClose, setLightboxIndex]);
+
   // Keep active thumbnail visible in vertical strip when switching images
   useEffect(() => {
     if (isOpen && thumbnailContainerRef.current) {
@@ -122,14 +138,14 @@ export default function ProductImageLightboxModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/75 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-stone-950/65 backdrop-blur-sm animate-fadeIn"
       onClick={onClose}
     >
       <div
         className={`bg-white shadow-2xl relative flex flex-col md:flex-row overflow-hidden transition-all duration-300 ${
           isLightboxFullscreen
-            ? 'w-full h-full rounded-none'
-            : 'w-full max-w-[820px] h-[75vh] max-h-[600px] rounded-2xl border border-stone-200/80'
+            ? 'w-full h-full !rounded-none'
+            : 'w-full max-w-[860px] h-[78vh] max-h-[640px] !rounded-2xl border border-stone-200/80'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -137,20 +153,27 @@ export default function ProductImageLightboxModal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-2.5 right-2.5 z-30 p-1.5 rounded-full bg-white/90 hover:bg-white text-stone-500 hover:text-stone-900 shadow-sm border border-stone-200/60 transition-colors cursor-pointer"
+          style={{
+            '--close-bg': 'color-mix(in srgb, var(--btn-primary-bg, #8c6536) 8%, #ffffff)',
+            '--close-hover-bg': 'color-mix(in srgb, var(--btn-primary-bg, #8c6536) 16%, #ffffff)',
+            borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8c6536) 28%, #ffffff)',
+            color: 'var(--btn-primary-bg, #8c6536)',
+          }}
+          className="absolute top-3.5 right-3.5 z-30 w-9 h-9 !rounded-full bg-[var(--close-bg)] hover:bg-[var(--close-hover-bg)] border shadow-xs flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
           aria-label="Close image viewer"
+          title="Close (Esc)"
         >
-          <HiOutlineX className="w-4 h-4" />
+          <HiOutlineX className="w-4 h-4 stroke-[2.2]" />
         </button>
 
         {/* ─── COLUMN 1: Vertical Thumbnail Strip (Left) ─── */}
-        <div className="hidden md:flex w-16 sm:w-20 shrink-0 flex-col items-center py-3 px-1.5 border-r border-stone-150 bg-[#FAFAFA]/80 select-none">
+        <div className="hidden md:flex w-[76px] shrink-0 flex-col items-center py-3 px-2 border-r border-stone-200/70 bg-stone-50/70 select-none">
           <button
             type="button"
             onClick={() => {
               thumbnailContainerRef.current?.scrollBy({ top: -120, behavior: 'smooth' });
             }}
-            className="p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-200/50 transition-colors cursor-pointer mb-1.5"
+            className="p-1 !rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-200/50 transition-colors cursor-pointer mb-1.5"
             aria-label="Scroll thumbnails up"
           >
             <HiChevronUp className="w-4 h-4" />
@@ -172,14 +195,25 @@ export default function ProductImageLightboxModal({
                     setLightboxZoom(1);
                     setLightboxPan({ x: 0, y: 0 });
                   }}
-                  className={`w-full aspect-square rounded-lg overflow-hidden p-0.5 bg-white cursor-pointer transition-all flex items-center justify-center relative ${
+                  style={
                     isActive
-                      ? 'border-2 border-[#D4A373] ring-2 ring-[#D4A373]/20 shadow-xs scale-102'
+                      ? {
+                          borderColor: 'var(--btn-primary-bg, #8c6536)',
+                          boxShadow: '0 0 0 2px color-mix(in srgb, var(--btn-primary-bg, #8c6536) 20%, transparent)',
+                        }
+                      : undefined
+                  }
+                  className={`w-full aspect-square !rounded-xl overflow-hidden p-1 bg-white cursor-pointer transition-all flex items-center justify-center relative ${
+                    isActive
+                      ? 'border-2'
                       : 'border border-stone-200/80 hover:border-stone-300 opacity-75 hover:opacity-100'
                   }`}
                 >
                   {isVid ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-stone-50 text-[#C59B65]">
+                    <div
+                      className="w-full h-full flex flex-col items-center justify-center bg-stone-50"
+                      style={{ color: 'var(--btn-primary-bg, #8c6536)' }}
+                    >
                       <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                         <path d="M8 5v14l11-7z" />
                       </svg>
@@ -201,7 +235,7 @@ export default function ProductImageLightboxModal({
             onClick={() => {
               thumbnailContainerRef.current?.scrollBy({ top: 120, behavior: 'smooth' });
             }}
-            className="p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-200/50 transition-colors cursor-pointer mt-1.5"
+            className="p-1 !rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-200/50 transition-colors cursor-pointer mt-1.5"
             aria-label="Scroll thumbnails down"
           >
             <HiChevronDown className="w-4 h-4" />
@@ -209,10 +243,10 @@ export default function ProductImageLightboxModal({
         </div>
 
         {/* ─── COLUMN 2: Main Image Canvas Stage (Center) ─── */}
-        <div className="flex-1 relative flex items-center justify-center bg-[#FDFBF7] overflow-hidden select-none min-h-[260px]">
+        <div className="flex-1 relative flex items-center justify-center bg-white overflow-hidden select-none min-h-[260px]">
           {/* TOP: Metal Color Swatches (Only displayed if dynamic metal colors exist) */}
           {modalColorsToRender && modalColorsToRender.length > 0 && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full border border-stone-200/80 shadow-xs">
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-white/95 backdrop-blur-md px-2.5 py-1.5 !rounded-full border border-stone-200/80 shadow-sm">
               <div className="flex items-center gap-1.5">
                 {modalColorsToRender.map((c) => {
                   const isSelected = selectedColor?.toLowerCase() === c.name?.toLowerCase();
@@ -226,9 +260,9 @@ export default function ProductImageLightboxModal({
                         setLightboxZoom(1);
                         setLightboxPan({ x: 0, y: 0 });
                       }}
-                      className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full transition-all cursor-pointer shadow-inner relative flex items-center justify-center overflow-hidden border border-black/10 bg-white ${
+                      className={`w-5 h-5 sm:w-6 sm:h-6 !rounded-full transition-all cursor-pointer shadow-inner relative flex items-center justify-center overflow-hidden border border-black/10 bg-white ${
                         isSelected
-                          ? 'ring-2 ring-black ring-offset-1 ring-offset-white scale-110'
+                          ? 'ring-2 ring-stone-900 ring-offset-1 ring-offset-white scale-110'
                           : 'hover:scale-105 opacity-80 hover:opacity-100'
                       }`}
                       style={c.variantIcon ? undefined : { background: c.gradient }}
@@ -238,7 +272,7 @@ export default function ProductImageLightboxModal({
                         <img
                           src={c.variantIcon}
                           alt={c.name}
-                          className="w-full h-full object-cover rounded-full"
+                          className="w-full h-full object-cover !rounded-full"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
                           }}
@@ -260,7 +294,7 @@ export default function ProductImageLightboxModal({
                 setLightboxZoom(1);
                 setLightboxPan({ x: 0, y: 0 });
               }}
-              className="absolute left-2.5 sm:left-3 z-20 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-xs border border-stone-200/70 flex items-center justify-center text-stone-700 hover:text-black cursor-pointer transition-all hover:scale-105 active:scale-95"
+              className="absolute left-3 z-20 w-9 h-9 !rounded-full bg-white/95 hover:bg-stone-50 shadow-sm border border-stone-200/80 flex items-center justify-center text-stone-700 hover:text-stone-950 cursor-pointer transition-all hover:scale-105 active:scale-95"
               aria-label="Previous image"
             >
               <HiChevronLeft className="w-4 h-4" />
@@ -276,7 +310,7 @@ export default function ProductImageLightboxModal({
                 setLightboxZoom(1);
                 setLightboxPan({ x: 0, y: 0 });
               }}
-              className="absolute right-2.5 sm:right-3 z-20 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-xs border border-stone-200/70 flex items-center justify-center text-stone-700 hover:text-black cursor-pointer transition-all hover:scale-105 active:scale-95"
+              className="absolute right-3 z-20 w-9 h-9 !rounded-full bg-white/95 hover:bg-stone-50 shadow-sm border border-stone-200/80 flex items-center justify-center text-stone-700 hover:text-stone-950 cursor-pointer transition-all hover:scale-105 active:scale-95"
               aria-label="Next image"
             >
               <HiChevronRight className="w-4 h-4" />
@@ -325,7 +359,7 @@ export default function ProductImageLightboxModal({
 
           {/* Floating Bottom Pill Toolbar (Zoom Controls) */}
           {!isVideoMedia(galleryImages[lightboxIndex]) && (
-            <div className="absolute bottom-3 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 bg-white/95 backdrop-blur-md px-3 py-1 rounded-full shadow-md border border-stone-200/80 flex items-center gap-2 text-stone-700 select-none text-xs">
+            <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 bg-white/95 backdrop-blur-md px-3.5 py-1.5 !rounded-full shadow-md border border-stone-200/80 flex items-center gap-2 text-stone-700 select-none text-xs">
               <button
                 type="button"
                 onClick={() => setLightboxZoom((z) => Math.min(3, +(z + 0.25).toFixed(2)))}

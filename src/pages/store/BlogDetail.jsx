@@ -386,12 +386,12 @@ export default function BlogDetail() {
             <span>{readTime}</span>
           </span>
 
-          {blog.views > 0 && (
+          {(blog.basicInfo?.views ?? 0) > 0 && (
             <>
               <span className="text-stone-300 select-none">•</span>
               <span className="inline-flex items-center gap-1 text-stone-400">
                 <HiOutlineEye className="w-3.5 h-3.5 shrink-0" />
-                <span>{blog.views} views</span>
+                <span>{blog.basicInfo?.views ?? 0} views</span>
               </span>
             </>
           )}
