@@ -1,10 +1,30 @@
 .frontend-b {
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-  background-color: #0e0e0e;
-  color: #f5f2ec;
+  --fb-header-bg: #eae8ff;
+  --fb-ink: #241b52;
+  --fb-ink-muted: #5a527a;
+  --fb-accent: #c89216;
+  --fb-pill-bg: #dad6f6;
+  --fb-surface: #ffffff;
+  --fb-border: #eceaf6;
+  font-family: 'Poppins', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--fb-surface);
+  color: var(--fb-ink);
   min-height: 100vh;
 }
 
-.frontend-b .font-display {
+.frontend-b .fb-brand-font {
   font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+}
+
+.frontend-b .fb-editorial-font {
+  font-family: 'Montserrat', 'Poppins', sans-serif;
+}
+
+.frontend-b .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.frontend-b .no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

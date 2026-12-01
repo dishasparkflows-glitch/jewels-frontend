@@ -2,8 +2,8 @@ import App from './App.jsx';
 
 export const frontendMeta = {
   key: 'frontend-b',
-  name: 'Atelier Minimal (Dark)',
-  description: 'Modern dark-luxury architectural storefront template sharing common APIs.',
+  name: 'Lavender Luxe',
+  description: 'Kisna-inspired lavender & royal indigo luxury storefront powered by common Banner APIs.',
 };
 
 export default App;

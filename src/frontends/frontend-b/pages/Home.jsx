@@ -1,35 +1,30 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { bannersAPI, categoriesAPI, productsAPI } from '../../../shared/api/services';
+import { useEffect, useMemo, useState } from 'react';
+import { HiOutlinePhone, HiOutlineX } from 'react-icons/hi';
+import { bannersAPI } from '../../../shared/api/services';
+import Header from '../components/Header';
+import HeroBannerCarousel from '../components/HeroBannerCarousel';
+import BannerSections from '../components/BannerSections';
 
 export default function Home({ storeSettings }) {
   const [banners, setBanners] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingBanners, setLoadingBanners] = useState(true);
+  const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([
-      bannersAPI.getActive({ platform: 'web' }),
-      categoriesAPI.getLookup({ status: 'active' }),
-      productsAPI.getAll({ limit: 8, status: 'active' }),
-    ])
-      .then(([bannerRes, catRes, prodRes]) => {
+    bannersAPI
+      .getActive({ platform: 'web' })
+      .then((res) => {
         if (!active) return;
-        const rawBanners = bannerRes.status === 'fulfilled' ? bannerRes.value?.data?.data : [];
-        const rawCats = catRes.status === 'fulfilled' ? catRes.value?.data?.data : [];
-        const rawProds =
-          prodRes.status === 'fulfilled'
-            ? prodRes.value?.data?.data?.items || prodRes.value?.data?.data || []
-            : [];
-
-        setBanners(Array.isArray(rawBanners) ? rawBanners.filter((b) => b.display?.type === 'herobanner') : []);
-        setCategories(Array.isArray(rawCats) ? rawCats.slice(0, 6) : []);
-        setProducts(Array.isArray(rawProds) ? rawProds.slice(0, 8) : []);
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        const sorted = [...list].sort((a, b) => (a.display?.order ?? 0) - (b.display?.order ?? 0));
+        setBanners(sorted);
+      })
+      .catch((err) => {
+        console.error('Failed to load banners for frontend-b:', err);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadingBanners(false);
       });
 
     return () => {
@@ -37,164 +32,72 @@ export default function Home({ storeSettings }) {
     };
   }, []);
 
-  const brandName = storeSettings?.businessDetails?.companyName || 'NEIRAH ATELIER';
-  const hero = banners[0];
-  const heroImage = hero?.media?.url || hero?.image?.url || '';
+  const heroBanners = useMemo(
+    () => banners.filter((b) => b.display?.type === 'herobanner'),
+    [banners]
+  );
+
+  const brandName = storeSettings?.businessDetails?.companyName || 'NEIRAH';
+  const contactPhone = storeSettings?.businessDetails?.mobileNumber || '';
+  const contactEmail = storeSettings?.businessDetails?.emailAddress || '';
 
   return (
-    <div className="frontend-b">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0e0e0e]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-          <Link to="/" className="font-display text-lg tracking-[0.28em] text-[#e5c98b]">
-            {brandName}
-          </Link>
-          <nav className="hidden md:flex items-center gap-8 text-xs uppercase tracking-[0.2em] text-stone-300">
-            <Link to="/" className="hover:text-[#e5c98b] transition">Home</Link>
-            <Link to="/collections" className="hover:text-[#e5c98b] transition">Collections</Link>
-            <a href="#featured" className="hover:text-[#e5c98b] transition">Signature Pieces</a>
-          </nav>
-          <span className="rounded-full border border-[#e5c98b]/40 px-3 py-1 text-[10px] uppercase tracking-widest text-[#e5c98b]">
-            Frontend B · Minimal Dark
-          </span>
-        </div>
-      </header>
+    <div className="frontend-b flex flex-col">
+      <Header storeSettings={storeSettings} />
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-white/10">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-6 py-16 lg:grid-cols-2 lg:py-24">
-          <div className="space-y-6">
-            <p className="text-xs uppercase tracking-[0.35em] text-[#e5c98b]">
-              Modern Architectural Storefront
-            </p>
-            <h1 className="font-display text-4xl leading-tight text-white sm:text-5xl">
-              {hero?.content?.title || 'Sculpted Radiance in Fine Gold & Diamonds'}
-            </h1>
-            <p className="max-w-lg text-sm leading-relaxed text-stone-400">
-              {hero?.content?.subtitle ||
-                'Powered by your common backend APIs — completely isolated UI, layout, and styling inside src/frontends/frontend-b.'}
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <a
-                href="#featured"
-                className="rounded-none bg-[#e5c98b] px-7 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-black hover:bg-[#f0d8a2] transition"
+      <main className="flex-1 bg-white">
+        {/* Hero Banner Carousel (from bannersAPI herobanner) */}
+        <HeroBannerCarousel banners={heroBanners} loading={loadingBanners} />
+
+        {/* Additional Banner API Sections (offer, collection, category, customize, appointment, mobileapp) */}
+        <BannerSections allBanners={banners} />
+      </main>
+
+      {/* Clean Footer */}
+      <footer className="border-t border-[#eceaf6] bg-[#faf9ff] py-8 text-center text-xs text-[#5a527a]">
+        <p className="fb-brand-font text-sm tracking-[0.2em] text-[#241b52] uppercase">
+          {brandName}
+        </p>
+        <p className="mt-1.5 text-[11px] text-[#7c749e]">
+          Crafted Jewellery Storefront · Common Backend Banner APIs
+        </p>
+      </footer>
+
+      {/* Floating Support / Contact FAB (Bottom-Right) */}
+      <div className="fixed bottom-16 right-4 sm:bottom-6 sm:right-6 z-30">
+        {supportOpen && (
+          <div className="mb-3 w-64 rounded-2xl border border-[#dcd8fa] bg-white p-4 shadow-xl text-left">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-[#241b52]">Concierge Support</span>
+              <button
+                type="button"
+                onClick={() => setSupportOpen(false)}
+                className="rounded p-0.5 text-stone-400 hover:bg-stone-100 cursor-pointer"
               >
-                Explore Collection
-              </a>
-              <Link
-                to="/collections"
-                className="rounded-none border border-white/25 px-7 py-3 text-xs font-semibold uppercase tracking-[0.2em] text-white hover:border-[#e5c98b] transition"
-              >
-                Browse Categories
-              </Link>
+                <HiOutlineX className="h-3.5 w-3.5" />
+              </button>
             </div>
-          </div>
-
-          <div className="relative aspect-[4/3] w-full overflow-hidden border border-white/10 bg-stone-900">
-            {heroImage ? (
-              <img src={heroImage} alt={hero?.content?.title || 'Hero'} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-xs uppercase tracking-widest text-stone-500">
-                Hero Media Slot (Common Backend)
+            <p className="text-[11px] text-[#5a527a] leading-relaxed">
+              Need help selecting a piece or checking delivery? Reach out to {brandName}.
+            </p>
+            {(contactPhone || contactEmail) && (
+              <div className="mt-2.5 space-y-1 border-t border-[#eceaf6] pt-2 text-[11px] text-[#241b52]">
+                {contactPhone && <p>Phone: {contactPhone}</p>}
+                {contactEmail && <p className="truncate">Email: {contactEmail}</p>}
               </div>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* Categories Strip */}
-      {categories.length > 0 && (
-        <section className="border-b border-white/10 bg-[#141414]">
-          <div className="mx-auto max-w-7xl px-6 py-12">
-            <h2 className="font-display text-xl tracking-[0.15em] text-[#e5c98b] mb-6">
-              CURATED CATEGORIES
-            </h2>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-              {categories.map((cat) => (
-                <div
-                  key={cat._id}
-                  className="border border-white/10 bg-[#1a1a1a] p-4 text-center hover:border-[#e5c98b]/60 transition"
-                >
-                  {cat.icon?.url && (
-                    <img
-                      src={cat.icon.url}
-                      alt={cat.name}
-                      className="mx-auto mb-3 h-14 w-14 rounded-full object-cover"
-                    />
-                  )}
-                  <p className="text-xs font-medium uppercase tracking-wider text-stone-200">{cat.name}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Signature Products */}
-      <section id="featured" className="mx-auto max-w-7xl px-6 py-16">
-        <div className="flex items-end justify-between mb-8">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.25em] text-[#e5c98b]">Live Catalog</p>
-            <h2 className="font-display text-2xl text-white mt-1">Signature Creations</h2>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="py-12 text-center text-xs uppercase tracking-widest text-stone-500">
-            Loading live catalog…
-          </div>
-        ) : products.length === 0 ? (
-          <div className="border border-white/10 p-10 text-center text-xs text-stone-400">
-            No active products returned from API.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((item) => {
-              const title = item.basicInfo?.title || item.title || item.name || 'Jewellery Piece';
-              const img =
-                item.media?.thumbnail?.url ||
-                item.media?.images?.[0]?.url ||
-                item.thumbnail?.url ||
-                item.image?.url ||
-                '';
-              const price = item.pricing?.salePrice || item.pricing?.mrp || item.price;
-
-              return (
-                <article
-                  key={item._id}
-                  className="group border border-white/10 bg-[#151515] overflow-hidden hover:border-[#e5c98b]/60 transition"
-                >
-                  <div className="aspect-square bg-stone-900 overflow-hidden">
-                    {img ? (
-                      <img
-                        src={img}
-                        alt={title}
-                        className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-stone-600">
-                        No Image
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-4">
-                    <h3 className="text-sm font-medium text-white truncate">{title}</h3>
-                    {price !== undefined && (
-                      <p className="mt-1 text-xs text-[#e5c98b]">
-                        ₹{Number(price).toLocaleString('en-IN')}
-                      </p>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
         )}
-      </section>
 
-      <footer className="border-t border-white/10 py-8 text-center text-xs text-stone-500">
-        {brandName} · Running isolated template <code className="text-[#e5c98b]">frontend-b</code>
-      </footer>
+        <button
+          type="button"
+          onClick={() => setSupportOpen((prev) => !prev)}
+          aria-label="Customer support"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#2d2268] text-white shadow-lg hover:bg-[#3a2c82] transition cursor-pointer"
+        >
+          <HiOutlinePhone className="h-5 w-5" />
+        </button>
+      </div>
     </div>
   );
 }
