@@ -240,7 +240,12 @@ export const productsAPI = {
   getHomeSections: (params) => getOnce('/products/home-sections', { params: { forweb: true, ...params } }),
   getMostLiked: (params) => api.get('/products/most-liked', { params: { forweb: true, ...params } }),
   getById: (id) => getOnce(`/products/${id}`),
-  getBySku: (code) => fetchProductBySkuCached(code),
+  getBySku: (code, params = {}) => {
+    if (params && Object.keys(params).length > 0) {
+      return api.get(`/products/sku/${encodeURIComponent(String(code || '').trim())}`, { params });
+    }
+    return fetchProductBySkuCached(code);
+  },
   getSimilar: (id, params) => api.get(`/products/${id}/similar`, { params: { forweb: true, ...params } }),
 };
 

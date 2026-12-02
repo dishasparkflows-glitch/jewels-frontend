@@ -276,6 +276,9 @@ export default function ProductDetail() {
 
   // Side Stone: Side Colorstone detection
   const hasSideColorStone = useMemo(() => {
+    if (typeof product?.variantOptions?.hasSideColorStone === 'boolean') {
+      return product.variantOptions.hasSideColorStone;
+    }
     if (product?.sideStoneConfigType === 'sideColorStone' || product?.sideStoneConfigType === 'both') return true;
     if (Array.isArray(product?.sideColorStoneRows) && product.sideColorStoneRows.length > 0) return true;
     const variants = Array.isArray(product?.variants) ? product.variants : [];
@@ -285,6 +288,9 @@ export default function ProductDetail() {
   // Determine whether this product is Case 1 (Center Driven) or Case 2 (Side Driven)
   const isCenterDriven = useMemo(() => {
     if (!product) return false;
+    if (typeof product?.variantOptions?.isCenterDriven === 'boolean') {
+      return product.variantOptions.isCenterDriven;
+    }
     if (isColorStone) return true;
     // Explicit 0 center diamonds configured in admin panel
     if (Array.isArray(product.centerDiamondRows) && product.centerDiamondRows.length === 0) {
@@ -409,6 +415,13 @@ export default function ProductDetail() {
           });
         }
       });
+    }
+
+    if (product?.variantOptions) {
+      (product.variantOptions.purities || []).forEach((p) => p && pSet.add(p));
+      (product.variantOptions.carats || []).forEach((ct) => Number(ct) > 0 && ctSet.add(Number(ct)));
+      (product.variantOptions.qualities || []).forEach((q) => q && qSet.add(q));
+      if (product.variantOptions.diamondType) dType = product.variantOptions.diamondType;
     }
 
     return {
@@ -1230,6 +1243,58 @@ export default function ProductDetail() {
       active = false;
     };
   }, [identifier, navigate, location.state]);
+
+  // Fetch the single matching variant from /products/sku/:code when user changes attributes
+  useEffect(() => {
+    if (!product || !isGold) return;
+    if (!selectedPurity && !selectedColor && !selectedCarat && !selectedQuality) return;
+
+    const currentVariants = Array.isArray(product.variants) ? product.variants : [];
+    // If all variants are already loaded (> 1), no re-fetch needed
+    if (currentVariants.length > 1) return;
+
+    const v = currentVariants[0];
+    if (v) {
+      const normP = (s) => String(s || '').toLowerCase().replace(/kt\b/gi, 'k').replace(/\s*gold/gi, '').trim();
+      const normQ = (s) => String(s || '').toLowerCase().replace(/\s*·\s*/g, ' ').replace(/\s+/g, ' ').trim();
+      const vP = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const vC = referenceName(v.metalColorId) || referenceName(v.metalColor) || '';
+      const vCt = Number(v.centerDiamondWeight || v.caratWeight || 0);
+      const vQ = [
+        referenceName(v.diamondColor || v.diamondColorId) || v.diamondColor || '',
+        referenceName(v.diamondClarity || v.diamondClarityId) || v.diamondClarity || '',
+      ].filter(Boolean).join(' · ');
+
+      const pOk = !selectedPurity || normP(vP) === normP(selectedPurity);
+      const cOk = !selectedColor || !vC || vC.toLowerCase() === selectedColor.toLowerCase();
+      const ctOk = !isCenterDriven || !selectedCarat || vCt === Number(selectedCarat);
+      const qOk = isColorStone || !selectedQuality || normQ(vQ) === normQ(selectedQuality);
+      if (pOk && cOk && ctOk && qOk) return;
+    }
+
+    let active = true;
+    const attrs = {};
+    if (selectedPurity) attrs.metalPurity = selectedPurity;
+    if (selectedColor) attrs.metalColor = selectedColor;
+    if (selectedCarat) attrs.caratWeight = selectedCarat;
+    if (selectedQuality) attrs.diamondQuality = selectedQuality;
+
+    const code = product.basicInfo?.slug || identifier;
+    productsAPI
+      .getBySku(code, { selectedAttributes: JSON.stringify(attrs) })
+      .then((res) => {
+        if (!active) return;
+        const nextData = res.data?.data || res.data;
+        if (nextData && Array.isArray(nextData.variants)) {
+          setProduct((prev) => (prev ? { ...prev, variants: nextData.variants } : prev));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [product, isGold, isCenterDriven, isColorStone, selectedPurity, selectedColor, selectedCarat, selectedQuality, identifier]);
 
   // Format INR Currency
     // Price Breakup specific formatting matching screenshot

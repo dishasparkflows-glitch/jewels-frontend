@@ -159,17 +159,15 @@ export default function SimilarProductsDrawer({
       {/* Backdrop with smooth fade transition */}
       <div
         onClick={onClose}
-        className={`fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300 ease-out ${
-          isVisible ? 'opacity-100' : 'opacity-0'
-        }`}
+        className={`fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300 ease-out ${isVisible ? 'opacity-100' : 'opacity-0'
+          }`}
       />
 
       {/* Slide-Up Bottom Drawer Sheet with smooth translateY transition */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`relative z-10 w-full max-h-[88vh] bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden border-t border-stone-200 transition-transform duration-300 ease-out ${
-          isVisible ? 'translate-y-0' : 'translate-y-full'
-        }`}
+        className={`relative z-10 w-full max-h-[88vh] bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden border-t border-stone-200 transition-transform duration-300 ease-out ${isVisible ? 'translate-y-0' : 'translate-y-full'
+          }`}
       >
         {/* Mobile Pull Indicator */}
         <div className="pt-2.5 pb-1 sm:hidden flex justify-center">
@@ -243,9 +241,8 @@ export default function SimilarProductsDrawer({
           {products.length > 0 && (
             <div
               ref={scrollContainerRef}
-              className={`flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar py-0.5 scroll-smooth transition-opacity duration-300 ${
-                loading ? 'opacity-50 pointer-events-none' : 'opacity-100'
-              }`}
+              className={`flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar py-0.5 scroll-smooth transition-opacity duration-300 ${loading ? 'opacity-50 pointer-events-none' : 'opacity-100'
+                }`}
             >
               {products.map((item) => (
                 <div
