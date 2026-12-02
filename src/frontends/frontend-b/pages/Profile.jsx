@@ -524,7 +524,7 @@ export default function Profile({ storeSettings }) {
 
                       <div className="space-y-2">
                         {(ord.items || []).map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between gap-3 text-xs">
+                          <div key={idx} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 text-xs">
                             <div className="flex items-center gap-3 min-w-0">
                               {item.image && (
                                 <img
@@ -668,7 +668,7 @@ export default function Profile({ storeSettings }) {
           onClick={() => setAddressModalOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl bg-white p-5 sm:p-6 shadow-2xl space-y-4"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -746,7 +746,7 @@ export default function Profile({ storeSettings }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-[#5a527a] mb-1">City *</label>
                   <input
@@ -769,7 +769,7 @@ export default function Profile({ storeSettings }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
                     Pincode *

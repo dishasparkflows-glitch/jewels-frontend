@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  HiOutlineLocationMarker,
   HiOutlineSearch,
   HiOutlineHeart,
   HiOutlineUser,
   HiOutlineShoppingBag,
   HiOutlineMenu,
   HiOutlineX,
-  HiOutlineSparkles,
   HiOutlineChevronDown,
   HiOutlineChevronRight,
   HiOutlineCube,
   HiOutlineLogout,
   HiOutlineTrendingUp,
+  HiOutlineVideoCamera,
+  HiOutlineLocationMarker,
 } from 'react-icons/hi';
-import { cartAPI, categoriesAPI, productsAPI, shiprocketAPI } from '../../../shared/api/services';
+import { cartAPI, categoriesAPI, productsAPI, storesAPI } from '../../../shared/api/services';
+import HeaderSearch from './HeaderSearch';
+import VirtualAppointmentModal from './VirtualAppointmentModal';
 import { joinUserSocketRooms, onCartCountUpdate, onWishlistCountUpdate } from '../../../shared/services/socket';
 import { getProductDetailPath, getProductPrimaryImage, getProductPrice, getProductTitle } from '../utils/media';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,8 +28,25 @@ import {
   readCachedWishlist,
 } from '../utils/storefrontCache';
 
-const PINCODE_STORAGE_KEY = 'neirah_fb_pincode_v1';
 const EMPTY_ARRAY = [];
+let cachedHasStores = null;
+
+function StoreLocationPinIcon({ className = 'w-4 h-4' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 21.5c-4.4-5.2-7-9.2-7-13.2a7 7 0 1 1 14 0c0 4-2.6 8-7 13.2z" />
+      <path d="M9.5 11.5v-2a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  );
+}
 
 export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
   const navigate = useNavigate();
@@ -39,13 +58,14 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
   const [expandedMobileNavId, setExpandedMobileNavId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [searchTotal, setSearchTotal] = useState(0);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [pincodeModalOpen, setPincodeModalOpen] = useState(false);
-  const [pincodeStatus, setPincodeStatus] = useState('');
+  const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
+  const [hasStores, setHasStores] = useState(() => cachedHasStores === true);
+  const isStoresEnabled = storeSettings?.store?.showOnStorefront !== false;
+  const showStoresOnStorefront = isStoresEnabled && hasStores;
   const [announcementIdx, setAnnouncementIdx] = useState(0);
-  const searchBoxRef = useRef(null);
   const navCloseTimerRef = useRef(null);
   const isFetchingCountsRef = useRef(false);
   const [counts, setCounts] = useState(() => ({
@@ -147,14 +167,37 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
     setMobileMenuOpen(false);
   }, [location.pathname, location.search]);
 
-  const [pincode, setPincode] = useState(() => {
-    try {
-      return localStorage.getItem(PINCODE_STORAGE_KEY) || '';
-    } catch {
-      return '';
+  useEffect(() => {
+    const handleOpen = () => setAppointmentModalOpen(true);
+    window.addEventListener('open-virtual-appointment', handleOpen);
+    return () => window.removeEventListener('open-virtual-appointment', handleOpen);
+  }, []);
+
+  useEffect(() => {
+    if (!isStoresEnabled) {
+      setHasStores(false);
+      return undefined;
     }
-  });
-  const [pincodeInput, setPincodeInput] = useState(pincode);
+    let active = true;
+    storesAPI
+      .getLookup()
+      .then((res) => {
+        if (!active) return;
+        const list = res?.data?.data;
+        const found = Array.isArray(list) && list.length > 0;
+        cachedHasStores = found;
+        setHasStores(found);
+      })
+      .catch(() => {
+        if (active) {
+          cachedHasStores = false;
+          setHasStores(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isStoresEnabled]);
 
   // Top Announcement Bar rotation
   const announcements = useMemo(() => {
@@ -197,22 +240,12 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
     };
   }, []);
 
-  // Close search dropdown on outside click
-  useEffect(() => {
-    const onDocClick = (e) => {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
-        setSearchOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, []);
-
   // Debounced live search suggestions
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) {
       setSearchResults([]);
+      setSearchTotal(0);
       setSearchLoading(false);
       return undefined;
     }
@@ -223,12 +256,20 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
         .getSearchStorefront({ search: q, limit: 6 })
         .then((res) => {
           if (!active) return;
-          const items = res?.data?.data?.items || res?.data?.data || [];
+          const resData = res?.data?.data;
+          const items = Array.isArray(resData) ? resData : resData?.items || [];
+          const total =
+            resData?.pagination?.totalDocs ??
+            resData?.pagination?.total ??
+            (Array.isArray(items) ? items.length : 0);
           setSearchResults(Array.isArray(items) ? items.slice(0, 6) : []);
-          setSearchOpen(true);
+          setSearchTotal(total);
         })
         .catch(() => {
-          if (active) setSearchResults([]);
+          if (active) {
+            setSearchResults([]);
+            setSearchTotal(0);
+          }
         })
         .finally(() => {
           if (active) setSearchLoading(false);
@@ -276,35 +317,8 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    setSearchOpen(false);
     const q = searchQuery.trim();
     navigate(q ? `/shop?search=${encodeURIComponent(q)}` : '/shop');
-  };
-
-  const handleSavePincode = async (e) => {
-    e.preventDefault();
-    const cleaned = pincodeInput.replace(/\D/g, '').slice(0, 6);
-    setPincode(cleaned);
-    setPincodeInput(cleaned);
-    try {
-      if (cleaned) localStorage.setItem(PINCODE_STORAGE_KEY, cleaned);
-      else localStorage.removeItem(PINCODE_STORAGE_KEY);
-    } catch {
-      // Ignore storage error
-    }
-
-    if (cleaned.length === 6) {
-      try {
-        const res = await shiprocketAPI.checkServiceability({ delivery_postcode: cleaned });
-        const serviceable = res?.data?.data?.serviceable !== false;
-        setPincodeStatus(serviceable ? `Insured delivery available to ${cleaned}` : `Saved pincode ${cleaned}`);
-      } catch {
-        setPincodeStatus(`Delivery pincode set to ${cleaned}`);
-      }
-    } else {
-      setPincodeStatus('');
-      setPincodeModalOpen(false);
-    }
   };
 
   // Merge lookup promoBanners onto nav categories & avoid duplicate "Collection / Collections"
@@ -395,13 +409,13 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
 
       {/* ─── Row 1: Lavender Brand & Utility Header ─── */}
       <div className="bg-[#eae8ff] text-[#241b52]">
-        <div className="mx-auto grid h-14 sm:h-[62px] max-w-[1640px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6 lg:px-6">
-          {/* Left: Enter Pincode + Mobile Menu Trigger */}
-          <div className="flex items-center gap-2.5 min-w-0 justify-self-start">
+        <div className="mx-auto grid h-14 sm:h-[62px] max-w-[1640px] grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-6">
+          {/* Left: Virtual Appointment + Mobile Menu Trigger */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 justify-self-start">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden rounded-lg p-1.5 text-[#241b52] hover:bg-[#dad6f6]/70 transition cursor-pointer"
+              className="lg:hidden rounded-lg p-1.5 text-[#241b52] hover:bg-[#dad6f6]/70 transition cursor-pointer shrink-0"
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <HiOutlineX className="h-5 w-5" /> : <HiOutlineMenu className="h-5 w-5" />}
@@ -409,17 +423,12 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
 
             <button
               type="button"
-              onClick={() => {
-                setPincodeInput(pincode);
-                setPincodeStatus('');
-                setPincodeModalOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.06em] text-[#241b52] hover:opacity-75 transition cursor-pointer"
+              onClick={() => setAppointmentModalOpen(true)}
+              title="Book Virtual Appointment"
+              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.04em] text-[#241b52] hover:opacity-75 transition cursor-pointer p-1 sm:p-0 shrink-0"
             >
-              <HiOutlineLocationMarker className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline uppercase">
-                {pincode ? `PIN: ${pincode}` : 'ENTER PINCODE'}
-              </span>
+              <HiOutlineVideoCamera className="h-4 w-4 shrink-0" />
+              <span className="hidden lg:inline">Virtual Appointment</span>
             </button>
           </div>
 
@@ -427,144 +436,23 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
           <Link
             to="/"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="fb-brand-font shrink-0 justify-self-center text-xl sm:text-[28px] font-medium tracking-[0.22em] text-[#241b52] select-none"
+            className="fb-brand-font shrink-0 justify-self-center text-base sm:text-2xl lg:text-[28px] font-medium tracking-[0.16em] sm:tracking-[0.22em] text-[#241b52] select-none"
           >
             {brandName}
           </Link>
 
           {/* Right: Pill Search (with Live Suggestions) + Action Icons */}
-          <div className="flex items-center justify-end justify-self-end gap-3 sm:gap-4">
-            <div ref={searchBoxRef} className="relative hidden md:block">
-              <form
-                onSubmit={handleSearchSubmit}
-                className="flex items-center h-9 w-56 lg:w-64 rounded-full bg-white px-3.5 border border-[#dcd8fa] focus-within:border-[#6f57d2]/60 shadow-2xs transition"
-              >
-                <HiOutlineSearch className="h-4 w-4 text-[#5a527a] shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onFocus={() => setSearchOpen(true)}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setSearchOpen(true);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') setSearchOpen(false);
-                  }}
-                  placeholder="Search jewellery..."
-                  className="w-full bg-transparent px-2.5 text-xs text-[#241b52] placeholder:text-[#8d86aa] focus:outline-none"
-                />
-                {searchQuery ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setSearchResults([]);
-                    }}
-                    className="text-[#8d86aa] hover:text-[#241b52] transition cursor-pointer shrink-0 mr-1"
-                    title="Clear search"
-                    aria-label="Clear search"
-                  >
-                    <HiOutlineX className="h-3.5 w-3.5" />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    className="text-[#5a527a] hover:text-[#241b52] transition cursor-pointer shrink-0"
-                    title="Search"
-                    aria-label="Search"
-                  >
-                    <HiOutlineSparkles className="h-4 w-4" />
-                  </button>
-                )}
-              </form>
-
-              {searchOpen && (displayedCategoryPills.length > 0 || searchQuery.trim().length >= 2) && (
-                <div className="absolute right-0 top-full mt-2.5 w-[440px] lg:w-[540px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#eceaf6] bg-white p-4 shadow-xl z-50 space-y-4">
-                  {/* Category Quick-Search Pills */}
-                  {displayedCategoryPills.length > 0 && (
-                    <div>
-                      <p className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#6f57d2] mb-2.5">
-                        {searchQuery.trim() ? 'Explore Matching Categories' : 'Trending Categories'}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {displayedCategoryPills.map((cat) => (
-                          <Link
-                            key={cat.id}
-                            to={cat.to}
-                            onClick={() => {
-                              setSearchOpen(false);
-                              setSearchQuery('');
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#e3dff7] bg-white px-3.5 py-1.5 text-xs font-medium text-[#241b52] shadow-2xs hover:border-[#6f57d2] hover:bg-[#f7f5ff] hover:text-[#6f57d2] transition"
-                          >
-                            <HiOutlineTrendingUp className="h-3.5 w-3.5 text-[#241b52] shrink-0" />
-                            <span>{cat.label}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Live Product Search Results */}
-                  {searchQuery.trim().length >= 2 && (
-                    <div className="border-t border-[#eceaf6] pt-3">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5a527a]">
-                          Products ({searchResults.length})
-                        </span>
-                        <Link
-                          to={`/shop?search=${encodeURIComponent(searchQuery.trim())}`}
-                          onClick={() => setSearchOpen(false)}
-                          className="text-[11px] font-semibold text-[#6f57d2] hover:text-[#241b52] hover:underline"
-                        >
-                          View all →
-                        </Link>
-                      </div>
-
-                      {searchLoading ? (
-                        <div className="py-5 text-center text-xs text-[#6f6794]">
-                          Searching jewellery...
-                        </div>
-                      ) : searchResults.length > 0 ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-0.5">
-                          {searchResults.map((item) => {
-                            const title = getProductTitle(item);
-                            const img = getProductPrimaryImage(item);
-                            const price = getProductPrice(item);
-                            return (
-                              <Link
-                                key={item._id}
-                                to={getProductDetailPath(item)}
-                                state={{ previewProduct: item }}
-                                onClick={() => setSearchOpen(false)}
-                                className="flex items-center gap-2.5 rounded-xl p-2 hover:bg-[#f4f2ff] transition"
-                              >
-                                <div className="h-11 w-11 rounded-lg bg-[#f7f6fd] overflow-hidden shrink-0 border border-[#eceaf6]">
-                                  {img && <img src={img} alt={title} className="h-full w-full object-cover" />}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-medium text-[#241b52]">{title}</p>
-                                  {price !== undefined && (
-                                    <p className="text-[11px] font-semibold text-[#6f57d2]">
-                                      ₹{Number(price).toLocaleString('en-IN')}
-                                    </p>
-                                  )}
-                                </div>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <p className="py-3 text-center text-xs text-[#6f6794]">
-                          No jewellery matched &ldquo;{searchQuery.trim()}&rdquo;.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+          <div className="flex items-center justify-end justify-self-end gap-1.5 sm:gap-3 lg:gap-4">
+            <HeaderSearch
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              searchResults={searchResults}
+              searchTotal={searchTotal}
+              searchLoading={searchLoading}
+              allNavItems={allNavItems}
+              searchCategoryPills={searchCategoryPills}
+              onSubmit={handleSearchSubmit}
+            />
 
             <button
               type="button"
@@ -574,6 +462,20 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
             >
               <HiOutlineSearch className="h-5 w-5" />
             </button>
+
+            {showStoresOnStorefront && (
+              <Link
+                to="/stores"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-1.5 sm:px-2.5 rounded-full hover:bg-[#dad6f6]/70 text-[#241b52] transition-all shrink-0 group"
+                title="Find our Boutiques & Stores"
+              >
+                <StoreLocationPinIcon className="w-4 h-4 text-[#241b52] group-hover:text-[#6f57d2] transition-colors shrink-0" />
+                <span className="hidden lg:inline text-[11px] sm:text-xs font-bold tracking-wider uppercase text-[#241b52] group-hover:text-[#6f57d2] transition-colors">
+                  STORES
+                </span>
+              </Link>
+            )}
 
             <Link
               to="/wishlist"
@@ -611,7 +513,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                 )}
               </Link>
 
-              <div className="pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 absolute right-0 top-full pt-2.5 z-50 transition duration-150">
+              <div className="hidden md:block pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 absolute right-0 top-full pt-2.5 z-50 transition duration-150">
                 <div
                   className={`relative rounded-2xl border border-[#eceaf6] bg-white shadow-xl ${
                     isAuthenticated
@@ -898,13 +800,13 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
 
       {/* ─── Mobile Slide-Down Drawer ─── */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-b border-[#eceaf6] bg-white px-4 py-3 space-y-3 max-h-[75vh] overflow-y-auto">
+        <div className="lg:hidden border-b border-[#eceaf6] bg-white px-4 py-3.5 space-y-3 max-h-[calc(100dvh-4rem)] overflow-y-auto shadow-lg">
           <form
             onSubmit={(e) => {
               setMobileMenuOpen(false);
               handleSearchSubmit(e);
             }}
-            className="flex items-center h-9 rounded-full bg-[#f5f4fc] px-3.5 border border-[#dcd8fa]"
+            className="flex items-center h-10 rounded-full bg-[#f5f4fc] px-3.5 border border-[#dcd8fa]"
           >
             <HiOutlineSearch className="h-4 w-4 text-[#5a527a] shrink-0" />
             <input
@@ -912,7 +814,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search jewellery..."
-              className="w-full bg-transparent px-2.5 text-xs text-[#241b52] focus:outline-none"
+              className="w-full bg-transparent px-2.5 text-sm sm:text-xs text-[#241b52] focus:outline-none"
             />
           </form>
 
@@ -1023,19 +925,57 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
             })}
           </div>
 
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setAppointmentModalOpen(true);
+            }}
+            className="flex w-full items-center justify-between rounded-lg border border-[#eceaf6] bg-[#faf9ff] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:border-[#6f57d2]/40 transition cursor-pointer"
+          >
+            <span className="flex items-center gap-2">
+              <HiOutlineVideoCamera className="w-4 h-4 text-[#6f57d2]" />
+              <span>Book Virtual Appointment</span>
+            </span>
+            <HiOutlineChevronRight className="h-3.5 w-3.5 text-[#5a527a]" />
+          </button>
+
+          {showStoresOnStorefront && (
+            <Link
+              to="/stores"
+              onClick={handleNavLinkClick}
+              className="flex items-center justify-between rounded-lg border border-[#eceaf6] bg-[#faf9ff] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:border-[#6f57d2]/40 transition"
+            >
+              <span className="flex items-center gap-2">
+                <StoreLocationPinIcon className="w-4 h-4 text-[#6f57d2]" />
+                <span>Stores &amp; Boutiques</span>
+              </span>
+              <HiOutlineChevronRight className="h-3.5 w-3.5 text-[#5a527a]" />
+            </Link>
+          )}
+
           <div className="flex items-center gap-2 border-t border-[#eceaf6] pt-3">
             {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={() => {
-                  logout();
-                  setMobileMenuOpen(false);
-                  navigate('/');
-                }}
-                className="flex-1 rounded-full border border-rose-200 bg-rose-50 py-2 text-center text-xs font-semibold text-rose-600 cursor-pointer"
-              >
-                Sign Out
-              </button>
+              <>
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 rounded-full bg-[#241b52] py-2 text-center text-xs font-semibold text-white"
+                >
+                  My Account
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    setMobileMenuOpen(false);
+                    navigate('/');
+                  }}
+                  className="flex-1 rounded-full border border-rose-200 bg-rose-50 py-2 text-center text-xs font-semibold text-rose-600 cursor-pointer"
+                >
+                  Sign Out
+                </button>
+              </>
             ) : (
               <>
                 <Link
@@ -1058,52 +998,11 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
         </div>
       )}
 
-      {/* ─── Pincode Modal ─── */}
-      {pincodeModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
-          onClick={() => setPincodeModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-2xl border border-[#eceaf6] bg-white p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-[#241b52]">Check Delivery Pincode</h3>
-              <button
-                type="button"
-                onClick={() => setPincodeModalOpen(false)}
-                className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 cursor-pointer"
-              >
-                <HiOutlineX className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="text-xs text-[#5a527a] mb-3">
-              Enter your 6-digit pincode to check insured delivery timelines and nearby stores.
-            </p>
-            <form onSubmit={handleSavePincode} className="flex gap-2">
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                value={pincodeInput}
-                onChange={(e) => setPincodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="e.g. 400001"
-                className="flex-1 h-10 rounded-xl border border-[#dcd8fa] px-3 text-sm text-[#241b52] focus:border-[#241b52] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="rounded-xl bg-[#241b52] px-4 text-xs font-semibold text-white hover:bg-[#352a75] transition cursor-pointer"
-              >
-                Check
-              </button>
-            </form>
-            {pincodeStatus && (
-              <p className="mt-2.5 text-xs font-medium text-emerald-700">{pincodeStatus}</p>
-            )}
-          </div>
-        </div>
-      )}
+      {/* ─── Virtual Appointment Modal ─── */}
+      <VirtualAppointmentModal
+        isOpen={appointmentModalOpen}
+        onClose={() => setAppointmentModalOpen(false)}
+      />
     </header>
   );
 }

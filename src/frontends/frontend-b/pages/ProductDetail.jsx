@@ -974,45 +974,47 @@ export default function ProductDetail({ storeSettings }) {
   const activeSku = selectedVariant?.sku || product?.basicInfo?.sku || '';
 
   return (
-    <div className="frontend-b flex flex-col">
+    <div className="frontend-b flex flex-col pb-16 sm:pb-0">
       <Header storeSettings={storeSettings} />
 
       <main className="flex-1 bg-white">
         {/* Top Breadcrumb Bar */}
         <div className="border-b border-[#eceaf6] bg-[#faf9ff]">
-          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 lg:px-10 py-3 text-xs text-[#5a527a]">
-            <nav className="flex items-center gap-1.5 min-w-0">
-              <Link to="/" className="hover:text-[#6f57d2] transition">
+          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2 px-3 sm:px-6 lg:px-10 py-2.5 sm:py-3 text-[11px] sm:text-xs text-[#5a527a]">
+            <nav className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
+              <Link to="/" className="hover:text-[#6f57d2] transition shrink-0">
                 Home
               </Link>
-              <span>/</span>
+              <span className="shrink-0">/</span>
               {categoryObj?.name ? (
                 <>
                   <Link
                     to={`/shop?category=${encodeURIComponent(categoryObj.slug || categoryObj._id)}`}
-                    className="hover:text-[#6f57d2] transition"
+                    className="hover:text-[#6f57d2] transition shrink-0"
                   >
                     {categoryObj.name}
                   </Link>
-                  <span>/</span>
+                  <span className="shrink-0">/</span>
                 </>
               ) : (
                 <>
-                  <Link to="/shop" className="hover:text-[#6f57d2] transition">
+                  <Link to="/shop" className="hover:text-[#6f57d2] transition shrink-0">
                     Shop
                   </Link>
-                  <span>/</span>
+                  <span className="shrink-0">/</span>
                 </>
               )}
-              <span className="truncate font-medium text-[#241b52]">{title}</span>
+              <span className="truncate font-medium text-[#241b52] max-w-[220px] sm:max-w-md lg:max-w-lg">
+                {title}
+              </span>
             </nav>
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {activeSku && (
-                <span className="rounded-full border border-[#dcd7f3] bg-white px-3.5 py-1 text-xs sm:text-[13px] font-medium tracking-wide text-[#5a527a] shadow-sm">
+                <span className="rounded-full border border-[#dcd7f3] bg-white px-2.5 sm:px-3.5 py-0.5 sm:py-1 text-[11px] sm:text-[13px] font-medium tracking-wide text-[#5a527a] shadow-sm">
                   SKU: <span className="font-semibold text-[#241b52] select-all">{activeSku}</span>
                 </span>
               )}
-              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold text-emerald-700">
                 {product.stockStatus || 'In Stock'}
               </span>
             </div>
@@ -1020,7 +1022,7 @@ export default function ProductDetail({ storeSettings }) {
         </div>
 
         {/* Main 2-Column Showcase */}
-        <section className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-7 sm:py-10">
+        <section className="mx-auto max-w-[1360px] px-3 sm:px-6 lg:px-10 py-5 sm:py-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-11 items-start">
               {/* Left: Studio Gallery */}
               {(() => {
@@ -1132,7 +1134,7 @@ export default function ProductDetail({ storeSettings }) {
                       {/* Floating Controls */}
                       <div
                         onMouseEnter={() => setLensHovered(false)}
-                        className="absolute right-4 top-4 z-30 flex flex-col gap-2"
+                        className="absolute right-2.5 top-2.5 sm:right-4 sm:top-4 z-30 flex flex-col gap-1.5 sm:gap-2"
                       >
                         <button
                           type="button"
@@ -1141,12 +1143,12 @@ export default function ProductDetail({ storeSettings }) {
                             handleToggleWishlist();
                           }}
                           aria-label="Toggle wishlist"
-                          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
+                          className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
                         >
                           {wishlisted ? (
-                            <HiHeart className="h-5 w-5 text-rose-500" />
+                            <HiHeart className="h-4 w-4 sm:h-5 sm:w-5 text-rose-500" />
                           ) : (
-                            <HiOutlineHeart className="h-5 w-5" />
+                            <HiOutlineHeart className="h-4 w-4 sm:h-5 sm:w-5" />
                           )}
                         </button>
                         <button
@@ -1156,9 +1158,9 @@ export default function ProductDetail({ storeSettings }) {
                             handleShare();
                           }}
                           aria-label="Share product"
-                          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
+                          className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
                         >
-                          <HiOutlineShare className="h-5 w-5" />
+                          <HiOutlineShare className="h-4 w-4 sm:h-5 sm:w-5" />
                         </button>
                         {activeMedia && (
                           <button
@@ -1168,9 +1170,9 @@ export default function ProductDetail({ storeSettings }) {
                               setLightboxOpen(true);
                             }}
                             aria-label="Expand media"
-                            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
+                            className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
                           >
-                            <HiOutlineArrowsExpand className="h-5 w-5" />
+                            <HiOutlineArrowsExpand className="h-4 w-4 sm:h-5 sm:w-5" />
                           </button>
                         )}
                       </div>
@@ -1220,7 +1222,7 @@ export default function ProductDetail({ storeSettings }) {
                                 setLensHovered(false);
                                 setActiveMediaIdx(idx);
                               }}
-                              className={`relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-[#faf9ff] transition cursor-pointer ${
+                              className={`relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-[#faf9ff] transition cursor-pointer ${
                                 isSelected
                                   ? 'border-[#6f57d2] ring-2 ring-[#6f57d2]/20'
                                   : 'border-[#eceaf6] hover:border-[#c8bef2]'
@@ -1534,7 +1536,7 @@ export default function ProductDetail({ storeSettings }) {
                   type="button"
                   onClick={handleAddToCart}
                   disabled={addingToCart}
-                  className="flex-1 inline-flex items-center justify-center gap-2 h-12 rounded-full bg-[#241b52] px-6 text-xs font-semibold uppercase tracking-wider text-white shadow-md hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
+                  className="w-full sm:w-auto sm:flex-1 shrink-0 inline-flex items-center justify-center gap-2 h-12 rounded-full bg-[#241b52] px-6 text-xs font-semibold uppercase tracking-wider text-white shadow-md hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
                 >
                   <HiOutlineShoppingBag className="h-4 w-4" />
                   <span>{addingToCart ? 'Adding…' : 'Add to Shopping Bag'}</span>
@@ -1899,7 +1901,28 @@ export default function ProductDetail({ storeSettings }) {
         <FeaturedInSection storeSettings={storeSettings} />
       </main>
 
-      <Footer storeSettings={storeSettings} />
+      <Footer storeSettings={storeSettings} scrollTopClass="bottom-20 right-4 sm:bottom-6 sm:right-5" />
+
+      {/* Mobile Sticky Bottom Action Bar */}
+      <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[#eceaf6] bg-white/95 px-3 py-2.5 backdrop-blur-md shadow-[0_-6px_24px_rgba(36,27,82,0.08)] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-[#6f57d2]">
+            Price
+          </p>
+          <p className="text-base font-bold text-[#241b52] truncate">
+            {formatInr(currentPrice)}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={addingToCart}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#241b52] px-5 text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#3a2e78] disabled:opacity-50 cursor-pointer"
+        >
+          <HiOutlineShoppingBag className="h-4 w-4" />
+          <span>{addingToCart ? 'Adding…' : 'Add to Bag'}</span>
+        </button>
+      </div>
 
       {/* Lightbox Media Viewer Modal */}
       {lightboxOpen && activeMedia && (
@@ -1963,7 +1986,7 @@ export default function ProductDetail({ storeSettings }) {
 
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative flex max-h-[76vh] max-w-[90vw] sm:max-w-[78vw] items-center justify-center overflow-hidden rounded-2xl bg-white p-2 sm:p-4 shadow-2xl"
+              className="relative flex max-h-[76vh] max-w-[94vw] sm:max-w-[78vw] items-center justify-center overflow-hidden rounded-2xl bg-white p-2 sm:p-4 shadow-2xl"
             >
               {activeMedia.mediaType === 'video' ? (
                 <video

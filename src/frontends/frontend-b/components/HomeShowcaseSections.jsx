@@ -241,19 +241,13 @@ export default function HomeShowcaseSections({
               >
                 Start Custom Design
               </Link>
-              <Link
-                to="/stores"
-                className="rounded-full border border-white/40 px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-white/10 transition"
-              >
-                Locate Store
-              </Link>
             </div>
           </div>
 
           {trustBadges ? (
             <ShopWithConfidenceCard storeSettings={storeSettings} />
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
               {DEFAULT_TRUST_PILLARS.map((pillar) => {
                 const Icon = pillar.icon;
                 return (
@@ -355,7 +349,7 @@ export default function HomeShowcaseSections({
                     href={post.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="fb-shine-card group relative h-[380px] w-[280px] overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#f7f6fd] shadow-2xs hover:shadow-md transition"
+                    className="fb-shine-card group relative h-[330px] w-[245px] sm:h-[380px] sm:w-[280px] overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#f7f6fd] shadow-2xs hover:shadow-md transition"
                   >
                     <img
                       src={post.thumbnail?.url || post.image?.url}

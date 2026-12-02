@@ -1,0 +1,439 @@
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  HiOutlineCalendar,
+  HiOutlineChevronDown,
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
+  HiOutlineX,
+} from 'react-icons/hi';
+import { formatDateToISO } from '../utils/date';
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+const formatDateDisplay = (dateStr) => {
+  if (!dateStr) return '';
+  const parsed = parseLocalDate(dateStr);
+  if (!parsed) return String(dateStr);
+  return `${parsed.getDate()} ${SHORT_MONTHS[parsed.getMonth()]} ${parsed.getFullYear()}`;
+};
+
+function parseLocalDate(val) {
+  if (!val) return null;
+  if (val instanceof Date) {
+    return Number.isNaN(val.getTime()) ? null : new Date(val.getFullYear(), val.getMonth(), val.getDate());
+  }
+  const str = String(val).trim();
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+  }
+  const d = new Date(str);
+  return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/**
+ * Reusable calendar DatePicker component styled for frontend-b.
+ */
+export default function DatePicker({
+  value,
+  onChange,
+  label,
+  placeholder = 'Select Date',
+  required = false,
+  disabled = false,
+  minDate,
+  maxDate,
+  direction = 'auto',
+  className = '',
+  buttonClassName = '',
+  popupClassName = '',
+  id,
+}) {
+  const generatedId = useId();
+  const inputId = id || generatedId;
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [dropUp, setDropUp] = useState(direction === 'up');
+  const [monthYearOpen, setMonthYearOpen] = useState(false);
+
+  const selectedDate = parseLocalDate(value);
+
+  const [viewDate, setViewDate] = useState(() => {
+    const base = parseLocalDate(value) || new Date();
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
+
+  const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+
+  useEffect(() => {
+    const parsed = parseLocalDate(value);
+    if (parsed) {
+      setViewDate(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+    }
+  }, [value]);
+
+  // Auto-position above or below trigger depending on viewport space
+  useEffect(() => {
+    if (direction === 'up') {
+      setDropUp(true);
+      return;
+    }
+    if (direction === 'down') {
+      setDropUp(false);
+      return;
+    }
+    if (!isOpen || !triggerRef.current) return;
+
+    const rect = triggerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    setDropUp(spaceBelow < 340 && spaceAbove > spaceBelow);
+  }, [isOpen, direction]);
+
+  const closePopup = useCallback(() => {
+    setIsOpen(false);
+    setMonthYearOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        closePopup();
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopImmediatePropagation();
+        closePopup();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [isOpen, closePopup]);
+
+  const currentYear = viewDate.getFullYear();
+  const currentMonth = viewDate.getMonth();
+
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const firstWeekday = new Date(currentYear, currentMonth, 1).getDay();
+  const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+
+  const calendarCells = [];
+  for (let i = firstWeekday - 1; i >= 0; i--) {
+    calendarCells.push({
+      day: daysInPrevMonth - i,
+      month: currentMonth - 1,
+      year: currentYear,
+      isCurrentMonth: false,
+    });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    calendarCells.push({
+      day: d,
+      month: currentMonth,
+      year: currentYear,
+      isCurrentMonth: true,
+    });
+  }
+  const trailingCount = 42 - calendarCells.length;
+  for (let d = 1; d <= trailingCount; d++) {
+    calendarCells.push({
+      day: d,
+      month: currentMonth + 1,
+      year: currentYear,
+      isCurrentMonth: false,
+    });
+  }
+
+  const isCellDisabled = (cell) => {
+    const cellDate = new Date(cell.year, cell.month, cell.day);
+    const min = parseLocalDate(minDate);
+    if (min && cellDate < min) return true;
+    const max = parseLocalDate(maxDate);
+    if (max && cellDate > max) return true;
+    return false;
+  };
+
+  const isCellSelected = (cell) => {
+    if (!selectedDate) return false;
+    const normalized = new Date(cell.year, cell.month, cell.day);
+    return (
+      selectedDate.getFullYear() === normalized.getFullYear() &&
+      selectedDate.getMonth() === normalized.getMonth() &&
+      selectedDate.getDate() === normalized.getDate()
+    );
+  };
+
+  const isCellToday = (cell) => {
+    const now = new Date();
+    const normalized = new Date(cell.year, cell.month, cell.day);
+    return (
+      now.getFullYear() === normalized.getFullYear() &&
+      now.getMonth() === normalized.getMonth() &&
+      now.getDate() === normalized.getDate()
+    );
+  };
+
+  const handleSelectCell = (cell) => {
+    if (isCellDisabled(cell)) return;
+    const picked = new Date(cell.year, cell.month, cell.day);
+    onChange?.(formatDateToISO(picked));
+    closePopup();
+  };
+
+  const handleSelectToday = () => {
+    const today = new Date();
+    const min = parseLocalDate(minDate);
+    const max = parseLocalDate(maxDate);
+    const todayLocal = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if ((min && todayLocal < min) || (max && todayLocal > max)) return;
+    onChange?.(formatDateToISO(todayLocal));
+    closePopup();
+  };
+
+  const displayText = formatDateDisplay(value);
+
+  return (
+    <div ref={containerRef} className={`relative w-full text-left ${className}`}>
+      {label && (
+        <label
+          htmlFor={inputId}
+          className="block text-xs font-semibold text-[#241b52] mb-1.5 select-none"
+        >
+          {label}
+          {required && <span className="text-rose-500 ml-0.5">*</span>}
+        </label>
+      )}
+
+      <button
+        ref={triggerRef}
+        id={inputId}
+        type="button"
+        disabled={disabled}
+        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        className={`w-full h-11 px-3.5 rounded-xl border bg-white flex items-center justify-between gap-2 text-sm transition cursor-pointer ${
+          isOpen
+            ? 'border-[#6f57d2] ring-2 ring-[#6f57d2]/15'
+            : 'border-[#dcd7f3] hover:border-[#b7adeb]'
+        } ${disabled ? 'opacity-50 cursor-not-allowed bg-[#faf9ff]' : ''} ${buttonClassName}`}
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          <HiOutlineCalendar className="w-4 h-4 shrink-0 text-[#6f57d2]" />
+          <span
+            className={`truncate ${
+              displayText ? 'text-[#241b52] font-medium' : 'text-[#8b84a8]'
+            }`}
+          >
+            {displayText || placeholder}
+          </span>
+        </span>
+
+        <span className="flex items-center gap-1 shrink-0">
+          {value && !disabled && (
+            <span
+              role="button"
+              tabIndex={-1}
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange?.('');
+              }}
+              aria-label="Clear date"
+              className="p-0.5 rounded-full text-[#8b84a8] hover:text-[#241b52] hover:bg-[#f4f2ff] transition cursor-pointer"
+            >
+              <HiOutlineX className="w-3.5 h-3.5" />
+            </span>
+          )}
+          <HiOutlineChevronDown
+            className={`w-4 h-4 text-[#8b84a8] transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-[#6f57d2]' : ''
+            }`}
+          />
+        </span>
+      </button>
+
+      {isOpen && (
+        <div
+          className={`absolute left-0 z-50 w-[290px] sm:w-[306px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#eceaf6] bg-white p-3.5 shadow-2xl select-none ${
+            dropUp ? 'bottom-full mb-2' : 'top-full mt-2'
+          } ${popupClassName}`}
+        >
+          {/* Calendar Header */}
+          <div className="flex items-center justify-between mb-2.5">
+            <button
+              type="button"
+              onClick={() => setViewDate(new Date(currentYear, currentMonth - 1, 1))}
+              aria-label="Previous month"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#5a527a] hover:bg-[#f4f2ff] hover:text-[#241b52] transition cursor-pointer"
+            >
+              <HiOutlineChevronLeft className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMonthYearOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-semibold text-[#241b52] hover:bg-[#f4f2ff] transition cursor-pointer"
+            >
+              <span>
+                {MONTH_NAMES[currentMonth]} {currentYear}
+              </span>
+              <HiOutlineChevronDown
+                className={`w-3.5 h-3.5 text-[#6f57d2] transition-transform ${
+                  monthYearOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setViewDate(new Date(currentYear, currentMonth + 1, 1))}
+              aria-label="Next month"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#5a527a] hover:bg-[#f4f2ff] hover:text-[#241b52] transition cursor-pointer"
+            >
+              <HiOutlineChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {monthYearOpen ? (
+            <div className="space-y-2.5 py-1">
+              <div className="flex items-center justify-between rounded-xl border border-[#eceaf6] bg-[#faf9ff] px-2.5 py-1.5">
+                <button
+                  type="button"
+                  onClick={() => setViewDate(new Date(currentYear - 1, currentMonth, 1))}
+                  aria-label="Previous year"
+                  className="rounded-lg p-1 text-[#5a527a] hover:bg-white hover:text-[#241b52] transition cursor-pointer"
+                >
+                  <HiOutlineChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-xs font-bold text-[#241b52]">{currentYear}</span>
+                <button
+                  type="button"
+                  onClick={() => setViewDate(new Date(currentYear + 1, currentMonth, 1))}
+                  aria-label="Next year"
+                  className="rounded-lg p-1 text-[#5a527a] hover:bg-white hover:text-[#241b52] transition cursor-pointer"
+                >
+                  <HiOutlineChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {SHORT_MONTHS.map((labelMonth, idx) => {
+                  const isActive = idx === currentMonth;
+                  return (
+                    <button
+                      key={labelMonth}
+                      type="button"
+                      onClick={() => {
+                        setViewDate(new Date(currentYear, idx, 1));
+                        setMonthYearOpen(false);
+                      }}
+                      className={`rounded-lg py-1.5 text-xs font-medium transition cursor-pointer ${
+                        isActive
+                          ? 'bg-[#241b52] text-white font-semibold'
+                          : 'bg-[#faf9ff] text-[#241b52] hover:bg-[#eae8ff]'
+                      }`}
+                    >
+                      {labelMonth}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-7 gap-1 text-center mb-1">
+                {WEEKDAY_NAMES.map((dayName) => (
+                  <span key={dayName} className="py-0.5 text-[10px] font-semibold text-[#8b84a8]">
+                    {dayName}
+                  </span>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-7 gap-1 text-center">
+                {calendarCells.map((cell, idx) => {
+                  const isDisabled = isCellDisabled(cell);
+                  const isSelected = isCellSelected(cell);
+                  const isToday = isCellToday(cell);
+
+                  return (
+                    <button
+                      key={`${cell.year}-${cell.month}-${cell.day}-${idx}`}
+                      type="button"
+                      disabled={isDisabled}
+                      onClick={() => handleSelectCell(cell)}
+                      className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-xs transition ${
+                        isDisabled
+                          ? 'opacity-25 cursor-not-allowed text-[#8b84a8]'
+                          : isSelected
+                            ? 'bg-[#241b52] text-white font-bold shadow-xs cursor-pointer'
+                            : !cell.isCurrentMonth
+                              ? 'text-[#b5afd0] hover:bg-[#f7f5ff] hover:text-[#5a527a] cursor-pointer'
+                              : isToday
+                                ? 'bg-[#eae8ff] text-[#6f57d2] font-bold hover:bg-[#dcd7f3] cursor-pointer'
+                                : 'text-[#241b52] hover:bg-[#f4f2ff] cursor-pointer'
+                      }`}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {/* Calendar Footer */}
+          <div className="mt-3 pt-2.5 border-t border-[#eceaf6] flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => {
+                onChange?.('');
+                closePopup();
+              }}
+              className="text-xs font-semibold text-[#6f57d2] hover:text-[#241b52] hover:underline cursor-pointer"
+            >
+              Clear
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleSelectToday}
+                className="rounded-lg border border-[#dcd7f3] bg-[#faf9ff] px-2.5 py-1 text-xs font-medium text-[#241b52] hover:bg-[#eae8ff] transition cursor-pointer"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={closePopup}
+                className="rounded-lg border border-[#eceaf6] bg-white px-2.5 py-1 text-xs font-medium text-[#5a527a] hover:bg-[#f7f5ff] hover:text-[#241b52] transition cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

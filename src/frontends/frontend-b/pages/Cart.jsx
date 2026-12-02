@@ -561,10 +561,10 @@ export default function Cart({ storeSettings }) {
 
                   return (
                     <div key={rowKey} className="py-5 first:pt-2 last:pb-1">
-                      <div className="flex gap-4 sm:gap-5 items-start">
+                      <div className="flex gap-3 sm:gap-5 items-start">
                         <Link
                           to={specs.productLink}
-                          className="h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#f7f6fd] flex items-center justify-center p-1.5 hover:opacity-90 transition"
+                          className="h-20 w-20 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#f7f6fd] flex items-center justify-center p-1.5 hover:opacity-90 transition"
                           title={`View ${specs.title}`}
                         >
                           {specs.image ? (

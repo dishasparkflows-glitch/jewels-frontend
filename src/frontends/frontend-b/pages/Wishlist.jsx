@@ -254,9 +254,9 @@ export default function Wishlist({ storeSettings }) {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {Array.from({ length: 8 }).map((_, idx) => (
-              <div key={idx} className="h-80 animate-pulse rounded-2xl bg-[#eae8ff]/50" />
+              <div key={idx} className="h-64 sm:h-80 animate-pulse rounded-2xl bg-[#eae8ff]/50" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -278,7 +278,7 @@ export default function Wishlist({ storeSettings }) {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
             {items.map((rawItem) => {
               const cardItem = normalizeCardItem(rawItem);
               const refId = getItemId(cardItem);

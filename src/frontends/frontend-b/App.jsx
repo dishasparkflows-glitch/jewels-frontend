@@ -14,6 +14,7 @@ import ContactUs from './pages/ContactUs';
 import Wishlist from './pages/Wishlist';
 import Cart from './pages/Cart';
 import Profile from './pages/Profile';
+import Stores from './pages/Stores';
 import SeasonalEffectOverlay from './components/SeasonalEffectOverlay';
 
 function ScrollToTop() {
@@ -124,10 +125,7 @@ export default function App({ storeSettings, bootstrapData }) {
             <Route path="/login" element={<Login storeSettings={storeSettings} />} />
             <Route path="/register" element={<Register storeSettings={storeSettings} />} />
             <Route path="/profile" element={<Profile storeSettings={storeSettings} />} />
-            <Route
-              path="/stores"
-              element={<Home storeSettings={storeSettings} bootstrapData={bootstrapData} />}
-            />
+            <Route path="/stores" element={<Stores storeSettings={storeSettings} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

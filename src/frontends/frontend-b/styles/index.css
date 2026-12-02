@@ -10,6 +10,7 @@
   background-color: var(--fb-surface);
   color: var(--fb-ink);
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 .frontend-b .fb-brand-font {

@@ -411,15 +411,15 @@ export default function Shop({ storeSettings }) {
     <div className="frontend-b flex min-h-screen flex-col">
       <Header storeSettings={storeSettings} />
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-10 py-8">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-6 lg:px-10 py-6 sm:py-8">
         {/* Top Catalog Header & Sort Toolbar */}
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#eceaf6] pb-4">
-          <div>
+        <div className="mb-5 sm:mb-6 flex flex-wrap items-end justify-between gap-3 sm:gap-4 border-b border-[#eceaf6] pb-4">
+          <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
               Fine Jewellery Catalog
             </p>
-            <div className="flex flex-wrap items-baseline gap-2.5 mt-0.5">
-              <h1 className="fb-brand-font text-2xl font-medium text-[#241b52] capitalize">
+            <div className="flex flex-wrap items-baseline gap-2 mt-0.5">
+              <h1 className="fb-brand-font text-xl sm:text-2xl font-medium text-[#241b52] capitalize">
                 {pageTitle}
               </h1>
               <span className="text-xs font-medium text-[#7c749d]">
@@ -428,25 +428,30 @@ export default function Shop({ storeSettings }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 ml-auto">
+          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-2.5 w-full sm:w-auto sm:ml-auto">
             <button
               type="button"
-              onClick={() => setMobileFiltersOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd8fa] bg-white px-3.5 py-2 text-xs font-semibold text-[#241b52] hover:bg-[#f4f2ff] lg:hidden cursor-pointer"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd8fa] bg-white px-3.5 py-2 text-xs font-semibold text-[#241b52] hover:bg-[#f4f2ff] lg:hidden cursor-pointer shrink-0"
             >
               <HiOutlineAdjustments className="h-4 w-4 text-[#6f57d2]" />
               <span>Filters</span>
+              {activeChips.length > 0 && (
+                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#6f57d2] px-1 text-[10px] text-white">
+                  {activeChips.length}
+                </span>
+              )}
             </button>
 
             <span className="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7c749d]">
               Sort By:
             </span>
-            <div ref={sortRef} className="relative">
+            <div ref={sortRef} className="relative ml-auto sm:ml-0">
               <button
                 type="button"
                 onClick={() => setSortOpen((prev) => !prev)}
                 aria-expanded={sortOpen}
-                className="inline-flex h-9 min-w-[165px] sm:min-w-[190px] items-center justify-between gap-2 rounded-full border border-[#dcd8fa] bg-white px-4 text-xs font-semibold text-[#241b52] shadow-2xs hover:border-[#6f57d2] transition cursor-pointer"
+                className="inline-flex h-9 min-w-[140px] sm:min-w-[190px] items-center justify-between gap-2 rounded-full border border-[#dcd8fa] bg-white px-3.5 sm:px-4 text-xs font-semibold text-[#241b52] shadow-2xs hover:border-[#6f57d2] transition cursor-pointer"
               >
                 <span className="truncate">{selectedSortLabel}</span>
                 <HiOutlineChevronDown
@@ -487,7 +492,7 @@ export default function Shop({ storeSettings }) {
 
         {/* Main 2-Column Grid: Filter Sidebar + Product Catalogue */}
         <div className="grid items-start gap-6 lg:gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
-          <div className={`${mobileFiltersOpen ? 'block' : 'hidden'} lg:block lg:sticky lg:top-28`}>
+          <aside className="hidden lg:block lg:sticky lg:top-24">
             <ShopFilterSidebar
               filters={dynamicFilters}
               loading={loadingFilters}
@@ -514,7 +519,89 @@ export default function Shop({ storeSettings }) {
               filtersActive={filtersActive}
               currentCategoryParam={categoryParam}
             />
-          </div>
+          </aside>
+
+          {/* Mobile & Tablet Slide-Over Filter Drawer */}
+          {mobileFiltersOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filter jewellery"
+              className="fixed inset-0 z-50 flex lg:hidden bg-[#140e33]/45 backdrop-blur-xs"
+              onClick={() => setMobileFiltersOpen(false)}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex h-full w-full max-w-[330px] flex-col bg-white shadow-2xl"
+              >
+                <div className="flex items-center justify-between border-b border-[#eceaf6] px-4 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <HiOutlineAdjustments className="h-4 w-4 text-[#6f57d2]" />
+                    <span className="text-sm font-semibold text-[#241b52]">Filters</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen(false)}
+                    aria-label="Close filters"
+                    className="rounded-full p-1.5 text-[#5a527a] hover:bg-[#f4f2ff] cursor-pointer"
+                  >
+                    <HiOutlineX className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-4 py-3">
+                  <ShopFilterSidebar
+                    filters={dynamicFilters}
+                    loading={loadingFilters}
+                    params={params}
+                    onFilterChange={(key, value, isCategory) => {
+                      if (isCategory) {
+                        updateFilters({ category: value, menuItem: '', promoBanner: '' });
+                      } else {
+                        updateFilters({ [key]: value });
+                      }
+                    }}
+                    onPriceChange={(min, max) => {
+                      if (min || max) {
+                        updateFilters({ minPrice: min, maxPrice: max, sort: 'price-low' });
+                      } else {
+                        updateFilters({
+                          minPrice: '',
+                          maxPrice: '',
+                          ...(params.get('sort') === 'price-low' ? { sort: 'newest' } : {}),
+                        });
+                      }
+                    }}
+                    onClearAll={() => setParams({})}
+                    filtersActive={filtersActive}
+                    currentCategoryParam={categoryParam}
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 border-t border-[#eceaf6] p-3.5 bg-[#faf9ff]">
+                  {filtersActive && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setParams({});
+                        setMobileFiltersOpen(false);
+                      }}
+                      className="rounded-full border border-[#dcd8fa] bg-white px-4 py-2 text-xs font-semibold text-[#241b52] cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen(false)}
+                    className="flex-1 rounded-full bg-[#241b52] py-2.5 text-xs font-semibold uppercase tracking-wider text-white cursor-pointer"
+                  >
+                    Show {totalCount} {totalCount === 1 ? 'Result' : 'Results'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <section aria-label="Jewellery catalog" className="min-w-0 space-y-5">
             {activeChips.length > 0 && (
@@ -534,13 +621,13 @@ export default function Shop({ storeSettings }) {
             )}
 
             {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                 {Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="h-72 animate-pulse rounded-2xl bg-[#eae8ff]/50" />
+                  <div key={idx} className="h-64 sm:h-72 animate-pulse rounded-2xl bg-[#eae8ff]/50" />
                 ))}
               </div>
             ) : products.length === 0 ? (
-              <div className="rounded-2xl border border-[#eceaf6] bg-[#faf9ff] py-16 text-center space-y-3">
+              <div className="rounded-2xl border border-[#eceaf6] bg-[#faf9ff] py-16 text-center space-y-3 px-4">
                 <p className="text-sm text-[#5a527a]">
                   No jewellery items found for this selection.
                 </p>
@@ -556,7 +643,7 @@ export default function Shop({ storeSettings }) {
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                   {products.map((item) => {
                     const title = getProductTitle(item);
                     const price = getProductPrice(item);
