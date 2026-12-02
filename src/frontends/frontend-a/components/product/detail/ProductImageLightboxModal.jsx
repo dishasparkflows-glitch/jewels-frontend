@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import {
   HiOutlineX,
@@ -11,6 +11,7 @@ import {
   HiOutlineArrowsExpand,
 } from 'react-icons/hi';
 import { isVideoMedia } from '../../../utils/productImages';
+import VtoGalleryCard from './VtoGalleryCard';
 
 /**
  * Luxury High-Resolution Image Viewer Lightbox Modal with Zoom, Pan, Thumbnail Strip & Color Switcher
@@ -21,10 +22,22 @@ export default function ProductImageLightboxModal({
   setLightboxIndex,
   onClose,
   galleryImages = [],
+  vtoData = null,
+  skinTone = 0,
+  onSkinToneChange,
   selectedColor = '',
   setSelectedColor,
   modalColorsToRender = [],
 }) {
+  const slides = useMemo(() => {
+    const base = galleryImages.map((src) => ({ type: 'media', src }));
+    if (vtoData?.vtoImageUrl && vtoData?.lightImageUrl) {
+      const insertAt = base.length > 0 ? 1 : 0;
+      base.splice(insertAt, 0, { type: 'vto', vtoData });
+    }
+    return base;
+  }, [galleryImages, vtoData]);
+
   const [isLightboxFullscreen, setIsLightboxFullscreen] = useState(false);
   const [lightboxZoom, setLightboxZoom] = useState(1);
   const [lightboxPan, setLightboxPan] = useState({ x: 0, y: 0 });
@@ -47,15 +60,15 @@ export default function ProductImageLightboxModal({
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         onClose?.();
-      } else if (e.key === 'ArrowLeft' && galleryImages.length > 1) {
-        setLightboxIndex((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1));
-      } else if (e.key === 'ArrowRight' && galleryImages.length > 1) {
-        setLightboxIndex((prev) => (prev + 1) % galleryImages.length);
+      } else if (e.key === 'ArrowLeft' && slides.length > 1) {
+        setLightboxIndex((prev) => (prev > 0 ? prev - 1 : slides.length - 1));
+      } else if (e.key === 'ArrowRight' && slides.length > 1) {
+        setLightboxIndex((prev) => (prev + 1) % slides.length);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, galleryImages.length, onClose, setLightboxIndex]);
+  }, [isOpen, slides.length, onClose, setLightboxIndex]);
 
   // Keep active thumbnail visible in vertical strip when switching images
   useEffect(() => {
@@ -76,7 +89,7 @@ export default function ProductImageLightboxModal({
     const handleWheel = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!galleryImages || galleryImages.length <= 1) return;
+      if (!slides || slides.length <= 1) return;
 
       const now = Date.now();
       if (now - lastLightboxWheelTimeRef.current < 250) {
@@ -86,9 +99,9 @@ export default function ProductImageLightboxModal({
       if (Math.abs(e.deltaY) < 15) return;
 
       if (e.deltaY > 0) {
-        setLightboxIndex((prev) => (prev + 1) % galleryImages.length);
+        setLightboxIndex((prev) => (prev + 1) % slides.length);
       } else if (e.deltaY < 0) {
-        setLightboxIndex((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1));
+        setLightboxIndex((prev) => (prev > 0 ? prev - 1 : slides.length - 1));
       }
 
       setLightboxZoom(1);
@@ -100,9 +113,10 @@ export default function ProductImageLightboxModal({
     return () => {
       stageEl.removeEventListener('wheel', handleWheel);
     };
-  }, [isOpen, galleryImages, setLightboxIndex]);
+  }, [isOpen, slides, setLightboxIndex]);
 
-  if (!isOpen || lightboxIndex === null || !galleryImages[lightboxIndex]) return null;
+  const activeSlide = lightboxIndex !== null ? slides[lightboxIndex] : null;
+  if (!isOpen || !activeSlide) return null;
 
   const handleLightboxMouseDown = (e) => {
     if (lightboxZoom <= 1) return;
@@ -183,12 +197,12 @@ export default function ProductImageLightboxModal({
             ref={thumbnailContainerRef}
             className="flex-1 w-full overflow-y-auto no-scrollbar space-y-2 px-0.5 py-0.5"
           >
-            {galleryImages.map((img, idx) => {
+            {slides.map((slide, idx) => {
               const isActive = idx === lightboxIndex;
-              const isVid = isVideoMedia(img);
+              const isVid = slide.type === 'media' && isVideoMedia(slide.src);
               return (
                 <button
-                  key={`thumb-${img}-${idx}`}
+                  key={`thumb-${slide.type}-${slide.src || 'vto'}-${idx}`}
                   type="button"
                   onClick={() => {
                     setLightboxIndex(idx);
@@ -209,7 +223,15 @@ export default function ProductImageLightboxModal({
                       : 'border border-stone-200/80 hover:border-stone-300 opacity-75 hover:opacity-100'
                   }`}
                 >
-                  {isVid ? (
+                  {slide.type === 'vto' ? (
+                    <VtoGalleryCard
+                      vtoData={slide.vtoData}
+                      skinTone={skinTone}
+                      showSlider={false}
+                      compact
+                      className="w-full h-full !border-0 !rounded-lg"
+                    />
+                  ) : isVid ? (
                     <div
                       className="w-full h-full flex flex-col items-center justify-center bg-stone-50"
                       style={{ color: 'var(--btn-primary-bg, #8c6536)' }}
@@ -220,7 +242,7 @@ export default function ProductImageLightboxModal({
                     </div>
                   ) : (
                     <img
-                      src={img}
+                      src={slide.src}
                       alt={`Thumbnail ${idx + 1}`}
                       className="w-full h-full object-contain"
                     />
@@ -286,11 +308,11 @@ export default function ProductImageLightboxModal({
           )}
 
           {/* Previous Image Arrow */}
-          {galleryImages.length > 1 && (
+          {slides.length > 1 && (
             <button
               type="button"
               onClick={() => {
-                setLightboxIndex((prev) => (prev > 0 ? prev - 1 : galleryImages.length - 1));
+                setLightboxIndex((prev) => (prev > 0 ? prev - 1 : slides.length - 1));
                 setLightboxZoom(1);
                 setLightboxPan({ x: 0, y: 0 });
               }}
@@ -302,11 +324,11 @@ export default function ProductImageLightboxModal({
           )}
 
           {/* Next Image Arrow */}
-          {galleryImages.length > 1 && (
+          {slides.length > 1 && (
             <button
               type="button"
               onClick={() => {
-                setLightboxIndex((prev) => (prev + 1) % galleryImages.length);
+                setLightboxIndex((prev) => (prev + 1) % slides.length);
                 setLightboxZoom(1);
                 setLightboxPan({ x: 0, y: 0 });
               }}
@@ -317,7 +339,7 @@ export default function ProductImageLightboxModal({
             </button>
           )}
 
-          {/* Active Image / Video Stage with Zoom & Pan & Mouse Wheel Scroll Navigation */}
+          {/* Active Image / Video / VTO Stage with Zoom & Pan & Mouse Wheel Scroll Navigation */}
           <div
             ref={lightboxStageRef}
             title="Scroll up / down to switch between images"
@@ -330,9 +352,24 @@ export default function ProductImageLightboxModal({
             onMouseLeave={handleLightboxMouseUp}
             onDoubleClick={handleLightboxDoubleClick}
           >
-            {isVideoMedia(galleryImages[lightboxIndex]) ? (
+            {activeSlide.type === 'vto' ? (
+              <div
+                style={{
+                  transform: `translate(${lightboxPan.x}px, ${lightboxPan.y}px) scale(${lightboxZoom})`,
+                  transition: isLightboxDragging ? 'none' : 'transform 0.2s cubic-bezier(0.2, 0, 0.2, 1)',
+                }}
+                className="h-full max-w-full aspect-square flex items-center justify-center origin-center"
+              >
+                <VtoGalleryCard
+                  vtoData={activeSlide.vtoData}
+                  skinTone={skinTone}
+                  onSkinToneChange={onSkinToneChange}
+                  className="w-full h-full !border-0"
+                />
+              </div>
+            ) : isVideoMedia(activeSlide.src) ? (
               <video
-                src={galleryImages[lightboxIndex]}
+                src={activeSlide.src}
                 controls
                 autoPlay
                 loop
@@ -348,7 +385,7 @@ export default function ProductImageLightboxModal({
                 className="w-full h-full flex items-center justify-center origin-center pointer-events-none"
               >
                 <img
-                  src={galleryImages[lightboxIndex]}
+                  src={activeSlide.src}
                   alt="Zoomed Product View"
                   className="max-h-full max-w-full object-contain"
                   draggable={false}
@@ -358,7 +395,7 @@ export default function ProductImageLightboxModal({
           </div>
 
           {/* Floating Bottom Pill Toolbar (Zoom Controls) */}
-          {!isVideoMedia(galleryImages[lightboxIndex]) && (
+          {!(activeSlide.type === 'media' && isVideoMedia(activeSlide.src)) && (
             <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 bg-white/95 backdrop-blur-md px-3.5 py-1.5 !rounded-full shadow-md border border-stone-200/80 flex items-center gap-2 text-stone-700 select-none text-xs">
               <button
                 type="button"
@@ -416,7 +453,7 @@ export default function ProductImageLightboxModal({
                 className="text-[10px] text-stone-500 font-mono px-0.5"
                 title="Image count (Scroll up / down to navigate)"
               >
-                {lightboxIndex + 1}/{galleryImages.length}
+                {lightboxIndex + 1}/{slides.length}
               </span>
             </div>
           )}
@@ -432,6 +469,9 @@ ProductImageLightboxModal.propTypes = {
   setLightboxIndex: PropTypes.func,
   onClose: PropTypes.func,
   galleryImages: PropTypes.array,
+  vtoData: PropTypes.object,
+  skinTone: PropTypes.number,
+  onSkinToneChange: PropTypes.func,
   selectedColor: PropTypes.string,
   setSelectedColor: PropTypes.func,
   modalColorsToRender: PropTypes.array,

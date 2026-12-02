@@ -1,7 +1,26 @@
 /* eslint-disable react/prop-types */
 import { useState } from 'react';
-import { HiSparkles } from 'react-icons/hi';
 import SimilarProductsDrawer from './SimilarProductsDrawer';
+
+function SimilarCardsIcon({ className = 'w-4 h-4', style }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      style={style}
+      aria-hidden="true"
+    >
+      <rect x="7.5" y="4.5" width="9" height="15" rx="1.4" />
+      <path d="M5 7.5L2.5 8.5L4.3 17.5" />
+      <path d="M19 7.5L21.5 8.5L19.7 17.5" />
+    </svg>
+  );
+}
 
 /**
  * Common reusable trigger + bottom drawer for viewing similar products.
@@ -39,8 +58,8 @@ export default function SimilarProductsButton({
             aria-label="View similar products"
             title="View Similar Products"
           >
-            <HiSparkles
-              className="w-3.5 h-3.5 shrink-0"
+            <SimilarCardsIcon
+              className="w-4 h-4 shrink-0"
               style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
             />
             <span className="text-[11px] sm:text-[11.5px] font-semibold tracking-wide">Similar</span>
@@ -61,7 +80,7 @@ export default function SimilarProductsButton({
           style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
           className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-all z-20 bg-white/90 backdrop-blur-xs shadow-xs border border-gray-100 hover:bg-white hover:border-[color-mix(in_srgb,var(--btn-primary-bg,#8b6f4e)_50%,transparent)] cursor-pointer active:scale-95 ${className}`}
         >
-          <HiSparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+          <SimilarCardsIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
         </button>
       )}
 

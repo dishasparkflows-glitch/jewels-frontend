@@ -20,6 +20,7 @@ const AVAILABLE_KEYS = Object.keys(frontendModules)
 const SELECTED_FRONTEND_CACHE_KEY = 'neirah_selected_frontend_v1';
 const PREVIEW_FRONTEND_SESSION_KEY = 'neirah_preview_frontend_v1';
 const DEFAULT_FRONTEND_KEY = import.meta.env.VITE_DEFAULT_FRONTEND || 'frontend-a';
+const FORCED_FRONTEND_KEY = import.meta.env.VITE_FORCE_FRONTEND || '';
 
 function pickExistingKey(requestedKey) {
   if (requestedKey && frontendModules[`./frontends/${requestedKey}/index.js`]) {
@@ -88,7 +89,10 @@ export default function FrontendResolver() {
     return cached ? pickExistingKey(cached) : null;
   });
   const [storeSettings, setStoreSettings] = useState(null);
-  const [bootstrapped, setBootstrapped] = useState(() => Boolean(getPreviewOverride() || getCachedFrontendKey()));
+  const [bootstrapData, setBootstrapData] = useState(null);
+  const [bootstrapped, setBootstrapped] = useState(() =>
+    Boolean(FORCED_FRONTEND_KEY || getPreviewOverride() || getCachedFrontendKey())
+  );
   const revisionRef = useRef(0);
 
   useEffect(() => {
@@ -96,6 +100,7 @@ export default function FrontendResolver() {
 
     const applyBootstrap = (data) => {
       if (!mounted || !data) return;
+      setBootstrapData(data);
       if (data.settings) setStoreSettings(data.settings);
       if (typeof data.revision === 'number') revisionRef.current = data.revision;
 
@@ -147,7 +152,7 @@ export default function FrontendResolver() {
   }, []);
 
   const activeKey = useMemo(
-    () => pickExistingKey(previewKey || selectedKey || DEFAULT_FRONTEND_KEY),
+    () => pickExistingKey(FORCED_FRONTEND_KEY || previewKey || selectedKey || DEFAULT_FRONTEND_KEY),
     [previewKey, selectedKey]
   );
 
@@ -175,7 +180,11 @@ export default function FrontendResolver() {
   return (
     <>
       <Suspense fallback={<ResolverLoader />}>
-        <ActiveFrontend storeSettings={storeSettings} activeFrontendKey={activeKey} />
+        <ActiveFrontend
+          storeSettings={storeSettings}
+          bootstrapData={bootstrapData}
+          activeFrontendKey={activeKey}
+        />
       </Suspense>
 
       {previewKey && (

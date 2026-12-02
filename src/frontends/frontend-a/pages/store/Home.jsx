@@ -17,6 +17,7 @@ import {
 } from 'react-icons/hi';
 import InstagramEmbed from '../../components/common/InstagramEmbed';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
+import CollectionBannerLayout from '../../../../shared/components/CollectionBannerLayout';
 import { getMediaUrl } from '../../utils/imageUrl';
 
 function SectionHeading({
@@ -167,13 +168,14 @@ const Home = () => {
           })
         );
 
-        // 2. Curated collection banners (exclude incomplete banners without all 4 images)
+        // 2. Curated collection banners
         const collectionList = allBanners.filter((b) => b.display?.type === 'collectionbanner');
         setCollectionBanners(
           collectionList
             .map((banner) => ({
               id: banner._id,
               title: banner.content?.title || '',
+              layout: banner.collectionLayout || 'bento_collage',
               images: (banner.collectionImages || []).map((img, idx) => {
                 const cat = img.categoryId || banner.display?.categoryId;
                 const catKey = cat?.slug || cat?._id || '';
@@ -186,7 +188,11 @@ const Home = () => {
               }).filter((img) => img.url),
               link: banner.link || '/shop',
             }))
-            .filter((collection) => collection.images.length >= 4)
+            .filter((collection) =>
+              collection.layout === 'editorial_split'
+                ? collection.images.length >= 2
+                : collection.images.length >= 4
+            )
         );
 
         // 3. Customize banner
@@ -816,34 +822,19 @@ const Home = () => {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────────
-          4. CURATED COLLECTION BANNERS (Bento Grid)
+          4. CURATED COLLECTION BANNERS (20 Dynamic Layouts & Shapes)
       ─────────────────────────────────────────────────────────────────── */}
       {collectionBanners.length > 0 && (
-        <section style={sectionStyle('collections')} className="w-full max-w-7xl 2xl:max-w-[1536px] mx-auto space-y-8 px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-          {collectionBanners.map((collection) => {
-            const [image1, image2, image3, image4] = collection.images || [];
-            if (!image1 || !image2 || !image3 || !image4) return null;
-            const tileClass = 'group relative block overflow-hidden rounded-2xl sm:rounded-[22px] bg-stone-100 shadow-2xs hover:shadow-md transition-shadow duration-300';
-            const tileImageClass = 'h-full w-full object-cover rounded-2xl sm:rounded-[22px] transition-transform duration-700 group-hover:scale-[1.02]';
-            return (
-              <div key={collection.id} className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 lg:aspect-[2/1]">
-                <div className="grid grid-cols-2 grid-rows-[1fr_auto] gap-4 lg:gap-5 h-full">
-                  <Link to={image1.link} className={`${tileClass} aspect-square`} aria-label={`${collection.title} image 1`}>
-                    <img src={getMediaUrl(image1.url)} alt={image1.categoryName || `${collection.title} 1`} loading="lazy" className={tileImageClass} />
-                  </Link>
-                  <Link to={image2.link} className={`${tileClass} aspect-square`} aria-label={`${collection.title} image 2`}>
-                    <img src={getMediaUrl(image2.url)} alt={image2.categoryName || `${collection.title} 2`} loading="lazy" className={tileImageClass} />
-                  </Link>
-                  <Link to={image3.link} className={`${tileClass} col-span-2 aspect-[2/1]`} aria-label={`${collection.title} image 3`}>
-                    <img src={getMediaUrl(image3.url)} alt={image3.categoryName || `${collection.title} 3`} loading="lazy" className={tileImageClass} />
-                  </Link>
-                </div>
-                <Link to={image4.link} className={`${tileClass} aspect-[2/1] lg:aspect-auto lg:h-full`} aria-label={`${collection.title} image 4`}>
-                  <img src={getMediaUrl(image4.url)} alt={image4.categoryName || `${collection.title} 4`} loading="lazy" className={tileImageClass} />
-                </Link>
-              </div>
-            );
-          })}
+        <section style={sectionStyle('collections')} className="w-full max-w-7xl 2xl:max-w-[1536px] mx-auto space-y-10 px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          {collectionBanners.map((collection) => (
+            <CollectionBannerLayout
+              key={collection.id}
+              layout={collection.layout}
+              tiles={collection.images}
+              collectionTitle={collection.title}
+              idPrefix={collection.id}
+            />
+          ))}
         </section>
       )}
 

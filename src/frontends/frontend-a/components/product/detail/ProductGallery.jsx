@@ -1,20 +1,33 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import ZoomableProductImage from './ZoomableProductImage';
+import VtoGalleryCard from './VtoGalleryCard';
 
 /**
  * Product Studio Image Gallery
  * - Mobile (<sm): Interactive horizontal swipe carousel with indicator dots
- * - Desktop (sm+): Studio gallery grid with interactive loupe zoom
+ * - Desktop (sm+): Studio gallery grid with interactive loupe zoom & VTO skin-tone preview
  */
 export default function ProductGallery({
   galleryImages = [],
+  vtoData = null,
+  skinTone = 0,
+  onSkinToneChange,
   product = {},
   selectedColor = '',
   openLightboxAtIndex,
 }) {
   const mobileGalleryRef = useRef(null);
   const [activeMobileSlide, setActiveMobileSlide] = useState(0);
+
+  const slides = useMemo(() => {
+    const base = galleryImages.map((src) => ({ type: 'media', src }));
+    if (vtoData?.vtoImageUrl && vtoData?.lightImageUrl) {
+      const insertAt = base.length > 0 ? 1 : 0;
+      base.splice(insertAt, 0, { type: 'vto', vtoData });
+    }
+    return base;
+  }, [galleryImages, vtoData]);
 
   const handleMobileGalleryScroll = (e) => {
     const el = e.currentTarget;
@@ -35,9 +48,31 @@ export default function ProductGallery({
     }
   };
 
+  const renderSlide = (slide, index, isMobile = false) => {
+    if (slide.type === 'vto') {
+      return (
+        <VtoGalleryCard
+          vtoData={slide.vtoData}
+          skinTone={skinTone}
+          onSkinToneChange={onSkinToneChange}
+          onClick={() => openLightboxAtIndex(index)}
+          compact={isMobile}
+        />
+      );
+    }
+    return (
+      <ZoomableProductImage
+        image={slide.src}
+        index={index}
+        alt={`${product.basicInfo?.title || 'Fine Jewelry'} ${selectedColor} view ${index + 1}`}
+        onOpenLightbox={() => openLightboxAtIndex(index)}
+      />
+    );
+  };
+
   return (
     <div className="lg:col-span-7">
-      {galleryImages.length > 0 ? (
+      {slides.length > 0 ? (
         <div className="sticky top-24 space-y-2.5">
           {/* Mobile Slider View (< sm) */}
           <div className="sm:hidden relative">
@@ -46,25 +81,20 @@ export default function ProductGallery({
               onScroll={handleMobileGalleryScroll}
               className="flex overflow-x-auto snap-x snap-mandatory gap-2 no-scrollbar rounded-2xl"
             >
-              {galleryImages.map((image, index) => (
+              {slides.map((slide, index) => (
                 <div
-                  key={`mob-${image}-${index}`}
+                  key={`mob-${slide.type}-${slide.src || 'vto'}-${index}`}
                   className="w-full min-w-full snap-center shrink-0"
                 >
-                  <ZoomableProductImage
-                    image={image}
-                    index={index}
-                    alt={`${product.basicInfo?.title || 'Fine Jewelry'} ${selectedColor} view ${index + 1}`}
-                    onOpenLightbox={() => openLightboxAtIndex(index)}
-                  />
+                  {renderSlide(slide, index, true)}
                 </div>
               ))}
             </div>
 
             {/* Mobile Indicator Dots */}
-            {galleryImages.length > 1 && (
+            {slides.length > 1 && (
               <div className="flex items-center justify-center gap-1.5 pt-2">
-                {galleryImages.map((_, dotIdx) => (
+                {slides.map((_, dotIdx) => (
                   <button
                     key={dotIdx}
                     type="button"
@@ -85,27 +115,18 @@ export default function ProductGallery({
           </div>
 
           {/* Desktop Studio Gallery (sm+) - Centered if single image, 2-column grid if multiple */}
-          {galleryImages.length === 1 ? (
+          {slides.length === 1 ? (
             <div className="hidden sm:flex sm:justify-center sm:items-center py-2">
               <div className="w-full max-w-[480px] lg:max-w-[500px]">
-                <ZoomableProductImage
-                  image={galleryImages[0]}
-                  index={0}
-                  alt={`${product.basicInfo?.title || 'Fine Jewelry'} ${selectedColor} view 1`}
-                  onOpenLightbox={() => openLightboxAtIndex(0)}
-                />
+                {renderSlide(slides[0], 0, false)}
               </div>
             </div>
           ) : (
             <div className="hidden sm:grid sm:grid-cols-2 gap-3 sm:gap-4">
-              {galleryImages.map((image, index) => (
-                <ZoomableProductImage
-                  key={`${image}-${index}`}
-                  image={image}
-                  index={index}
-                  alt={`${product.basicInfo?.title || 'Fine Jewelry'} ${selectedColor} view ${index + 1}`}
-                  onOpenLightbox={() => openLightboxAtIndex(index)}
-                />
+              {slides.map((slide, index) => (
+                <div key={`${slide.type}-${slide.src || 'vto'}-${index}`}>
+                  {renderSlide(slide, index, false)}
+                </div>
               ))}
             </div>
           )}
@@ -121,6 +142,9 @@ export default function ProductGallery({
 
 ProductGallery.propTypes = {
   galleryImages: PropTypes.array,
+  vtoData: PropTypes.object,
+  skinTone: PropTypes.number,
+  onSkinToneChange: PropTypes.func,
   product: PropTypes.object,
   selectedColor: PropTypes.string,
   openLightboxAtIndex: PropTypes.func,

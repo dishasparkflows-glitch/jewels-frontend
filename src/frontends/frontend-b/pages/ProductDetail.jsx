@@ -1,0 +1,2119 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import {
+  HiHeart,
+  HiOutlineArrowLeft,
+  HiOutlineChevronDown,
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
+  HiOutlineArrowsExpand,
+  HiOutlineHeart,
+  HiOutlinePlay,
+  HiOutlineShare,
+  HiOutlineShoppingBag,
+  HiOutlineSparkles,
+  HiOutlineX,
+  HiStar,
+} from 'react-icons/hi';
+import {
+  cartAPI,
+  productsAPI,
+  reviewsAPI,
+  wishlistAPI,
+} from '../../../shared/api/services';
+import { trackProductView } from '../../../shared/config/firebase';
+import {
+  formatInr,
+  getProductDetailPath,
+  getProductMediaList,
+  getProductPrice,
+  getProductTitle,
+} from '../utils/media';
+import { useAuth } from '../contexts/AuthContext';
+import {
+  invalidateWishlistCache,
+  prefetchWishlist,
+  readCachedWishlist,
+  writeCartCache,
+  writeWishlistCache,
+} from '../utils/storefrontCache';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import WishlistHeartButton from '../components/WishlistHeartButton';
+import ProductCardMedia from '../components/ProductCardMedia';
+import ExploreCategoriesSection from '../components/ExploreCategoriesSection';
+import FeaturedInSection from '../components/FeaturedInSection';
+import ShopWithConfidenceCard from '../components/ShopWithConfidenceCard';
+
+const referenceName = (val) => {
+  if (!val) return '';
+  if (typeof val === 'object') return val.name || val.title || '';
+  const str = String(val).trim();
+  return /^[a-f0-9]{24}$/i.test(str) ? '' : str;
+};
+
+const normPurity = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/kt\b/gi, 'k')
+    .replace(/\s*gold/gi, '')
+    .trim();
+
+const normQuality = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/\s*·\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function sortSizesNumerically(list = []) {
+  return [...list].sort((a, b) => {
+    const strA = typeof a === 'object' ? a?.name || '' : String(a || '');
+    const strB = typeof b === 'object' ? b?.name || '' : String(b || '');
+    const numA = parseFloat(strA.match(/\d+(\.\d+)?/)?.[0] || 0);
+    const numB = parseFloat(strB.match(/\d+(\.\d+)?/)?.[0] || 0);
+    if (numA !== numB) return numA - numB;
+    return strA.localeCompare(strB, undefined, { numeric: true });
+  });
+}
+
+function getSizeLabel(product) {
+  const cats = Array.isArray(product?.categoryIds) ? product.categoryIds : [];
+  for (const c of cats) {
+    if (c?.sizingConfig?.sizeLabel) return c.sizingConfig.sizeLabel;
+  }
+  return 'Size';
+}
+
+function computeSizeAdjustedMetalWeight(baseWeight, selectedSizeObj, product) {
+  const base = Number(baseWeight) || 0;
+  if (base <= 0 || !selectedSizeObj) return base;
+  const cats = Array.isArray(product?.categoryIds) ? product.categoryIds : [];
+  const sizing = cats.find((c) => c?.sizingConfig)?.sizingConfig;
+  if (!sizing?.isScalable) return base;
+
+  const sizeName = typeof selectedSizeObj === 'object' ? selectedSizeObj.name : String(selectedSizeObj);
+  const match = String(sizeName || '').match(/(\d+(?:\.\d+)?)/);
+  const sizeNum = match ? parseFloat(match[1]) : NaN;
+  const baseSize = Number(sizing.baseSize);
+  const stepSize = Number(sizing.stepSize) || 1;
+  const pctPerStep = Number(sizing.percentPerStep) || 0;
+  if (!Number.isFinite(sizeNum) || !Number.isFinite(baseSize) || pctPerStep <= 0) return base;
+
+  const stepsDiff = (sizeNum - baseSize) / stepSize;
+  const factor = Math.max(0.4, 1 + (stepsDiff * pctPerStep) / 100);
+  return Math.round(base * factor * 1000) / 1000;
+}
+
+function renderEditorialContent(text) {
+  const lines = String(text || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+
+  const blocks = [];
+  let bullets = [];
+  const flushBullets = () => {
+    if (bullets.length > 0) {
+      blocks.push(
+        <ul key={`ul-${blocks.length}`} className="space-y-1.5 text-xs sm:text-[13px] leading-relaxed text-[#4c446b]">
+          {bullets.map((b, i) => (
+            <li key={i} className="flex items-start gap-2">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#6f57d2]" />
+              <span>{b}</span>
+            </li>
+          ))}
+        </ul>
+      );
+      bullets = [];
+    }
+  };
+
+  lines.forEach((line) => {
+    const m = line.match(/^[•\-*]\s*(.+)$/);
+    if (m) {
+      bullets.push(m[1]);
+    } else {
+      flushBullets();
+      blocks.push(
+        <p key={`p-${blocks.length}`} className="text-xs sm:text-[13px] leading-relaxed text-[#4c446b]">
+          {line}
+        </p>
+      );
+    }
+  });
+  flushBullets();
+  return <div className="space-y-2.5">{blocks}</div>;
+}
+
+export default function ProductDetail({ storeSettings }) {
+  const { id, slug } = useParams();
+  const identifier = slug || id;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated, user } = useAuth();
+
+  const [product, setProduct] = useState(() => location.state?.previewProduct || null);
+  const [loading, setLoading] = useState(!location.state?.previewProduct);
+  const [activeMediaIdx, setActiveMediaIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const lightboxStageRef = useRef(null);
+  const lastLightboxWheelTimeRef = useRef(0);
+  const lightboxTouchStartXRef = useRef(null);
+  const [sizeChartOpen, setSizeChartOpen] = useState(false);
+  const [certificateOpen, setCertificateOpen] = useState(false);
+
+  // Selected product variant attributes
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedPurity, setSelectedPurity] = useState('');
+  const [selectedCarat, setSelectedCarat] = useState(null);
+  const [selectedQuality, setSelectedQuality] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
+  const [showBreakup, setShowBreakup] = useState(false);
+  const [openAccordions, setOpenAccordions] = useState({ desc: true });
+  const toggleAccordion = (key) => {
+    setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  // Interactive storefront state
+  const [wishlisted, setWishlisted] = useState(false);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [similarProducts, setSimilarProducts] = useState([]);
+
+  // Reviews + Write Review state
+  const [reviews, setReviews] = useState([]);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewForm, setReviewForm] = useState({
+    rating: 5,
+    name: '',
+    email: '',
+    title: '',
+    comment: '',
+  });
+
+  const lastSizeProdIdRef = useRef(null);
+  const zoomContainerRef = useRef(null);
+  const [lensHovered, setLensHovered] = useState(false);
+  const [lensCoords, setLensCoords] = useState({ x: 0, y: 0, width: 0, height: 0 });
+
+  // Fetch main product via /api/products/sku/:sku
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setActiveMediaIdx(0);
+    setSelectedPurity('');
+    setSelectedColor('');
+    setSelectedCarat(null);
+    setSelectedQuality('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    productsAPI
+      .getBySku(identifier)
+      .then((res) => {
+        if (!active) return;
+        const prod = res?.data?.data || res?.data;
+        if (prod) {
+          setProduct(prod);
+          if (Array.isArray(prod.reviews)) {
+            setReviews(prod.reviews);
+          } else if (prod._id) {
+            reviewsAPI
+              .getAll({ productId: prod._id, status: 'approved' })
+              .then((revRes) => {
+                if (!active) return;
+                const list = revRes?.data?.data?.items || revRes?.data?.data || [];
+                setReviews(Array.isArray(list) ? list : []);
+              })
+              .catch(() => {});
+          }
+
+          trackProductView(prod);
+
+          productsAPI
+            .getMostLiked({ limit: 4, productId: prod._id })
+            .then((relRes) => {
+              if (!active) return;
+              const items = relRes?.data?.data || [];
+              if (Array.isArray(items) && items.length > 0) {
+                setSimilarProducts(items.slice(0, 4));
+              } else if (Array.isArray(prod.relatedProducts)) {
+                setSimilarProducts(prod.relatedProducts.slice(0, 4));
+              }
+            })
+            .catch(() => {});
+
+          const canonicalSlug = prod.basicInfo?.slug;
+          if (canonicalSlug && identifier !== canonicalSlug) {
+            navigate(`/product/${encodeURIComponent(canonicalSlug)}`, { replace: true });
+          }
+        }
+      })
+      .catch(() => {
+        if (active) setProduct(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [identifier, navigate]);
+
+  useEffect(() => {
+    setWishlisted(isAuthenticated ? Boolean(product?.inWishlist) : false);
+  }, [isAuthenticated, product?.inWishlist]);
+
+  useEffect(() => {
+    if (user) {
+      setReviewForm((prev) => ({
+        ...prev,
+        name:
+          prev.name ||
+          (user.profile?.firstName
+            ? `${user.profile.firstName} ${user.profile.lastName || ''}`.trim()
+            : user.name || ''),
+        email: prev.email || user.auth?.email || user.email || '',
+      }));
+    }
+  }, [user]);
+
+  const isSilver = product?.productType === 'silver' || Boolean(product?.isOrnate);
+  const isGold = !isSilver;
+  const isCenterDriven =
+    product?.diamondPresent === 'center' ||
+    product?.diamondPresent === 'both' ||
+    product?.stoneConfigType === 'center';
+  const isColorStone = product?.stoneConfigType === 'colorStone';
+
+  // Extract option sets in canonical product order (never reorder when variant changes)
+  const { purities, colors, carats, qualities, diamondType } = useMemo(() => {
+    const pSet = new Set();
+    const cMap = new Map();
+    const ctSet = new Set();
+    const qSet = new Set();
+    let dType = 'Lab Grown Diamond';
+
+    const pushColor = (cObj, fallbackName = '') => {
+      const name = referenceName(cObj) || fallbackName;
+      if (!name) return;
+      const prev = cMap.get(name) || {};
+      cMap.set(name, {
+        name,
+        colorCode: cObj?.colorCode || cObj?.hex || prev.colorCode || '',
+        colorCodeEnd: cObj?.colorCodeEnd || prev.colorCodeEnd || '',
+      });
+    };
+
+    // 1. Populate from canonical product metadata & dynamicOptions first so selection never changes order
+    if (Array.isArray(product?.colorImages)) {
+      product.colorImages.forEach((ci) => {
+        if (!ci || ci.status === 'inactive') return;
+        pushColor(ci.metalColorId, ci.colorName || ci.name || '');
+      });
+    }
+
+    (product?.metalPurityIds || []).forEach((p) => {
+      const name = referenceName(p);
+      if (name) pSet.add(name);
+    });
+
+    [
+      ...(Array.isArray(product?.metalColorIds) ? product.metalColorIds : []),
+      ...(Array.isArray(product?.metalColors) ? product.metalColors : []),
+    ].forEach((c) => pushColor(c));
+
+    if (product?.dynamicOptions) {
+      (product.dynamicOptions.metalPurities || []).forEach((p) => {
+        const name = referenceName(p);
+        if (name) pSet.add(name);
+      });
+      (product.dynamicOptions.metalColors || []).forEach((c) => pushColor(c));
+      (product.dynamicOptions.caratWeights || []).forEach((ct) => Number(ct) > 0 && ctSet.add(Number(ct)));
+      (product.dynamicOptions.combinedQualities || []).forEach((q) => {
+        const col = referenceName(q?.diamondColor);
+        const cla = referenceName(q?.diamondClarity);
+        if (col || cla) qSet.add([col, cla].filter(Boolean).join(' · '));
+      });
+      if (product.dynamicOptions.diamondTypes?.[0]) {
+        const dtName = referenceName(product.dynamicOptions.diamondTypes[0]);
+        if (dtName) dType = dtName;
+      }
+    }
+
+    if (product?.variantOptions) {
+      (product.variantOptions.purities || []).forEach((p) => p && pSet.add(p));
+      (product.variantOptions.carats || []).forEach((ct) => Number(ct) > 0 && ctSet.add(Number(ct)));
+      (product.variantOptions.qualities || []).forEach((q) => q && qSet.add(q));
+      if (product.variantOptions.diamondType) dType = product.variantOptions.diamondType;
+    }
+
+    // 2. Append any missing options discovered only inside variants without reordering existing keys
+    const rawVariants = Array.isArray(product?.variants) ? product.variants : [];
+    rawVariants.forEach((v) => {
+      const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      if (p) pSet.add(p);
+
+      pushColor(v.metalColorId || v.metalColor, v.color || '');
+
+      const ct = isCenterDriven
+        ? Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0)
+        : Number(v.centerDiamondWeight || v.colorStoneWeight || 0);
+      if (ct > 0) ctSet.add(ct);
+
+      const col = referenceName(v.diamondColor || v.diamondColorId) || '';
+      const cla = referenceName(v.diamondClarity || v.diamondClarityId) || '';
+      if (col || cla) qSet.add([col, cla].filter(Boolean).join(' · '));
+
+      const dt = referenceName(v.diamondType || v.diamondTypeId);
+      if (dt) dType = dt;
+    });
+
+    return {
+      purities: Array.from(pSet),
+      colors: Array.from(cMap.values()),
+      carats: Array.from(ctSet).sort((a, b) => a - b),
+      qualities: Array.from(qSet),
+      diamondType: dType,
+    };
+  }, [product, isCenterDriven]);
+
+  // Initialize default selections when product loads
+  useEffect(() => {
+    if (!product) return;
+
+    if (colors.length > 0 && !selectedColor) {
+      const defColor = isGold
+        ? colors.find((c) => c.name.toLowerCase().includes('yellow')) ||
+          colors.find((c) => c.name.toLowerCase().includes('rose')) ||
+          colors[0]
+        : colors[0];
+      if (defColor?.name) setSelectedColor(defColor.name);
+    }
+
+    if (isGold && purities.length > 0 && !selectedPurity) {
+      const defPurity =
+        purities.find((p) => p.includes('9K')) ||
+        purities.find((p) => p.includes('14')) ||
+        purities[0];
+      setSelectedPurity(defPurity);
+    }
+
+    if (isCenterDriven && carats.length > 0 && !selectedCarat) {
+      setSelectedCarat(carats[0]);
+    }
+
+    if (!isColorStone && qualities.length > 0 && !selectedQuality) {
+      const defQ =
+        qualities.find((q) => q.includes('F-G') && q.includes('VS')) || qualities[0];
+      setSelectedQuality(defQ);
+    }
+  }, [
+    product,
+    colors,
+    purities,
+    carats,
+    qualities,
+    isGold,
+    isCenterDriven,
+    isColorStone,
+    selectedColor,
+    selectedPurity,
+    selectedCarat,
+    selectedQuality,
+  ]);
+
+  // Initialize sizes cleanly
+  const sortedSizes = useMemo(
+    () => sortSizesNumerically(Array.isArray(product?.sizes) ? product.sizes : []),
+    [product?.sizes]
+  );
+
+  useEffect(() => {
+    if (!product) return;
+    const prodKey = product._id || product.id || identifier;
+    const isNew = lastSizeProdIdRef.current !== prodKey;
+    lastSizeProdIdRef.current = prodKey;
+
+    if (sortedSizes.length === 0) {
+      setSelectedSize('');
+      return;
+    }
+
+    const validIds = new Set(sortedSizes.map((s) => String(s._id || s.id || s.name || s)));
+    const size7 = sortedSizes.find((s) => {
+      const m = String(s.name || s).match(/(\d+(?:\.\d+)?)/);
+      return m && parseFloat(m[1]) === 7;
+    });
+    const def = size7 || sortedSizes[0];
+    const defVal = String(def._id || def.id || def.name || def);
+
+    setSelectedSize((prev) => (!isNew && prev && validIds.has(String(prev)) ? prev : defVal));
+  }, [product, sortedSizes, identifier]);
+
+  // Dynamic server variant lookup when user changes attributes
+  useEffect(() => {
+    if (!product || !isGold) return;
+    if (!selectedPurity && !selectedColor && !selectedCarat && !selectedQuality) return;
+
+    const currentVariants = Array.isArray(product.variants) ? product.variants : [];
+    if (currentVariants.length > 1) return;
+
+    const v = currentVariants[0];
+    if (v) {
+      const vP = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const vC = referenceName(v.metalColorId || v.metalColor) || v.color || '';
+      const vCt = Number(v.centerDiamondWeight || v.caratWeight || 0);
+      const vQ = [
+        referenceName(v.diamondColor || v.diamondColorId) || '',
+        referenceName(v.diamondClarity || v.diamondClarityId) || '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      const pOk = !selectedPurity || normPurity(vP) === normPurity(selectedPurity);
+      const cOk = !selectedColor || !vC || vC.toLowerCase() === selectedColor.toLowerCase();
+      const ctOk = !isCenterDriven || !selectedCarat || vCt === Number(selectedCarat);
+      const qOk = isColorStone || !selectedQuality || normQuality(vQ) === normQuality(selectedQuality);
+      if (pOk && cOk && ctOk && qOk) return;
+    }
+
+    let active = true;
+    const attrs = {};
+    if (selectedPurity) attrs.metalPurity = selectedPurity;
+    if (selectedColor) attrs.metalColor = selectedColor;
+    if (selectedCarat) attrs.caratWeight = selectedCarat;
+    if (selectedQuality) attrs.diamondQuality = selectedQuality;
+
+    const code = product.basicInfo?.slug || identifier;
+    productsAPI
+      .getBySku(code, { selectedAttributes: JSON.stringify(attrs) })
+      .then((res) => {
+        if (!active) return;
+        const nextData = res?.data?.data || res?.data;
+        if (nextData && Array.isArray(nextData.variants)) {
+          setProduct((prev) => (prev ? { ...prev, variants: nextData.variants } : prev));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [
+    product,
+    isGold,
+    isCenterDriven,
+    isColorStone,
+    selectedPurity,
+    selectedColor,
+    selectedCarat,
+    selectedQuality,
+    identifier,
+  ]);
+
+  // Match active variant from variants array
+  const selectedVariant = useMemo(() => {
+    const raw = Array.isArray(product?.variants) ? product.variants : [];
+    if (!raw.length) return null;
+
+    const matchQ = (v) => {
+      if (!selectedQuality || isColorStone) return true;
+      const col = referenceName(v.diamondColor || v.diamondColorId) || '';
+      const cla = referenceName(v.diamondClarity || v.diamondClarityId) || '';
+      const q = [col, cla].filter(Boolean).join(' · ');
+      if (q && normQuality(q) === normQuality(selectedQuality)) return true;
+      if (v.combination) {
+        const parts = selectedQuality.split(/\s*·\s*/).map((t) => t.trim().toLowerCase());
+        return parts.every((pt) => v.combination.toLowerCase().includes(pt));
+      }
+      return false;
+    };
+
+    const exact = raw.find((v) => {
+      const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const c = referenceName(v.metalColorId || v.metalColor) || v.color || '';
+      const ct = Number(v.centerDiamondWeight || v.caratWeight || 0);
+      return (
+        (!selectedPurity || normPurity(p) === normPurity(selectedPurity)) &&
+        (!selectedColor || !c || c.toLowerCase() === selectedColor.toLowerCase()) &&
+        (!isCenterDriven || !selectedCarat || ct === Number(selectedCarat)) &&
+        matchQ(v)
+      );
+    });
+    return exact || raw[0];
+  }, [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, isCenterDriven, isColorStone]);
+
+  const mediaList = useMemo(
+    () => getProductMediaList(product, selectedColor),
+    [product, selectedColor]
+  );
+
+  const lightboxSlides = useMemo(
+    () => mediaList.map((m, idx) => ({ ...m, mediaIdx: idx })),
+    [mediaList]
+  );
+
+  const stepLightbox = useCallback(
+    (delta) => {
+      if (lightboxSlides.length <= 1) return;
+      setActiveMediaIdx((prevIdx) => {
+        const pos = lightboxSlides.findIndex((s) => s.mediaIdx === prevIdx);
+        const safePos = pos >= 0 ? pos : 0;
+        const nextPos = (safePos + delta + lightboxSlides.length) % lightboxSlides.length;
+        return lightboxSlides[nextPos].mediaIdx;
+      });
+    },
+    [lightboxSlides]
+  );
+
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setLightboxOpen(false);
+      } else if ((e.key === 'ArrowRight' || e.key === 'ArrowDown') && lightboxSlides.length > 1) {
+        e.preventDefault();
+        stepLightbox(1);
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowUp') && lightboxSlides.length > 1) {
+        e.preventDefault();
+        stepLightbox(-1);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lightboxOpen, lightboxSlides.length, stepLightbox]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    const stageEl = lightboxStageRef.current;
+    if (!stageEl) return undefined;
+
+    const handleWheel = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (lightboxSlides.length <= 1) return;
+
+      const now = Date.now();
+      if (now - lastLightboxWheelTimeRef.current < 220) return;
+
+      const primaryDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(primaryDelta) < 12) return;
+
+      stepLightbox(primaryDelta > 0 ? 1 : -1);
+      lastLightboxWheelTimeRef.current = now;
+    };
+
+    stageEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      stageEl.removeEventListener('wheel', handleWheel);
+    };
+  }, [lightboxOpen, lightboxSlides.length, stepLightbox]);
+
+  useEffect(() => {
+    setActiveMediaIdx(0);
+  }, [selectedColor]);
+
+  const selectedSizeObj = useMemo(
+    () => sortedSizes.find((s) => String(s._id || s.id || s.name || s) === String(selectedSize)) || null,
+    [sortedSizes, selectedSize]
+  );
+
+  // Price & breakup computation
+  const priceBreakup = useMemo(() => {
+    const v = selectedVariant || {};
+    const baseFinal =
+      Number(v.price) || Number(product?.pricing?.salePrice) || Number(product?.pricing?.mrp) || 0;
+    if (!baseFinal) return null;
+
+    const gstPct = Number(product?.pricing?.gstPercentage || 3) / 100;
+    const baseSubtotal = baseFinal / (1 + gstPct);
+    const rawMetalWeight = Number(v.metalWeight || product?.specifications?.metalWeight || 0);
+    const adjMetalWeight = computeSizeAdjustedMetalWeight(rawMetalWeight, selectedSizeObj, product);
+    const weightMult = rawMetalWeight > 0 ? adjMetalWeight / rawMetalWeight : 1;
+
+    const baseLabour = Number(v.labourCharge || v.computedMakingCharge || product?.pricing?.baseLabourCharge || 0);
+    const labourCharge = Math.round(baseLabour * weightMult * 100) / 100;
+    const certificateCharge = Number(v.certificateCharge || product?.pricing?.certificateCharge || 0);
+    const diamondCost = isColorStone
+      ? Number(v.sideDiamondCost || 0)
+      : Number(
+          v.centerDiamondCost !== undefined || v.sideDiamondCost !== undefined
+            ? Number(v.centerDiamondCost || 0) + Number(v.sideDiamondCost || 0)
+            : v.diamondCost || 0
+        );
+    const colorStoneCost = Number(v.colorStoneCost || 0);
+    const sideColorStoneCost = Number(v.sideColorStoneCost || 0);
+    const totalStoneCost = isColorStone
+      ? diamondCost + colorStoneCost + sideColorStoneCost
+      : diamondCost + sideColorStoneCost;
+
+    const metalRate = Number(v.metalRate || product?.pricing?.metalRate || 0);
+    const baseMetalCost = Math.max(0, baseSubtotal - (totalStoneCost + baseLabour + certificateCharge));
+    const effectiveRate =
+      metalRate > 0 ? metalRate : rawMetalWeight > 0 ? baseMetalCost / rawMetalWeight : 0;
+    const metalCost =
+      adjMetalWeight !== rawMetalWeight && effectiveRate > 0
+        ? Math.round(adjMetalWeight * effectiveRate * 100) / 100
+        : Math.round((Number(v.metalCost) || baseMetalCost) * 100) / 100;
+
+    const subtotal = Math.round((metalCost + totalStoneCost + labourCharge + certificateCharge) * 100) / 100;
+    const gstAmount = Math.round(subtotal * gstPct * 100) / 100;
+    const finalPrice = Math.round((subtotal + gstAmount) * 100) / 100;
+
+    const diamondCarat = isColorStone
+      ? Number(v.sideDiamondWeight || 0)
+      : Number(
+          Number(v.centerDiamondWeight || 0) + Number(v.sideDiamondWeight || 0) ||
+            v.caratWeight ||
+            selectedCarat ||
+            0
+        );
+
+    return {
+      metalWeight: adjMetalWeight,
+      metalRate: effectiveRate,
+      metalCost,
+      diamondCarat,
+      diamondCost,
+      colorStoneCost,
+      sideColorStoneCost,
+      labourCharge,
+      certificateCharge,
+      subtotal,
+      gstPercentage: Number(product?.pricing?.gstPercentage || 3),
+      gstAmount,
+      finalPrice: finalPrice > 0 ? finalPrice : baseFinal,
+    };
+  }, [selectedVariant, product, selectedSizeObj, isColorStone, selectedCarat]);
+
+  const currentPrice = priceBreakup?.finalPrice || getProductPrice(product) || 0;
+  const mrpPrice = Number(product?.pricing?.mrp || 0);
+  const savingsPct =
+    mrpPrice > currentPrice && currentPrice > 0
+      ? Math.round(((mrpPrice - currentPrice) / mrpPrice) * 100)
+      : 0;
+
+  const reviewStats = useMemo(() => {
+    const total = reviews.length;
+    if (!total) return { total: 0, average: '5.0' };
+    const sum = reviews.reduce((acc, r) => acc + (Number(r.review?.rating) || 5), 0);
+    return { total, average: (sum / total).toFixed(1) };
+  }, [reviews]);
+
+  const specsList = useMemo(() => {
+    const rows = [];
+    const skuCode = selectedVariant?.sku || product?.basicInfo?.sku || '';
+    if (skuCode) rows.push({ key: 'Product SKU', value: skuCode });
+    if (isGold && selectedPurity) rows.push({ key: 'Metal Purity', value: selectedPurity });
+    if (selectedColor) rows.push({ key: 'Metal Tone', value: selectedColor });
+    if (priceBreakup?.metalWeight > 0) {
+      rows.push({ key: 'Estimated Metal Weight', value: `${priceBreakup.metalWeight} g` });
+    }
+    if (diamondType && !isSilver) rows.push({ key: 'Stone Origin', value: diamondType });
+    if (selectedQuality && !isColorStone && !isSilver) {
+      rows.push({ key: 'Diamond Quality', value: selectedQuality });
+    }
+    if (priceBreakup?.diamondCarat > 0) {
+      rows.push({ key: 'Total Diamond Weight', value: `${priceBreakup.diamondCarat} Ct` });
+    }
+    if (Array.isArray(product?.basicInfo?.gender) && product.basicInfo.gender.length > 0) {
+      rows.push({ key: 'Designed For', value: product.basicInfo.gender.join(', ') });
+    }
+    (product?.productSpecifications || []).forEach((s) => {
+      if (s?.key && s?.value && !rows.some((r) => r.key.toLowerCase() === s.key.toLowerCase())) {
+        rows.push({ key: s.key, value: s.value });
+      }
+    });
+    return rows;
+  }, [
+    product,
+    selectedVariant,
+    selectedPurity,
+    selectedColor,
+    priceBreakup,
+    diamondType,
+    selectedQuality,
+    isGold,
+    isSilver,
+    isColorStone,
+  ]);
+
+  const handleToggleWishlist = async () => {
+    if (!product?._id) return;
+    if (!isAuthenticated) {
+      toast('Please sign in to manage your wishlist', { id: 'auth-required' });
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+
+    const next = !wishlisted;
+    setWishlisted(next);
+
+    try {
+      const res = await wishlistAPI.toggle({ refId: product._id, itemType: 'product' });
+      const data = res?.data?.data || res?.data || {};
+      const confirmed = typeof data.isWishlisted === 'boolean' ? data.isWishlisted : next;
+      const wlCount = data.wishlistCount ?? data.items?.length;
+      setWishlisted(confirmed);
+      if (confirmed) {
+        invalidateWishlistCache();
+        prefetchWishlist({ force: true });
+      } else {
+        const nextCached = readCachedWishlist().filter(
+          (item) => String(item?.refId || item?._id || item?.id || '') !== String(product._id)
+        );
+        writeWishlistCache(nextCached);
+      }
+      window.dispatchEvent(
+        new CustomEvent('wishlist:updated', {
+          detail: typeof wlCount === 'number' ? { wishlistCount: wlCount } : undefined,
+        })
+      );
+    } catch {
+      setWishlisted(!next);
+      toast.error('Could not update wishlist');
+    }
+  };
+
+  const handleAddToCart = async () => {
+    if (!product?._id) return;
+    if (!isAuthenticated) {
+      toast('Please sign in to add items to your shopping bag', { id: 'auth-required' });
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    if (sortedSizes.length > 0 && !selectedSize) {
+      toast.error(`Please select a ${getSizeLabel(product).toLowerCase()}`);
+      return;
+    }
+
+    const sizeName = selectedSizeObj
+      ? selectedSizeObj.name || String(selectedSizeObj)
+      : selectedSize || '';
+
+    const [qColor, qClarity] = String(selectedQuality || '')
+      .split('·')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const resolvedCarat =
+      Number(selectedCarat) ||
+      Number(priceBreakup?.diamondCarat) ||
+      Number(selectedVariant?.centerDiamondWeight || selectedVariant?.caratWeight) ||
+      0;
+    const resolvedShape =
+      referenceName(selectedVariant?.diamondShape || selectedVariant?.diamondShapeId) ||
+      referenceName(product?.centerDiamondRows?.[0]?.diamondShapeId) ||
+      '';
+
+    const selectedAttributes = {
+      ...(isGold && selectedPurity ? { metalPurity: selectedPurity } : {}),
+      ...(isSilver ? { metalPurity: 'Silver' } : {}),
+      ...(selectedColor ? { metalColor: selectedColor } : {}),
+      ...(!isSilver && diamondType ? { diamondType } : {}),
+      ...(resolvedShape ? { diamondShape: resolvedShape } : {}),
+      ...(qColor && qClarity
+        ? { diamondColor: qColor, diamondClarity: qClarity }
+        : qColor
+          ? { diamondClarity: qColor }
+          : {}),
+      ...(resolvedCarat > 0 ? { caratWeight: resolvedCarat } : {}),
+      ...(sizeName ? { size: sizeName, sizeRange: sizeName } : {}),
+    };
+
+    const payload = {
+      refId: product._id,
+      itemType: 'product',
+      quantity: 1,
+      price: Number(currentPrice) || 0,
+      totalItemPrice: Number(currentPrice) || 0,
+      selectedMetal: isSilver ? 'Silver' : [selectedPurity, selectedColor].filter(Boolean).join(' '),
+      selectedSize: sizeName,
+      selectedQuality: selectedQuality || '',
+      selectedCarat: resolvedCarat > 0 ? `${resolvedCarat} Ct` : '',
+      selectedVariantSku: selectedVariant?.sku || product.basicInfo?.sku || '',
+      selectedAttributes,
+    };
+
+    try {
+      setAddingToCart(true);
+      const res = await cartAPI.add(payload);
+      const cartData = res?.data?.data;
+      if (cartData && Array.isArray(cartData.items)) {
+        writeCartCache(cartData);
+      }
+      const totalItems = cartData?.totalItems;
+      window.dispatchEvent(
+        new CustomEvent('cart:updated', {
+          detail: typeof totalItems === 'number' ? { totalItems } : undefined,
+        })
+      );
+      toast.success('Added to your shopping bag!');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not add item to bag');
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!product?._id) return;
+    if (!reviewForm.name.trim() || !reviewForm.comment.trim()) {
+      toast.error('Please enter your name and review comment');
+      return;
+    }
+    try {
+      setSubmittingReview(true);
+      await reviewsAPI.create({
+        productId: product._id,
+        customer: {
+          name: reviewForm.name.trim(),
+          email: reviewForm.email.trim() || undefined,
+        },
+        review: {
+          rating: Number(reviewForm.rating) || 5,
+          title: reviewForm.title.trim() || 'Verified Review',
+          comment: reviewForm.comment.trim(),
+        },
+      });
+      toast.success('Thank you! Your review has been submitted for approval.');
+      setShowReviewForm(false);
+      setReviewForm((p) => ({ ...p, title: '', comment: '' }));
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not submit review');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: getProductTitle(product), url: shareUrl });
+        return;
+      } catch {
+        // Fallback to copy
+      }
+    }
+    navigator.clipboard?.writeText(shareUrl);
+    toast.success('Product link copied');
+  };
+
+  const buildColorSwatchGradient = useCallback((c) => {
+    if (c.colorCode && c.colorCodeEnd) {
+      return `linear-gradient(135deg, ${c.colorCode} 0%, ${c.colorCodeEnd} 100%)`;
+    }
+    const lower = String(c.name || '').toLowerCase();
+    if (lower.includes('yellow')) return 'linear-gradient(135deg, #F5D382 0%, #B38B34 100%)';
+    if (lower.includes('rose') || lower.includes('pink')) {
+      return 'linear-gradient(135deg, #F4C4B1 0%, #B76E79 100%)';
+    }
+    if (lower.includes('white') || lower.includes('silver')) {
+      return 'linear-gradient(135deg, #FFFFFF 0%, #CBD5E1 100%)';
+    }
+    return c.colorCode || '#e2e8f0';
+  }, []);
+
+  if (loading && !product) {
+    return (
+      <div className="frontend-b flex flex-col">
+        <Header storeSettings={storeSettings} />
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 sm:px-6 lg:px-10 py-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-7 aspect-square rounded-3xl bg-[#eae8ff]/50 animate-pulse" />
+            <div className="lg:col-span-5 space-y-4">
+              <div className="h-8 w-3/4 rounded-xl bg-[#eae8ff]/60 animate-pulse" />
+              <div className="h-6 w-1/3 rounded-xl bg-[#eae8ff]/60 animate-pulse" />
+              <div className="h-44 rounded-2xl bg-[#eae8ff]/40 animate-pulse" />
+              <div className="h-12 rounded-full bg-[#eae8ff]/60 animate-pulse" />
+            </div>
+          </div>
+        </main>
+        <Footer storeSettings={storeSettings} />
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="frontend-b flex flex-col">
+        <Header storeSettings={storeSettings} />
+        <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-6 py-24 text-center space-y-4">
+          <HiOutlineSparkles className="h-10 w-10 text-[#6f57d2]" />
+          <h1 className="fb-brand-font text-2xl text-[#241b52]">Creation Not Found</h1>
+          <p className="text-xs sm:text-sm text-[#5a527a]">
+            The jewellery piece you are looking for may have been moved or updated.
+          </p>
+          <Link
+            to="/shop"
+            className="rounded-full bg-[#241b52] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#3a2e78] transition"
+          >
+            Browse Fine Jewellery
+          </Link>
+        </main>
+        <Footer storeSettings={storeSettings} />
+      </div>
+    );
+  }
+
+  const title = getProductTitle(product);
+  const categoryObj = product?.categoryIds?.[0] || null;
+  const activeMedia = mediaList[activeMediaIdx] || mediaList[0] || null;
+  const activeSku = selectedVariant?.sku || product?.basicInfo?.sku || '';
+
+  return (
+    <div className="frontend-b flex flex-col">
+      <Header storeSettings={storeSettings} />
+
+      <main className="flex-1 bg-white">
+        {/* Top Breadcrumb Bar */}
+        <div className="border-b border-[#eceaf6] bg-[#faf9ff]">
+          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 lg:px-10 py-3 text-xs text-[#5a527a]">
+            <nav className="flex items-center gap-1.5 min-w-0">
+              <Link to="/" className="hover:text-[#6f57d2] transition">
+                Home
+              </Link>
+              <span>/</span>
+              {categoryObj?.name ? (
+                <>
+                  <Link
+                    to={`/shop?category=${encodeURIComponent(categoryObj.slug || categoryObj._id)}`}
+                    className="hover:text-[#6f57d2] transition"
+                  >
+                    {categoryObj.name}
+                  </Link>
+                  <span>/</span>
+                </>
+              ) : (
+                <>
+                  <Link to="/shop" className="hover:text-[#6f57d2] transition">
+                    Shop
+                  </Link>
+                  <span>/</span>
+                </>
+              )}
+              <span className="truncate font-medium text-[#241b52]">{title}</span>
+            </nav>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {activeSku && (
+                <span className="rounded-full border border-[#dcd7f3] bg-white px-3.5 py-1 text-xs sm:text-[13px] font-medium tracking-wide text-[#5a527a] shadow-sm">
+                  SKU: <span className="font-semibold text-[#241b52] select-all">{activeSku}</span>
+                </span>
+              )}
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+                {product.stockStatus || 'In Stock'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Main 2-Column Showcase */}
+        <section className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-7 sm:py-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-11 items-start">
+              {/* Left: Studio Gallery */}
+              {(() => {
+                const LENS_SIZE = 160;
+                const ZOOM_FACTOR = 2.6;
+                const isImageActive = Boolean(activeMedia && activeMedia.mediaType !== 'video');
+
+                const updateLensCoords = (e) => {
+                  if (!isImageActive || !zoomContainerRef.current) return;
+                  const rect = zoomContainerRef.current.getBoundingClientRect();
+                  const x = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+                  const y = Math.max(0, Math.min(e.clientY - rect.top, rect.height));
+                  setLensCoords({ x, y, width: rect.width, height: rect.height });
+                };
+
+                const lensLeft =
+                  lensCoords.width > 0
+                    ? Math.max(0, Math.min(lensCoords.x - LENS_SIZE / 2, lensCoords.width - LENS_SIZE))
+                    : 0;
+                const lensTop =
+                  lensCoords.height > 0
+                    ? Math.max(0, Math.min(lensCoords.y - LENS_SIZE / 2, lensCoords.height - LENS_SIZE))
+                    : 0;
+
+                return (
+                  <div className="lg:col-span-6 w-full max-w-[560px] mx-auto space-y-4 lg:sticky lg:top-28">
+                    <div
+                      ref={zoomContainerRef}
+                      onMouseEnter={(e) => {
+                        if (!isImageActive) return;
+                        updateLensCoords(e);
+                        setLensHovered(true);
+                      }}
+                      onMouseMove={updateLensCoords}
+                      onMouseLeave={() => setLensHovered(false)}
+                      onTouchStart={() => setLensHovered(false)}
+                      className={`group relative aspect-square overflow-hidden rounded-3xl border border-[#eceaf6] bg-[#faf9ff] select-none ${
+                        isImageActive ? 'cursor-crosshair' : ''
+                      }`}
+                    >
+                      {activeMedia ? (
+                        activeMedia.mediaType === 'video' ? (
+                          <video
+                            key={activeMedia.url}
+                            src={activeMedia.url}
+                            autoPlay
+                            loop
+                            muted
+                            playsInline
+                            controls
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <img
+                            src={activeMedia.url}
+                            alt={title}
+                            onClick={() => setLightboxOpen(true)}
+                            draggable={false}
+                            className="h-full w-full object-cover"
+                          />
+                        )
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-[#8b84a8]">
+                          No studio image available
+                        </div>
+                      )}
+
+                      {/* Floating Magnifier Loupe Lens (Desktop Hover on Images) */}
+                      {isImageActive && lensHovered && lensCoords.width > 0 && (
+                        <div
+                          className="hidden sm:block absolute pointer-events-none z-20 border border-white/90 rounded-sm overflow-hidden bg-white"
+                          style={{
+                            width: `${LENS_SIZE}px`,
+                            height: `${LENS_SIZE}px`,
+                            left: `${lensLeft}px`,
+                            top: `${lensTop}px`,
+                            boxShadow:
+                              '0 16px 36px -4px rgba(0, 0, 0, 0.35), 0 6px 14px -2px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.7)',
+                          }}
+                        >
+                          <div
+                            style={{
+                              position: 'absolute',
+                              width: `${lensCoords.width}px`,
+                              height: `${lensCoords.height}px`,
+                              left: `${-lensLeft}px`,
+                              top: `${-lensTop}px`,
+                              transformOrigin: `${lensCoords.x}px ${lensCoords.y}px`,
+                              transform: `scale(${ZOOM_FACTOR})`,
+                            }}
+                            className="bg-white"
+                          >
+                            <img
+                              src={activeMedia.url}
+                              alt=""
+                              draggable={false}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {isImageActive && (
+                        <div className="hidden sm:block absolute bottom-3 right-3 z-10 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                          Click to expand
+                        </div>
+                      )}
+
+                      {/* Floating Controls */}
+                      <div
+                        onMouseEnter={() => setLensHovered(false)}
+                        className="absolute right-4 top-4 z-30 flex flex-col gap-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleWishlist();
+                          }}
+                          aria-label="Toggle wishlist"
+                          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
+                        >
+                          {wishlisted ? (
+                            <HiHeart className="h-5 w-5 text-rose-500" />
+                          ) : (
+                            <HiOutlineHeart className="h-5 w-5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleShare();
+                          }}
+                          aria-label="Share product"
+                          className="flex h-10 w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
+                        >
+                          <HiOutlineShare className="h-5 w-5" />
+                        </button>
+                        {activeMedia && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLightboxOpen(true);
+                            }}
+                            aria-label="Expand media"
+                            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#eceaf6] bg-white/95 text-[#241b52] shadow-sm hover:scale-105 transition cursor-pointer"
+                          >
+                            <HiOutlineArrowsExpand className="h-5 w-5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {mediaList.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onMouseEnter={() => setLensHovered(false)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLensHovered(false);
+                              setActiveMediaIdx((i) => (i - 1 + mediaList.length) % mediaList.length);
+                            }}
+                            aria-label="Previous image"
+                            className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-[#241b52] shadow hover:bg-white transition cursor-pointer"
+                          >
+                            <HiOutlineChevronLeft className="h-5 w-5" />
+                          </button>
+                          <button
+                            type="button"
+                            onMouseEnter={() => setLensHovered(false)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLensHovered(false);
+                              setActiveMediaIdx((i) => (i + 1) % mediaList.length);
+                            }}
+                            aria-label="Next image"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-[#241b52] shadow hover:bg-white transition cursor-pointer"
+                          >
+                            <HiOutlineChevronRight className="h-5 w-5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Thumbnail Strip */}
+                    {mediaList.length > 1 && (
+                      <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                        {mediaList.map((m, idx) => {
+                          const isSelected = idx === activeMediaIdx;
+                          return (
+                            <button
+                              key={m.url}
+                              type="button"
+                              onClick={() => {
+                                setLensHovered(false);
+                                setActiveMediaIdx(idx);
+                              }}
+                              className={`relative h-18 w-18 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-[#faf9ff] transition cursor-pointer ${
+                                isSelected
+                                  ? 'border-[#6f57d2] ring-2 ring-[#6f57d2]/20'
+                                  : 'border-[#eceaf6] hover:border-[#c8bef2]'
+                              }`}
+                            >
+                              {m.mediaType === 'video' ? (
+                                <div className="relative h-full w-full bg-white">
+                                  <video
+                                    src={`${m.url}#t=0.1`}
+                                    muted
+                                    playsInline
+                                    preload="metadata"
+                                    className="h-full w-full object-cover pointer-events-none"
+                                  />
+                                  <span className="absolute inset-0 flex items-center justify-center bg-black/15">
+                                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-[#241b52] shadow-sm">
+                                      <HiOutlinePlay className="h-3.5 w-3.5 translate-x-[0.5px]" />
+                                    </span>
+                                  </span>
+                                </div>
+                              ) : (
+                                <img src={m.url} alt="" className="h-full w-full object-cover" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+            {/* Right: Configuration & Order Panel */}
+            <div className="lg:col-span-6 space-y-6">
+              {/* Header & Rating */}
+              <div className="space-y-2 border-b border-[#eceaf6] pb-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.24em] text-[#6f57d2]">
+                    {categoryObj?.name || 'Signature Creation'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document.getElementById('fb-product-reviews')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#faf9ff] border border-[#eceaf6] px-2.5 py-0.5 text-[11px] font-medium text-[#241b52] hover:border-[#6f57d2] transition cursor-pointer"
+                  >
+                    <HiStar className="h-3.5 w-3.5 text-[#f0b429]" />
+                    <span>{reviewStats.average}</span>
+                    <span className="text-[#8b84a8]">({reviewStats.total} reviews)</span>
+                  </button>
+                </div>
+
+                <h1 className="text-xl sm:text-[23px] font-semibold leading-snug tracking-tight text-[#241b52]">
+                  {title}
+                </h1>
+
+                {/* Price Banner */}
+                <div className="pt-2">
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    <span className="text-2xl sm:text-[28px] font-bold text-[#241b52]">
+                      {formatInr(currentPrice)}
+                    </span>
+                    {savingsPct > 0 && (
+                      <>
+                        <span className="text-sm text-[#8b84a8] line-through">
+                          {formatInr(mrpPrice)}
+                        </span>
+                        <span className="rounded-full bg-[#eae8ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#6f57d2]">
+                          Save {savingsPct}%
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-[#5a527a]">
+                      MRP inclusive of {priceBreakup?.gstPercentage || 3}% GST &amp; insured shipping
+                    </p>
+                    {priceBreakup && (
+                      <button
+                        type="button"
+                        onClick={() => setShowBreakup((p) => !p)}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6f57d2] hover:text-[#241b52] cursor-pointer"
+                      >
+                        <span>Price Breakup</span>
+                        <HiOutlineChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${showBreakup ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Expandable Price Breakup */}
+                  {showBreakup && priceBreakup && (
+                    <div className="mt-3 rounded-2xl border border-[#eceaf6] bg-[#faf9ff] p-4 space-y-2 text-xs">
+                      <div className="flex justify-between text-[#5a527a]">
+                        <span>
+                          Metal ({[selectedPurity, selectedColor].filter(Boolean).join(' ') || 'Gold'} · {priceBreakup.metalWeight}g)
+                        </span>
+                        <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.metalCost)}</span>
+                      </div>
+                      {priceBreakup.diamondCost > 0 && (
+                        <div className="flex justify-between text-[#5a527a]">
+                          <span>
+                            Diamond ({priceBreakup.diamondCarat} Ct{selectedQuality ? ` · ${selectedQuality}` : ''})
+                          </span>
+                          <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.diamondCost)}</span>
+                        </div>
+                      )}
+                      {priceBreakup.colorStoneCost > 0 && (
+                        <div className="flex justify-between text-[#5a527a]">
+                          <span>Color Gemstone</span>
+                          <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.colorStoneCost)}</span>
+                        </div>
+                      )}
+                      {priceBreakup.labourCharge > 0 && (
+                        <div className="flex justify-between text-[#5a527a]">
+                          <span>Craftsmanship &amp; Making</span>
+                          <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.labourCharge)}</span>
+                        </div>
+                      )}
+                      {priceBreakup.certificateCharge > 0 && (
+                        <div className="flex justify-between text-[#5a527a]">
+                          <span>Certification Charge</span>
+                          <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.certificateCharge)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between border-t border-[#eceaf6] pt-2 text-[#5a527a]">
+                        <span>GST ({priceBreakup.gstPercentage}%)</span>
+                        <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.gstAmount)}</span>
+                      </div>
+                      <div className="flex justify-between border-t border-[#dcd7f3] pt-2 text-xs font-bold text-[#241b52]">
+                        <span>Grand Total</span>
+                        <span>{formatInr(priceBreakup.finalPrice)}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Metal Tone & Purity Selector */}
+              {(colors.length > 0 || (isGold && purities.length > 0)) && (
+                <div className="space-y-4">
+                  {colors.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="font-semibold text-[#241b52]">Metal Tone</span>
+                        <span className="font-medium text-[#6f57d2]">{selectedColor}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2.5">
+                        {colors.map((c) => {
+                          const active = selectedColor?.toLowerCase() === c.name.toLowerCase();
+                          return (
+                            <button
+                              key={c.name}
+                              type="button"
+                              onClick={() => setSelectedColor(c.name)}
+                              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                                active
+                                  ? 'border-[#6f57d2] bg-[#eae8ff]/60 text-[#241b52] ring-1 ring-[#6f57d2]'
+                                  : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
+                              }`}
+                            >
+                              <span
+                                className="h-4 w-4 rounded-full border border-stone-300 shrink-0"
+                                style={{ background: buildColorSwatchGradient(c) }}
+                              />
+                              <span>{c.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {isGold && purities.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="font-semibold text-[#241b52]">Gold Purity</span>
+                        <span className="font-medium text-[#6f57d2]">{selectedPurity}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {purities.map((p) => {
+                          const active = normPurity(selectedPurity) === normPurity(p);
+                          return (
+                            <button
+                              key={p}
+                              type="button"
+                              onClick={() => setSelectedPurity(p)}
+                              className={`rounded-xl border px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+                                active
+                                  ? 'border-[#241b52] bg-[#241b52] text-white'
+                                  : 'border-[#dcd7f3] bg-[#faf9ff] text-[#241b52] hover:border-[#6f57d2]'
+                              }`}
+                            >
+                              {p}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Diamond Quality & Carat Selectors */}
+              {((!isColorStone && qualities.length > 0) || (isCenterDriven && carats.length > 0)) && (
+                <div className="space-y-4">
+                  {isCenterDriven && carats.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="font-semibold text-[#241b52]">Center Carat Weight</span>
+                        <span className="font-medium text-[#6f57d2]">{selectedCarat} Ct</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {carats.map((ct) => {
+                          const active = Number(selectedCarat) === Number(ct);
+                          return (
+                            <button
+                              key={ct}
+                              type="button"
+                              onClick={() => setSelectedCarat(ct)}
+                              className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                                active
+                                  ? 'border-[#241b52] bg-[#241b52] text-white'
+                                  : 'border-[#dcd7f3] bg-[#faf9ff] text-[#241b52] hover:border-[#6f57d2]'
+                              }`}
+                            >
+                              {ct} Ct
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {!isColorStone && qualities.length > 0 && (
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="font-semibold text-[#241b52]">
+                          {diamondType || 'Diamond'} Quality
+                        </span>
+                        <span className="font-medium text-[#6f57d2]">{selectedQuality}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {qualities.map((q) => {
+                          const active = normQuality(selectedQuality) === normQuality(q);
+                          return (
+                            <button
+                              key={q}
+                              type="button"
+                              onClick={() => setSelectedQuality(q)}
+                              className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                                active
+                                  ? 'border-[#6f57d2] bg-[#eae8ff] font-semibold text-[#241b52] ring-1 ring-[#6f57d2]'
+                                  : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
+                              }`}
+                            >
+                              {q}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Size Picker + Size Guide */}
+              {sortedSizes.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="font-semibold text-[#241b52]">{getSizeLabel(product)}</span>
+                    {product?.sizeChart?.url && (
+                      <button
+                        type="button"
+                        onClick={() => setSizeChartOpen(true)}
+                        className="font-semibold text-[#6f57d2] underline underline-offset-2 hover:text-[#241b52] cursor-pointer"
+                      >
+                        Size Guide
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {sortedSizes.map((s) => {
+                      const val = String(s._id || s.id || s.name || s);
+                      const label = s.name || String(s);
+                      const active = String(selectedSize) === val;
+                      return (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setSelectedSize(val)}
+                          className={`min-w-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? 'border-[#241b52] bg-[#241b52] text-white'
+                              : 'border-[#dcd7f3] bg-[#faf9ff] text-[#241b52] hover:border-[#6f57d2]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Primary Action Buttons */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={addingToCart}
+                  className="flex-1 inline-flex items-center justify-center gap-2 h-12 rounded-full bg-[#241b52] px-6 text-xs font-semibold uppercase tracking-wider text-white shadow-md hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
+                >
+                  <HiOutlineShoppingBag className="h-4 w-4" />
+                  <span>{addingToCart ? 'Adding…' : 'Add to Shopping Bag'}</span>
+                </button>
+                <Link
+                  to="/custom-design"
+                  className="inline-flex items-center justify-center gap-1.5 h-12 rounded-full border border-[#6f57d2] bg-[#faf9ff] px-5 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:bg-[#eae8ff] transition"
+                >
+                  <HiOutlineSparkles className="h-4 w-4 text-[#6f57d2]" />
+                  <span>Customize</span>
+                </Link>
+              </div>
+
+              {/* Shop With Confidence (Trust Badges from Store Settings) */}
+              <ShopWithConfidenceCard storeSettings={storeSettings} compact />
+
+              {/* Sober Collapsible Accordion Drawer Stack */}
+              {(() => {
+                const descriptionText =
+                  (product.basicInfo?.description || '').trim() ||
+                  'Crafted in fine precious metal with conflict-free certified stones, inspected under 10x magnification before insured delivery.';
+                const dynamicSections = (product.descriptionSections || product.careSections || []).filter(
+                  (sec) =>
+                    sec &&
+                    sec.showOnProductPage !== false &&
+                    Boolean((sec.title || sec.heading || '').trim()) &&
+                    Boolean((sec.content || sec.body || '').trim())
+                );
+                const manufacturer = (storeSettings?.businessDetails?.manufacturer || '').trim();
+                const countryOfOrigin = (storeSettings?.businessDetails?.countryOfOrigin || '').trim();
+
+                return (
+                  <div className="rounded-2xl border border-[#eceaf6] divide-y divide-[#eceaf6] bg-white overflow-hidden shadow-2xs">
+                    {/* Product Description */}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => toggleAccordion('desc')}
+                        aria-expanded={Boolean(openAccordions.desc)}
+                        className="w-full flex items-center justify-between px-5 py-3.5 text-left bg-[#faf9ff] hover:bg-[#f3f1ff]/80 transition-colors cursor-pointer"
+                      >
+                        <span className="text-[13px] font-medium text-[#241b52]">
+                          Product Description
+                        </span>
+                        <span className="text-lg font-light text-[#5a527a] leading-none select-none">
+                          {openAccordions.desc ? '−' : '+'}
+                        </span>
+                      </button>
+                      {openAccordions.desc && (
+                        <div className="px-5 py-4 bg-white border-t border-[#f0eef9]">
+                          {renderEditorialContent(descriptionText)}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Specifications */}
+                    {specsList.length > 0 && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => toggleAccordion('specs')}
+                          aria-expanded={Boolean(openAccordions.specs)}
+                          className="w-full flex items-center justify-between px-5 py-3.5 text-left bg-[#faf9ff] hover:bg-[#f3f1ff]/80 transition-colors cursor-pointer"
+                        >
+                          <span className="text-[13px] font-medium text-[#241b52]">
+                            Specification
+                          </span>
+                          <span className="text-lg font-light text-[#5a527a] leading-none select-none">
+                            {openAccordions.specs ? '−' : '+'}
+                          </span>
+                        </button>
+                        {openAccordions.specs && (
+                          <div className="px-5 py-4 bg-white border-t border-[#f0eef9] space-y-3">
+                            <div className="divide-y divide-[#f2effa]">
+                              {specsList.map((row) => (
+                                <div
+                                  key={row.key}
+                                  className="flex items-center justify-between gap-4 py-2 first:pt-0 last:pb-0 text-xs"
+                                >
+                                  <span className="font-medium text-[#6c648e]">{row.key}</span>
+                                  <span className="font-semibold text-[#241b52] text-right">
+                                    {row.value}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                            {product?.certificateImage?.url && (
+                              <button
+                                type="button"
+                                onClick={() => setCertificateOpen(true)}
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6f57d2] hover:underline underline-offset-2 cursor-pointer"
+                              >
+                                View Sample Certificate →
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Dynamic Care / Story Sections */}
+                    {dynamicSections.map((sec, idx) => {
+                      const secKey = `dyn_${sec._id || idx}`;
+                      const secTitle = sec.title || sec.heading;
+                      const secContent = sec.content || sec.body;
+                      const isOpen = Boolean(openAccordions[secKey]);
+
+                      return (
+                        <div key={secKey}>
+                          <button
+                            type="button"
+                            onClick={() => toggleAccordion(secKey)}
+                            aria-expanded={isOpen}
+                            className="w-full flex items-center justify-between px-5 py-3.5 text-left bg-[#faf9ff] hover:bg-[#f3f1ff]/80 transition-colors cursor-pointer"
+                          >
+                            <span className="text-[13px] font-medium text-[#241b52]">
+                              {secTitle}
+                            </span>
+                            <span className="text-lg font-light text-[#5a527a] leading-none select-none">
+                              {isOpen ? '−' : '+'}
+                            </span>
+                          </button>
+                          {isOpen && (
+                            <div className="px-5 py-4 bg-white border-t border-[#f0eef9]">
+                              {renderEditorialContent(secContent)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {/* Manufacturer & Origin */}
+                    {Boolean(manufacturer || countryOfOrigin) && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => toggleAccordion('origin')}
+                          aria-expanded={Boolean(openAccordions.origin)}
+                          className="w-full flex items-center justify-between px-5 py-3.5 text-left bg-[#faf9ff] hover:bg-[#f3f1ff]/80 transition-colors cursor-pointer"
+                        >
+                          <span className="text-[13px] font-medium text-[#241b52]">
+                            Manufacturer &amp; Origin
+                          </span>
+                          <span className="text-lg font-light text-[#5a527a] leading-none select-none">
+                            {openAccordions.origin ? '−' : '+'}
+                          </span>
+                        </button>
+                        {openAccordions.origin && (
+                          <div className="px-5 py-4 bg-white border-t border-[#f0eef9] divide-y divide-[#f2effa] text-xs">
+                            {manufacturer && (
+                              <div className="flex items-center justify-between gap-4 py-2 first:pt-0">
+                                <span className="font-medium text-[#6c648e]">Manufacturer</span>
+                                <span className="font-semibold text-[#241b52] text-right">
+                                  {manufacturer}
+                                </span>
+                              </div>
+                            )}
+                            {countryOfOrigin && (
+                              <div className="flex items-center justify-between gap-4 py-2 last:pb-0">
+                                <span className="font-medium text-[#6c648e]">Country of Origin</span>
+                                <span className="font-semibold text-[#241b52] text-right">
+                                  {countryOfOrigin}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </section>
+
+        {/* Below-the-Fold Patron Reviews */}
+        <section
+          id="fb-product-dossier"
+          className="border-t border-[#eceaf6] bg-[#faf9ff] py-10 sm:py-12"
+        >
+          <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+            {/* Patron Reviews & Ratings */}
+            <div
+              id="fb-product-reviews"
+              className="scroll-mt-24 rounded-3xl border border-[#eceaf6] bg-white p-6 sm:p-8 shadow-2xs space-y-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0eef9] pb-4">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
+                    Verified Feedback
+                  </p>
+                  <h2 className="fb-brand-font text-2xl font-medium text-[#241b52] mt-0.5">
+                    Patron Reviews ({reviewStats.total})
+                  </h2>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[#5a527a]">
+                    <HiStar className="h-4 w-4 text-[#f0b429]" />
+                    <span>
+                      Average Rating:{' '}
+                      <strong className="text-[#241b52]">{reviewStats.average} / 5.0</strong>
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowReviewForm((p) => !p)}
+                  className="rounded-full bg-[#241b52] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#6f57d2] transition cursor-pointer"
+                >
+                  {showReviewForm ? 'Close Form' : 'Write a Review'}
+                </button>
+              </div>
+
+              {showReviewForm && (
+                <form
+                  onSubmit={handleSubmitReview}
+                  className="rounded-2xl border border-[#dcd7f3] bg-[#faf9ff] p-5 space-y-3"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-[#241b52]">Rating:</span>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewForm((p) => ({ ...p, rating: star }))}
+                        className="cursor-pointer"
+                      >
+                        <HiStar
+                          className={`h-5 w-5 ${
+                            star <= reviewForm.rating ? 'text-[#f0b429]' : 'text-stone-300'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      value={reviewForm.name}
+                      onChange={(e) => setReviewForm((p) => ({ ...p, name: e.target.value }))}
+                      placeholder="Your Name *"
+                      className="h-9 rounded-lg border border-[#dcd7f3] bg-white px-3 text-xs text-[#241b52]"
+                      required
+                    />
+                    <input
+                      type="text"
+                      value={reviewForm.title}
+                      onChange={(e) => setReviewForm((p) => ({ ...p, title: e.target.value }))}
+                      placeholder="Review Headline"
+                      className="h-9 rounded-lg border border-[#dcd7f3] bg-white px-3 text-xs text-[#241b52]"
+                    />
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={reviewForm.comment}
+                    onChange={(e) => setReviewForm((p) => ({ ...p, comment: e.target.value }))}
+                    placeholder="Share your thoughts on craftsmanship and fit..."
+                    className="w-full rounded-lg border border-[#dcd7f3] bg-white p-3 text-xs text-[#241b52]"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    disabled={submittingReview}
+                    className="rounded-full bg-[#6f57d2] px-5 py-2 text-xs font-semibold text-white hover:bg-[#5c45bf] disabled:opacity-50 cursor-pointer"
+                  >
+                    {submittingReview ? 'Submitting…' : 'Submit Review'}
+                  </button>
+                </form>
+              )}
+
+              {reviews.length === 0 ? (
+                <p className="text-xs text-[#5a527a]">
+                  Be the first to share a review for this creation.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {reviews.map((rev, idx) => (
+                    <article
+                      key={rev._id || idx}
+                      className="rounded-2xl border border-[#eceaf6] bg-[#faf9ff] p-4 space-y-2"
+                    >
+                      <div className="flex items-center gap-0.5 text-[#f0b429]">
+                        {Array.from({ length: Number(rev.review?.rating) || 5 }).map((_, i) => (
+                          <HiStar key={i} className="h-3.5 w-3.5" />
+                        ))}
+                      </div>
+                      {rev.review?.title && (
+                        <h4 className="text-xs font-semibold text-[#241b52]">
+                          {rev.review.title}
+                        </h4>
+                      )}
+                      <p className="text-xs text-[#5a527a] leading-relaxed">
+                        {rev.review?.comment}
+                      </p>
+                      <p className="text-[11px] font-semibold text-[#241b52]">
+                        — {rev.customer?.name || 'Verified Patron'}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Similar / Curated Creations */}
+        {similarProducts.length > 0 && (
+          <section className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-10 sm:py-12">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#6f57d2]">
+                  You May Also Adore
+                </p>
+                <h2 className="fb-brand-font text-xl sm:text-2xl text-[#241b52] mt-0.5">
+                  Similar Creations
+                </h2>
+              </div>
+              <Link
+                to="/shop"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#6f57d2] hover:text-[#241b52]"
+              >
+                <HiOutlineArrowLeft className="h-3.5 w-3.5 rotate-180" />
+                View All
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
+              {similarProducts.map((rel) => {
+                const relTitle = getProductTitle(rel);
+                const relPrice = getProductPrice(rel);
+                return (
+                  <Link
+                    key={rel._id}
+                    to={getProductDetailPath(rel)}
+                    state={{ previewProduct: rel }}
+                    className="fb-shine-card group overflow-hidden rounded-2xl border border-[#eceaf6] bg-white hover:border-[#6f57d2]/45 hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
+                  >
+                    <div className="relative aspect-square bg-[#f7f6fd] overflow-hidden">
+                      <WishlistHeartButton product={rel} />
+                      <ProductCardMedia item={rel} title={relTitle} />
+                    </div>
+                    <div className="p-3.5">
+                      <h3 className="truncate text-xs sm:text-sm font-medium text-[#241b52]">
+                        {relTitle}
+                      </h3>
+                      {relPrice !== undefined && (
+                        <p className="mt-1 text-xs font-semibold text-[#6f57d2]">
+                          {formatInr(relPrice)}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Explore More Timeless Designs (Category Visual Strip) */}
+        <ExploreCategoriesSection />
+
+        {/* Featured In Press & Publication Logos */}
+        <FeaturedInSection storeSettings={storeSettings} />
+      </main>
+
+      <Footer storeSettings={storeSettings} />
+
+      {/* Lightbox Media Viewer Modal */}
+      {lightboxOpen && activeMedia && (
+        <div
+          ref={lightboxStageRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product media viewer"
+          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#0f0b24]/85 p-3 sm:p-6 backdrop-blur-sm select-none"
+          onClick={() => setLightboxOpen(false)}
+          onTouchStart={(e) => {
+            lightboxTouchStartXRef.current = e.touches?.[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            const startX = lightboxTouchStartXRef.current;
+            const endX = e.changedTouches?.[0]?.clientX ?? null;
+            lightboxTouchStartXRef.current = null;
+            if (startX === null || endX === null) return;
+            const diff = startX - endX;
+            if (Math.abs(diff) > 40) {
+              stepLightbox(diff > 0 ? 1 : -1);
+            }
+          }}
+        >
+          {/* Top-right counter & close */}
+          <div
+            className="absolute right-4 top-4 sm:right-6 sm:top-5 z-20 flex items-center gap-2.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {lightboxSlides.length > 1 && (
+              <span className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs border border-white/20">
+                {Math.max(1, lightboxSlides.findIndex((s) => s.mediaIdx === activeMediaIdx) + 1)} / {lightboxSlides.length}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              aria-label="Close image viewer"
+              title="Close (Esc)"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#241b52] shadow-lg hover:bg-[#eae8ff] transition cursor-pointer"
+            >
+              <HiOutlineX className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Stage: Prev / Image / Next */}
+          <div className="relative flex w-full max-w-4xl flex-1 items-center justify-center min-h-0">
+            {lightboxSlides.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  stepLightbox(-1);
+                }}
+                aria-label="Previous image"
+                className="absolute left-1 sm:-left-4 z-20 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white/90 text-[#241b52] shadow-lg hover:bg-white hover:scale-105 transition cursor-pointer"
+              >
+                <HiOutlineChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex max-h-[76vh] max-w-[90vw] sm:max-w-[78vw] items-center justify-center overflow-hidden rounded-2xl bg-white p-2 sm:p-4 shadow-2xl"
+            >
+              {activeMedia.mediaType === 'video' ? (
+                <video
+                  key={activeMedia.url}
+                  src={activeMedia.url}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  controls
+                  className="max-h-[72vh] max-w-full rounded-xl object-contain"
+                />
+              ) : (
+                <img
+                  key={activeMedia.url}
+                  src={activeMedia.url}
+                  alt={title}
+                  className="max-h-[72vh] max-w-full rounded-xl object-contain"
+                />
+              )}
+            </div>
+
+            {lightboxSlides.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  stepLightbox(1);
+                }}
+                aria-label="Next image"
+                className="absolute right-1 sm:-right-4 z-20 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white/90 text-[#241b52] shadow-lg hover:bg-white hover:scale-105 transition cursor-pointer"
+              >
+                <HiOutlineChevronRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+
+          {/* Bottom Thumbnail Strip + Scroll Hint */}
+          {lightboxSlides.length > 1 && (
+            <div
+              className="mt-3 flex flex-col items-center gap-2 z-20 max-w-full"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar rounded-2xl bg-white/10 p-1.5 backdrop-blur-xs border border-white/15 max-w-[92vw]">
+                {lightboxSlides.map((slide) => {
+                  const isActive = slide.mediaIdx === activeMediaIdx;
+                  return (
+                      <button
+                        key={slide.url}
+                        type="button"
+                        onClick={() => setActiveMediaIdx(slide.mediaIdx)}
+                        aria-label={`View media ${slide.mediaIdx + 1}`}
+                        className={`relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition cursor-pointer ${
+                          isActive
+                            ? 'border-[#eae8ff] ring-2 ring-[#6f57d2] scale-105'
+                            : 'border-transparent opacity-65 hover:opacity-100'
+                        }`}
+                      >
+                        {slide.mediaType === 'video' ? (
+                          <div className="relative h-full w-full">
+                            <video
+                              src={`${slide.url}#t=0.1`}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="h-full w-full object-cover pointer-events-none"
+                            />
+                            <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+                              <HiOutlinePlay className="h-4 w-4 text-white" />
+                            </span>
+                          </div>
+                        ) : (
+                          <img src={slide.url} alt="" className="h-full w-full object-cover" />
+                        )}
+                      </button>
+                  );
+                })}
+              </div>
+              <p className="hidden sm:block text-[11px] tracking-wide text-white/70">
+                Scroll or use arrow keys to browse images
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Size Chart Modal */}
+      {sizeChartOpen && product?.sizeChart?.url && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          onClick={() => setSizeChartOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-3xl rounded-2xl bg-white p-4 sm:p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="fb-brand-font text-lg text-[#241b52]">
+                {product.sizeChart.categoryName || 'Jewellery'} Size Guide
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSizeChartOpen(false)}
+                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100 cursor-pointer"
+              >
+                <HiOutlineX className="h-5 w-5" />
+              </button>
+            </div>
+            {product.sizeChart.isPdf || /\.pdf(?:$|\?)/i.test(product.sizeChart.url) ? (
+              <iframe
+                src={product.sizeChart.url}
+                title="Size Chart"
+                className="h-[70vh] w-full rounded-xl border border-[#eceaf6]"
+              />
+            ) : (
+              <img
+                src={product.sizeChart.url}
+                alt="Size Guide"
+                className="max-h-[75vh] w-full object-contain rounded-xl"
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Certificate Modal */}
+      {certificateOpen && product?.certificateImage?.url && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => setCertificateOpen(false)}
+        >
+          <div
+            className="relative max-w-2xl rounded-2xl bg-white p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setCertificateOpen(false)}
+              className="absolute right-3 top-3 rounded-full bg-stone-100 p-1.5 text-[#241b52] cursor-pointer"
+            >
+              <HiOutlineX className="h-5 w-5" />
+            </button>
+            <img
+              src={product.certificateImage.url}
+              alt="Authenticity Certificate"
+              className="max-h-[80vh] w-full object-contain rounded-xl"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

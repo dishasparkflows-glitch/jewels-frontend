@@ -1,31 +1,90 @@
 import { useEffect, useMemo, useState } from 'react';
-import { HiOutlinePhone, HiOutlineX } from 'react-icons/hi';
-import { bannersAPI } from '../../../shared/api/services';
+import {
+  bannersAPI,
+  categoriesAPI,
+  featuredAPI,
+  instagramAPI,
+  productsAPI,
+  reviewsAPI,
+} from '../../../shared/api/services';
 import Header from '../components/Header';
 import HeroBannerCarousel from '../components/HeroBannerCarousel';
+import CategoryQuickStrip from '../components/CategoryQuickStrip';
 import BannerSections from '../components/BannerSections';
+import HomeShowcaseSections from '../components/HomeShowcaseSections';
+import FeaturedInSection from '../components/FeaturedInSection';
+import RevealSection from '../components/RevealSection';
+import Footer from '../components/Footer';
 
-export default function Home({ storeSettings }) {
+const LUXURY_MARQUEE_ITEMS = [
+  'IGI Certified Diamonds',
+  'BIS Hallmarked Gold',
+  'Insured Pan-India Delivery',
+  '15-Day Money Back',
+  'Lifetime Exchange & Buyback',
+  'Handcrafted Bespoke Designs',
+];
+
+export default function Home({ storeSettings, bootstrapData }) {
   const [banners, setBanners] = useState([]);
   const [loadingBanners, setLoadingBanners] = useState(true);
-  const [supportOpen, setSupportOpen] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [featuredItems, setFeaturedItems] = useState([]);
+  const [productSections, setProductSections] = useState({});
+  const [reviews, setReviews] = useState(() =>
+    Array.isArray(bootstrapData?.reviews) ? bootstrapData.reviews : []
+  );
+  const [instagramPosts, setInstagramPosts] = useState(() =>
+    Array.isArray(bootstrapData?.instagramPosts) ? bootstrapData.instagramPosts : []
+  );
 
   useEffect(() => {
     let active = true;
-    bannersAPI
-      .getActive({ platform: 'web' })
-      .then((res) => {
-        if (!active) return;
-        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+
+    Promise.allSettled([
+      bannersAPI.getActive({ platform: 'web' }),
+      categoriesAPI.getLookup({ status: 'active' }),
+      featuredAPI.getLookup({ status: 'active' }),
+      productsAPI.getHomeProducts(),
+      reviewsAPI.getApproved({ limit: 4 }),
+      instagramAPI.getLookup(),
+    ]).then(([bannerRes, catRes, featRes, prodRes, revRes, instaRes]) => {
+      if (!active) return;
+
+      if (bannerRes.status === 'fulfilled') {
+        const list = Array.isArray(bannerRes.value?.data?.data) ? bannerRes.value.data.data : [];
         const sorted = [...list].sort((a, b) => (a.display?.order ?? 0) - (b.display?.order ?? 0));
         setBanners(sorted);
-      })
-      .catch((err) => {
-        console.error('Failed to load banners for frontend-b:', err);
-      })
-      .finally(() => {
-        if (active) setLoadingBanners(false);
-      });
+      }
+      setLoadingBanners(false);
+
+      if (catRes.status === 'fulfilled') {
+        const catList = Array.isArray(catRes.value?.data?.data) ? catRes.value.data.data : [];
+        setCategories(catList);
+      }
+      setLoadingCategories(false);
+
+      if (featRes.status === 'fulfilled') {
+        const featList = Array.isArray(featRes.value?.data?.data) ? featRes.value.data.data : [];
+        setFeaturedItems(featList);
+      }
+
+      if (prodRes.status === 'fulfilled') {
+        const sections = prodRes.value?.data?.data?.sections || {};
+        setProductSections(sections);
+      }
+
+      if (revRes.status === 'fulfilled') {
+        const revItems = revRes.value?.data?.data?.items || revRes.value?.data?.data || [];
+        if (Array.isArray(revItems) && revItems.length > 0) setReviews(revItems);
+      }
+
+      if (instaRes.status === 'fulfilled') {
+        const posts = instaRes.value?.data?.data || [];
+        if (Array.isArray(posts) && posts.length > 0) setInstagramPosts(posts);
+      }
+    });
 
     return () => {
       active = false;
@@ -37,67 +96,53 @@ export default function Home({ storeSettings }) {
     [banners]
   );
 
-  const brandName = storeSettings?.businessDetails?.companyName || 'NEIRAH';
-  const contactPhone = storeSettings?.businessDetails?.mobileNumber || '';
-  const contactEmail = storeSettings?.businessDetails?.emailAddress || '';
-
   return (
     <div className="frontend-b flex flex-col">
-      <Header storeSettings={storeSettings} />
+      <Header storeSettings={storeSettings} categories={categories} />
 
       <main className="flex-1 bg-white">
-        {/* Hero Banner Carousel (from bannersAPI herobanner) */}
+        {/* 1. Kisna-style Rounded Hero Banner Carousel (Banner API: herobanner) */}
         <HeroBannerCarousel banners={heroBanners} loading={loadingBanners} />
 
-        {/* Additional Banner API Sections (offer, collection, category, customize, appointment, mobileapp) */}
-        <BannerSections allBanners={banners} />
+        {/* 1b. Smooth Infinite Luxury Promise Ticker */}
+        <div className="fb-marquee-wrap mt-6 overflow-hidden border-y border-[#eceaf6] bg-[#faf9ff] py-2.5">
+          <div className="fb-marquee-track items-center gap-10 pr-10">
+            {[...LUXURY_MARQUEE_ITEMS, ...LUXURY_MARQUEE_ITEMS].map((text, idx) => (
+              <span
+                key={idx}
+                className="inline-flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#241b52]/85 whitespace-nowrap"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#6f57d2]" />
+                {text}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* 2. CaratLane-style Quick Category Discovery Strip (Categories API) */}
+        <RevealSection>
+          <CategoryQuickStrip categories={categories} loading={loadingCategories} />
+        </RevealSection>
+
+        {/* 3. All Other Banner API Sections (offer, collection, category, customize, appointment, mobileapp) */}
+        <RevealSection>
+          <BannerSections allBanners={banners} />
+        </RevealSection>
+
+        {/* 4. Celebrate/Gifts, Best Sellers, Bespoke Craftsmanship, Trust Badges, Reviews & Social */}
+        <HomeShowcaseSections
+          featuredItems={featuredItems}
+          productSections={productSections}
+          reviews={reviews}
+          instagramPosts={instagramPosts}
+          storeSettings={storeSettings}
+        />
+
+        {/* 5. Featured In Press & Publication Logos */}
+        <FeaturedInSection storeSettings={storeSettings} />
       </main>
 
-      {/* Clean Footer */}
-      <footer className="border-t border-[#eceaf6] bg-[#faf9ff] py-8 text-center text-xs text-[#5a527a]">
-        <p className="fb-brand-font text-sm tracking-[0.2em] text-[#241b52] uppercase">
-          {brandName}
-        </p>
-        <p className="mt-1.5 text-[11px] text-[#7c749e]">
-          Crafted Jewellery Storefront · Common Backend Banner APIs
-        </p>
-      </footer>
-
-      {/* Floating Support / Contact FAB (Bottom-Right) */}
-      <div className="fixed bottom-16 right-4 sm:bottom-6 sm:right-6 z-30">
-        {supportOpen && (
-          <div className="mb-3 w-64 rounded-2xl border border-[#dcd8fa] bg-white p-4 shadow-xl text-left">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-[#241b52]">Concierge Support</span>
-              <button
-                type="button"
-                onClick={() => setSupportOpen(false)}
-                className="rounded p-0.5 text-stone-400 hover:bg-stone-100 cursor-pointer"
-              >
-                <HiOutlineX className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <p className="text-[11px] text-[#5a527a] leading-relaxed">
-              Need help selecting a piece or checking delivery? Reach out to {brandName}.
-            </p>
-            {(contactPhone || contactEmail) && (
-              <div className="mt-2.5 space-y-1 border-t border-[#eceaf6] pt-2 text-[11px] text-[#241b52]">
-                {contactPhone && <p>Phone: {contactPhone}</p>}
-                {contactEmail && <p className="truncate">Email: {contactEmail}</p>}
-              </div>
-            )}
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setSupportOpen((prev) => !prev)}
-          aria-label="Customer support"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-[#2d2268] text-white shadow-lg hover:bg-[#3a2c82] transition cursor-pointer"
-        >
-          <HiOutlinePhone className="h-5 w-5" />
-        </button>
-      </div>
+      <Footer storeSettings={storeSettings} categories={categories} />
     </div>
   );
 }

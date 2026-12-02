@@ -128,5 +128,5 @@ export const calculateSizeAdjustedMetalWeight = ({
   const weightMultiplier = 1 + steps * percentPerStep;
   const adjustedWeight = baseWeightNum * weightMultiplier;
 
-  return Math.max(0, Math.round(adjustedWeight * 1000) / 1000);
+  return Math.max(0, adjustedWeight);
 };

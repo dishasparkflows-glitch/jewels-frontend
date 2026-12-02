@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
 import {
@@ -83,6 +83,7 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(!initialProduct);
   const [mostLikedProducts, setMostLikedProducts] = useState([]);
   const [sizes, setSizes] = useState([]);
+  const lastSizeProductIdRef = useRef(null);
   const [coupons, setCoupons] = useState([]);
 
   useEffect(() => {
@@ -245,9 +246,10 @@ export default function ProductDetail() {
   const [addingToCart, setAddingToCart] = useState(false);
 
 
-  // Luxury Image Viewer Lightbox Modal & Size modal
+  // Luxury Image Viewer Lightbox Modal, VTO Skin Tone & Size modal
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [lightboxColor, setLightboxColor] = useState('');
+  const [skinTone, setSkinTone] = useState(0);
   const openLightboxAtIndex = (idx) => {
     setLightboxColor(selectedColor);
     setLightboxIndex(idx);
@@ -263,8 +265,7 @@ export default function ProductDetail() {
 
   const certificateUrl =
     product?.certificateImage?.url ||
-    storeSettings?.certificateImage?.url ||
-    'https://pub-82427c7fd20e4acaa4bdb3b933c0a3bf.r2.dev/certificates/certificate-1792672361210-d82f.png';
+    storeSettings?.certificateImage?.url
 
   // Center Stone: Diamond vs Colorstone detection
   const isColorStone = useMemo(() => {
@@ -415,6 +416,23 @@ export default function ProductDetail() {
           });
         }
       });
+    }
+
+    if (product?.dynamicOptions) {
+      (product.dynamicOptions.metalPurities || []).forEach((p) => {
+        const name = referenceName(p);
+        if (name) pSet.add(name);
+      });
+      (product.dynamicOptions.caratWeights || []).forEach((ct) => Number(ct) > 0 && ctSet.add(Number(ct)));
+      (product.dynamicOptions.combinedQualities || []).forEach((q) => {
+        const col = referenceName(q?.diamondColor);
+        const cla = referenceName(q?.diamondClarity);
+        if (col || cla) qSet.add([col, cla].filter(Boolean).join(' · '));
+      });
+      if (product.dynamicOptions.diamondTypes?.[0]) {
+        const dtName = referenceName(product.dynamicOptions.diamondTypes[0]);
+        if (dtName) dType = dtName;
+      }
     }
 
     if (product?.variantOptions) {
@@ -639,31 +657,33 @@ export default function ProductDetail() {
     return pStr || cStr || 'Gold';
   }, [selectedPurity, selectedColor, isGold]);
 
+  const resolveColorImageEntry = useCallback((colorName) => {
+    if (!product || !Array.isArray(product.colorImages) || !colorName) return null;
+    return product.colorImages.find((ci) => {
+      const cName = ci.metalColorId?.name || ci.colorName || ci.name || '';
+      if (cName && cName.toLowerCase() === colorName.toLowerCase()) return true;
+      const matchedFromList = colors.find(
+        (c) => String(c.id || c._id) === String(ci.metalColorId?._id || ci.metalColorId)
+      );
+      return Boolean(matchedFromList && matchedFromList.name?.toLowerCase() === colorName.toLowerCase());
+    }) || null;
+  }, [product, colors]);
+
   const resolveGalleryImagesByColor = useCallback((colorName) => {
     if (!product) return [];
 
-    if (colorName && Array.isArray(product.colorImages)) {
-      const match = product.colorImages.find((ci) => {
-        const cName = ci.metalColorId?.name || ci.colorName || ci.name || '';
-        if (cName && cName.toLowerCase() === colorName.toLowerCase()) return true;
-        const matchedFromList = colors.find(
-          (c) => String(c.id || c._id) === String(ci.metalColorId?._id || ci.metalColorId)
-        );
-        return Boolean(matchedFromList && matchedFromList.name?.toLowerCase() === colorName.toLowerCase());
-      });
-
-      if (match && Array.isArray(match.images) && match.images.length > 0) {
-        const colorImgs = match.images
-          .filter((img) => !isOrnateImage(img))
-          .map((img) => (typeof img === 'string' ? img : img.url))
-          .filter(Boolean);
-        if (colorImgs.length > 0) return colorImgs;
-      }
+    const match = resolveColorImageEntry(colorName);
+    if (match && Array.isArray(match.images) && match.images.length > 0) {
+      const colorImgs = match.images
+        .filter((img) => !isOrnateImage(img))
+        .map((img) => (typeof img === 'string' ? img : img.url))
+        .filter(Boolean);
+      if (colorImgs.length > 0) return colorImgs;
     }
 
     const fallback = getValidProductImages(product);
     return fallback.length > 0 ? fallback : [];
-  }, [product, colors]);
+  }, [product, resolveColorImageEntry]);
 
   // Extract clean studio gallery images for the current selected metal color
   const galleryImages = useMemo(
@@ -677,24 +697,6 @@ export default function ProductDetail() {
     () => resolveGalleryImagesByColor(activeLightboxColor),
     [resolveGalleryImagesByColor, activeLightboxColor]
   );
-
-  // Keyboard navigation & handlers for Luxury Image Viewer Modal
-  useEffect(() => {
-    if (lightboxIndex === null) return;
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        closeLightbox();
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        setLightboxIndex((prev) => (prev > 0 ? prev - 1 : lightboxGalleryImages.length - 1));
-      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        setLightboxIndex((prev) => (prev + 1) % lightboxGalleryImages.length);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, lightboxGalleryImages.length]);
 
 
   const modalColorsToRender = useMemo(() => {
@@ -831,6 +833,41 @@ export default function ProductDetail() {
     return match || raw[0] || null;
   }, [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, isCenterDriven, isColorStone]);
 
+  const resolveVtoDataByColor = useCallback((colorName) => {
+    const entry = resolveColorImageEntry(colorName);
+    const vtoObj = entry?.vto || {};
+    const vtoImageUrl = entry?.vtoImage?.url || vtoObj?.vtoImage?.url || '';
+    const vtoConfig = entry?.vtoConfig || vtoObj?.vtoConfig || {};
+    const rawCat = entry?.vtoCategory || vtoObj?.vtoCategory || null;
+    const vtoCat = rawCat && typeof rawCat === 'object' ? rawCat : null;
+
+    const fallbackVariant = (!entry && (!colorName || colorName.toLowerCase() === String(selectedColor || '').toLowerCase()))
+      ? selectedVariant
+      : null;
+    const finalImgUrl = vtoImageUrl || fallbackVariant?.vtoImage?.url || '';
+    const finalCat = vtoCat || (fallbackVariant?.vtoCategory && typeof fallbackVariant.vtoCategory === 'object' ? fallbackVariant.vtoCategory : null);
+    const finalConfig = Object.keys(vtoConfig).length > 0 ? vtoConfig : (fallbackVariant?.vtoConfig || {});
+
+    if (!finalImgUrl || !finalCat?.lightImage?.url) return null;
+    return {
+      lightImageUrl: finalCat.lightImage.url,
+      darkImageUrl: finalCat.darkImage?.url || '',
+      vtoImageUrl: finalImgUrl,
+      vtoConfig: finalConfig,
+      categoryLabel: finalCat.name || 'Try-On',
+    };
+  }, [resolveColorImageEntry, selectedColor, selectedVariant]);
+
+  const vtoData = useMemo(
+    () => resolveVtoDataByColor(selectedColor),
+    [resolveVtoDataByColor, selectedColor]
+  );
+
+  const lightboxVtoData = useMemo(
+    () => resolveVtoDataByColor(activeLightboxColor),
+    [resolveVtoDataByColor, activeLightboxColor]
+  );
+
   const displayedSku = useMemo(() => {
     return product?.basicInfo?.sku || '';
   }, [product]);
@@ -896,13 +933,12 @@ export default function ProductDetail() {
       product?.pricing?.baseLabourCharge ||
       0
     );
-    let diaCost = Number(
-      selectedVariant?.diamondCost ||
-      (Number(selectedVariant?.centerDiamondCost || 0) + Number(selectedVariant?.sideDiamondCost || 0)) ||
-      selectedVariant?.sideDiamondCost ||
-      selectedVariant?.centerDiamondCost ||
-      0
-    );
+    const sumOfPartsCost =
+      Number(selectedVariant?.centerDiamondCost || 0) +
+      Number(selectedVariant?.sideDiamondCost || 0) +
+      Number(selectedVariant?.colorStoneCost || 0) +
+      Number(selectedVariant?.sideColorStoneCost || 0);
+    let diaCost = Number(selectedVariant?.diamondCost || 0) || sumOfPartsCost;
 
     if (!diaCost && Array.isArray(product?.sideDiamondRows) && product.sideDiamondRows.length > 0) {
       const matchedSideRow = product.sideDiamondRows.find((r) => {
@@ -933,10 +969,13 @@ export default function ProductDetail() {
 
     const newSubtotal = adjustedMetalCost + diaCost + adjustedLabour + certCharge;
     const newGst = newSubtotal * gstPct;
-    return Math.round(newSubtotal + newGst);
-  }, [rawBaseVariantPrice, isGold, rawBaseMetalWeight, sizeAdjustedMetalWeight, product?.pricing, selectedVariant]);
+    return Math.round((newSubtotal + newGst + Number.EPSILON) * 100) / 100;
+  }, [rawBaseVariantPrice, isGold, rawBaseMetalWeight, sizeAdjustedMetalWeight, product?.pricing, product?.sideDiamondRows, selectedVariant]);
 
-  const mrpPrice = Number(product?.pricing?.mrp || 0) || currentPrice;
+  const mrpPrice =
+    Number(selectedVariant?.otherAmount || 0) > 0
+      ? Number(selectedVariant.otherAmount)
+      : (Number(product?.pricing?.mrp || 0) || currentPrice);
 
   // Itemized Transparent Price Breakdown (Matches Screenshot)
   const breakdown = useMemo(() => {
@@ -993,11 +1032,14 @@ export default function ProductDetail() {
           0
         );
 
+    const hasSplitDiamondCosts =
+      v.centerDiamondCost !== undefined || v.sideDiamondCost !== undefined;
     let diamondCost = isColorStone
       ? Number(v.sideDiamondCost || 0)
       : Number(
-          v.diamondCost ||
-          (Number(v.centerDiamondCost || 0) + Number(v.sideDiamondCost || 0)) ||
+          (hasSplitDiamondCosts
+            ? Number(v.centerDiamondCost || 0) + Number(v.sideDiamondCost || 0)
+            : v.diamondCost) ||
           v.sideDiamondCost ||
           v.centerDiamondCost ||
           0
@@ -1155,14 +1197,19 @@ export default function ProductDetail() {
 
 
 
-  // Derive available sizes directly from product data without extra API calls and default to size 7
+  // Derive available sizes directly from product data without resetting user selection on variant attribute updates
   useEffect(() => {
     const prodSizes = product?.sizes || [];
     const validSizes = Array.isArray(prodSizes) ? prodSizes : [];
     setSizes(validSizes);
 
     if (validSizes.length > 0) {
+      const productKey = product?._id || product?.id || identifier || null;
+      const isNewProduct = Boolean(productKey) && lastSizeProductIdRef.current !== productKey;
+      lastSizeProductIdRef.current = productKey;
+
       const sorted = sortSizesNumerically(validSizes);
+      const validValues = new Set(sorted.map((s) => String(s._id || s.id || s.name || s)));
       // Default to Size 7 (e.g. "7", "7 In", "7 Inch", "7.0")
       const matchedSeven = sorted.find((s) => {
         const name = String(s.name || s);
@@ -1171,11 +1218,18 @@ export default function ProductDetail() {
         return num === 7;
       });
       const defaultOption = matchedSeven || sorted[0];
-      setSelectedSize(String(defaultOption._id || defaultOption.id || defaultOption.name || defaultOption));
+      const defaultValue = String(defaultOption._id || defaultOption.id || defaultOption.name || defaultOption);
+
+      setSelectedSize((prev) => {
+        if (!isNewProduct && prev && validValues.has(String(prev))) {
+          return prev;
+        }
+        return defaultValue;
+      });
     } else {
       setSelectedSize('');
     }
-  }, [product]);
+  }, [product?._id, product?.id, product?.sizes, identifier]);
 
   // Fetch product data
   useEffect(() => {
@@ -1639,6 +1693,9 @@ export default function ProductDetail() {
 
             <ProductGallery
               galleryImages={galleryImages}
+              vtoData={vtoData}
+              skinTone={skinTone}
+              onSkinToneChange={setSkinTone}
               product={product}
               selectedColor={selectedColor}
               openLightboxAtIndex={openLightboxAtIndex}
@@ -2156,6 +2213,9 @@ export default function ProductDetail() {
         setLightboxIndex={setLightboxIndex}
         onClose={closeLightbox}
         galleryImages={lightboxGalleryImages}
+        vtoData={lightboxVtoData}
+        skinTone={skinTone}
+        onSkinToneChange={setSkinTone}
         selectedColor={activeLightboxColor}
         setSelectedColor={setLightboxColor}
         modalColorsToRender={modalColorsToRender}

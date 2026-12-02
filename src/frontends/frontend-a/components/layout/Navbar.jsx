@@ -196,7 +196,34 @@ const Navbar = () => {
   const searchContainerRef = useRef(null);
   const searchInputRef = useRef(null);
   const userDropdownRef = useRef(null);
+  const userDropdownCloseTimerRef = useRef(null);
   const currencyDropdownRef = useRef(null);
+
+  const openUserDropdownOnHover = () => {
+    if (userDropdownCloseTimerRef.current) {
+      clearTimeout(userDropdownCloseTimerRef.current);
+      userDropdownCloseTimerRef.current = null;
+    }
+    setUserDropdownOpen(true);
+    setCurrencyDropdownOpen(false);
+    setShowSearchDropdown(false);
+    setCloseMegaMenuSignal((n) => n + 1);
+  };
+
+  const closeUserDropdownOnLeave = () => {
+    if (userDropdownCloseTimerRef.current) {
+      clearTimeout(userDropdownCloseTimerRef.current);
+    }
+    userDropdownCloseTimerRef.current = setTimeout(() => {
+      setUserDropdownOpen(false);
+    }, 150);
+  };
+
+  useEffect(() => () => {
+    if (userDropdownCloseTimerRef.current) {
+      clearTimeout(userDropdownCloseTimerRef.current);
+    }
+  }, []);
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -775,8 +802,14 @@ const Navbar = () => {
             {/* User Account / Profile */}
             <div className="relative flex items-center shrink-0">
               {user ? (
-                <div className="relative flex items-center" ref={userDropdownRef}>
+                <div
+                  className="relative flex items-center"
+                  ref={userDropdownRef}
+                  onMouseEnter={openUserDropdownOnHover}
+                  onMouseLeave={closeUserDropdownOnLeave}
+                >
                   <button
+                    type="button"
                     onClick={() => {
                       setUserDropdownOpen((prev) => {
                         const next = !prev;
@@ -789,8 +822,8 @@ const Navbar = () => {
                       });
                     }}
                     className="inline-flex items-center justify-center p-0.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-                    title="Account"
                     aria-label="Account menu"
+                    aria-expanded={userDropdownOpen}
                   >
                     <div
                       style={{
@@ -804,9 +837,10 @@ const Navbar = () => {
                   </button>
 
                   {userDropdownOpen && (
-                    <div className="absolute right-0 top-full mt-3 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-white border border-stone-200 rounded-2xl shadow-xl p-3 z-50 animate-fadeIn">
-                      {/* Speech bubble pointer arrow */}
-                      <div className="absolute -top-[7px] right-3.5 w-3.5 h-3.5 bg-white border-t border-l border-stone-200 rotate-45 rounded-tl-[2px]" />
+                    <div className="absolute right-0 top-full pt-3 z-50">
+                      <div className="relative w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-white border border-stone-200 rounded-2xl shadow-xl p-3 animate-fadeIn">
+                        {/* Speech bubble pointer arrow */}
+                        <div className="absolute -top-[7px] right-3.5 w-3.5 h-3.5 bg-white border-t border-l border-stone-200 rotate-45 rounded-tl-[2px]" />
 
                       {/* User Header */}
                       <div className="flex items-center gap-3 p-1 pb-3 border-b border-stone-100 select-none">
@@ -892,6 +926,7 @@ const Navbar = () => {
                           <HiOutlineLogout className="w-4 h-4 text-[#c2413a] stroke-[2]" />
                           <span>Sign Out</span>
                         </button>
+                      </div>
                       </div>
                     </div>
                   )}

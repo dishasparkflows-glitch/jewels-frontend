@@ -1,4 +1,5 @@
 export { default as ZoomableProductImage } from './ZoomableProductImage';
+export { default as VtoGalleryCard } from './VtoGalleryCard';
 export { default as FormattedContent } from './FormattedContent';
 export { default as ProductGallery } from './ProductGallery';
 export { default as ProductOffersSection } from './ProductOffersSection';

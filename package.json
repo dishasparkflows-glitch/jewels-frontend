@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:a": "node scripts/dev-frontend.mjs frontend-a 5173",
+    "dev:b": "node scripts/dev-frontend.mjs frontend-b 5174",
+    "dev:both": "node scripts/dev-frontend.mjs --both",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

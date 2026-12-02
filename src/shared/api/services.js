@@ -87,10 +87,33 @@ export const websiteAPI = {
 };
 
 // ─── Categories ───────────────────────────────────
+const CATEGORY_CACHE_TTL_MS = 30 * 1000;
+const categoryRequestCache = new Map();
+
+function getCachedCategoryRequest(cacheKey, fetcher) {
+  const now = Date.now();
+  const cached = categoryRequestCache.get(cacheKey);
+  if (cached && now - cached.timestamp < CATEGORY_CACHE_TTL_MS) {
+    return cached.promise;
+  }
+  const promise = fetcher().catch((error) => {
+    if (categoryRequestCache.get(cacheKey)?.promise === promise) {
+      categoryRequestCache.delete(cacheKey);
+    }
+    throw error;
+  });
+  categoryRequestCache.set(cacheKey, { promise, timestamp: now });
+  return promise;
+}
+
 export const categoriesAPI = {
-  getNavigation: () => getOnce('/categories/navigation'),
+  getNavigation: () =>
+    getCachedCategoryRequest('navigation', () => getOnce('/categories/navigation')),
   getAll: (params) => getOnce('/categories', { params }),
-  getLookup: (params) => getOnce('/categories/lookup', { params }),
+  getLookup: (params) =>
+    getCachedCategoryRequest(`lookup:${JSON.stringify(params || {})}`, () =>
+      getOnce('/categories/lookup', { params })
+    ),
 };
 
 export const sizesAPI = {
@@ -349,6 +372,17 @@ export const birthstoneAPI = {
   getAll: (params) => getOnce('/birthstones', { params }),
   getLookup: () => getOnce('/birthstones/lookup'),
   getByMonth: (month) => getOnce(`/birthstones/month/${month}`),
+};
+
+// ─── Newsletter ─────────────────────────────────────
+export const newsletterAPI = {
+  subscribe: (data) => api.post('/newsletter/subscribe', data),
+  unsubscribe: (data) => api.post('/newsletter/unsubscribe', data),
+};
+
+// ─── Featured In (Press / Publication Logos) ──────
+export const featuredInAPI = {
+  getLookup: (params) => getOnce('/featured-in/lookup', { params }),
 };
 
 
