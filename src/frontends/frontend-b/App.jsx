@@ -4,6 +4,7 @@ import toast, { Toaster, ToastBar } from 'react-hot-toast';
 import { HiOutlineX } from 'react-icons/hi';
 import './styles/index.css';
 import { AuthProvider } from './contexts/AuthContext';
+import { BootstrapProvider } from './contexts/BootstrapContext';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import CustomDesign from './pages/CustomDesign';
@@ -43,6 +44,7 @@ export default function App({ storeSettings, bootstrapData }) {
 
   return (
     <div className="frontend-b" style={themeStyle}>
+      <BootstrapProvider value={bootstrapData}>
       <AuthProvider>
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <ScrollToTop />
@@ -116,8 +118,14 @@ export default function App({ storeSettings, bootstrapData }) {
             <Route path="/shop" element={<Shop storeSettings={storeSettings} />} />
             <Route path="/product/:slug" element={<ProductDetail storeSettings={storeSettings} />} />
             <Route path="/products/:slug" element={<ProductDetail storeSettings={storeSettings} />} />
-            <Route path="/custom-design" element={<CustomDesign storeSettings={storeSettings} />} />
-            <Route path="/custom-jewellery" element={<CustomDesign storeSettings={storeSettings} />} />
+            <Route
+              path="/custom-design"
+              element={<CustomDesign storeSettings={storeSettings} categories={bootstrapData?.categories} />}
+            />
+            <Route
+              path="/custom-jewellery"
+              element={<CustomDesign storeSettings={storeSettings} categories={bootstrapData?.categories} />}
+            />
             <Route path="/contact-us" element={<ContactUs storeSettings={storeSettings} />} />
             <Route path="/contact" element={<ContactUs storeSettings={storeSettings} />} />
             <Route path="/wishlist" element={<Wishlist storeSettings={storeSettings} />} />
@@ -130,6 +138,7 @@ export default function App({ storeSettings, bootstrapData }) {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
+      </BootstrapProvider>
     </div>
   );
 }

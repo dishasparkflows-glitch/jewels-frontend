@@ -42,22 +42,13 @@ const extractRefId = (val) => {
   return String(val.refId?._id || val.refId || val._id || val.id || '').trim();
 };
 
-const resolveItemType = (val, options = {}) => {
-  const raw = val?.itemType || options?.itemType;
-  if (String(raw || '').toLowerCase() === 'diamond') return 'diamond';
-  if (val?.productType === 'diamond') return 'diamond';
-  return 'product';
-};
-
 const formatCartItem = (i) => {
   const refId = extractRefId(i);
-  const itemType = resolveItemType(i);
-  const isDiamond = itemType === 'diamond';
   return {
     id: refId,
     refId,
-    itemType,
-    ...(isDiamond ? { productType: 'diamond' } : {}),
+    itemType: 'product',
+    ...(i.productType ? { productType: i.productType } : {}),
     _id: i._id || refId,
     sku: i.sku || '',
     slug: i.slug || '',
@@ -307,8 +298,7 @@ export const CartProvider = ({ children }) => {
       return;
     }
 
-    const itemType = resolveItemType(product, options);
-    const isDiamond = itemType === 'diamond';
+    const itemType = 'product';
     const refId = extractRefId(product);
     if (!refId) {
       console.error('addToCart: Missing or invalid reference id', product);
@@ -360,7 +350,7 @@ export const CartProvider = ({ children }) => {
             id: refId,
             refId,
             itemType,
-            ...(isDiamond ? { productType: 'diamond' } : {}),
+            ...(product.productType ? { productType: product.productType } : {}),
             slug,
             name: title,
             title,

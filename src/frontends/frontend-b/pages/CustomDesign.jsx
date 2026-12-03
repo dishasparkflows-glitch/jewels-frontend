@@ -34,7 +34,9 @@ const BUDGET_OPTIONS = [
   'Flexible / Discuss Later',
 ];
 
-export default function CustomDesign({ storeSettings }) {
+const EMPTY_CATEGORIES = [];
+
+export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGORIES }) {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -278,61 +280,37 @@ export default function CustomDesign({ storeSettings }) {
   };
 
   return (
-    <div className="frontend-b flex flex-col">
-      <Header storeSettings={storeSettings} />
+    <div className="frontend-b flex min-h-screen flex-col">
+      <Header storeSettings={storeSettings} categories={categories} />
 
-      <main className="flex-1 bg-[#faf9ff]">
-        {/* Top Hero Banner */}
-        <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-6 sm:pt-8">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#241b52] via-[#34276e] to-[#4c3c94] px-6 py-9 sm:px-12 sm:py-12 text-center text-white shadow-sm">
-            <div className="mx-auto flex max-w-2xl flex-col items-center space-y-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#cfc6ff]">
-                Bespoke Design Studio
-              </p>
-              <h1 className="fb-brand-font text-2xl sm:text-4xl font-medium tracking-wide">
-                Design Without Limits
-              </h1>
-              <p className="mx-auto text-xs sm:text-sm text-[#e8e5ff]/90 leading-relaxed max-w-xl">
-                Share your sketch, dream stone, or heirloom inspiration. Our master jewellers craft a bespoke 3D CAD concept and tailored quote just for you.
-              </p>
-            </div>
-
-            <div className="mx-auto mt-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5 max-w-4xl text-center">
-              {[
-                { step: '01', title: 'Share Your Vision', desc: 'Choose stone, metal & upload reference photos' },
-                { step: '02', title: '3D CAD & Craft Quote', desc: 'Receive tailored design renders within 24–48 hrs' },
-                { step: '03', title: 'Handcrafted Delivery', desc: 'IGI certified bespoke piece delivered safely' },
-              ].map((s) => (
-                <div
-                  key={s.step}
-                  className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-xs"
-                >
-                  <span className="text-[10px] font-bold tracking-[0.22em] text-[#d3c8ff]">
-                    STEP {s.step}
-                  </span>
-                  <p className="mt-0.5 text-xs font-semibold text-white">{s.title}</p>
-                  <p className="mt-0.5 text-[11px] text-[#e8e5ff]/80">{s.desc}</p>
-                </div>
-              ))}
-            </div>
+      <main className="flex-1 bg-white">
+        {/* Clean Editorial Header Strip */}
+        <section className="border-b border-[#eceaf6] bg-[#faf9ff]">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 text-center space-y-2">
+            <h1 className="fb-brand-font text-2xl sm:text-3xl font-semibold tracking-tight text-[#241b52]">
+              Design Your Custom Jewellery
+            </h1>
+            <p className="mx-auto max-w-xl text-xs sm:text-sm text-[#5a527a] leading-relaxed">
+              Share your sketch, preferred stones, metal purity, and notes. Our design consultants will prepare a bespoke CAD concept and quote.
+            </p>
           </div>
         </section>
 
         {/* Inquiry Form Section */}
-        <section className="mx-auto max-w-[1040px] px-3 sm:px-6 lg:px-10 py-8 sm:py-12">
+        <section className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
           {submitted ? (
-            <div className="rounded-2xl border border-[#eceaf6] bg-white p-8 sm:p-12 text-center shadow-xs space-y-4">
+            <div className="rounded-2xl border border-[#eceaf6] bg-[#faf9ff]/60 p-8 sm:p-12 text-center shadow-2xs space-y-4">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#eae8ff] text-[#6f57d2]">
                 <HiOutlineCheckCircle className="h-8 w-8" />
               </div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#6f57d2]">
-                Bespoke Request Received
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
+                Request Received
               </p>
-              <h2 className="fb-brand-font text-2xl sm:text-3xl font-medium text-[#241b52]">
+              <h2 className="fb-brand-font text-2xl font-semibold tracking-tight text-[#241b52]">
                 Thank You for Crafting With Us
               </h2>
               <p className="mx-auto max-w-md text-xs sm:text-sm text-[#5a527a] leading-relaxed">
-                Our master design consultant has received your custom jewellery requirements and will contact you shortly on{' '}
+                Our design consultant has received your custom jewellery requirements and will contact you shortly at{' '}
                 <span className="font-semibold text-[#241b52]">{formData.email}</span>.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
@@ -345,90 +323,78 @@ export default function CustomDesign({ storeSettings }) {
                 </button>
                 <Link
                   to="/shop"
-                  className="rounded-full border border-[#d9d4f5] bg-white px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:bg-[#eae8ff]/50 transition"
+                  className="rounded-full border border-[#d9d4f5] bg-white px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:bg-[#faf9ff] transition"
                 >
-                  Explore Ready Creations
+                  Explore Creations
                 </Link>
               </div>
             </div>
           ) : (
             <form
               onSubmit={handleSubmit}
-              className="rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-9 shadow-xs space-y-8"
+              className="rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-8 shadow-2xs space-y-7"
             >
-              <div className="border-b border-[#eceaf6] pb-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#6f57d2]">
-                  Bespoke Consultation Form
-                </p>
-                <h2 className="fb-brand-font text-xl sm:text-2xl font-medium text-[#241b52] mt-0.5">
-                  Tell Us About Your Dream Piece
-                </h2>
-              </div>
-
-              {/* 1. Customer Contact Details */}
+              {/* Contact Information */}
               <div className="space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#241b52]">
-                  1. Your Contact Details
-                </h3>
+                <div className="border-b border-[#f0eef9] pb-2.5">
+                  <h2 className="text-sm font-semibold text-[#241b52]">Contact Information</h2>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-[#241b52] mb-1.5">
-                      Full Name *
+                    <label className="block text-xs font-medium text-[#3d355e] mb-1.5">
+                      Full Name <span className="text-[#6f57d2]">*</span>
                     </label>
                     <input
                       type="text"
                       value={formData.name}
                       onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
-                      placeholder="Enter your name"
-                      className="w-full h-10 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] px-3.5 text-xs text-[#241b52] placeholder:text-[#8b84a8] focus:border-[#6f57d2] focus:bg-white focus:outline-none"
+                      placeholder="Enter your full name"
+                      className="w-full h-10 rounded-xl border border-[#dcd7f3] bg-white px-3.5 text-xs sm:text-sm text-[#241b52] placeholder:text-[#8b84a8] focus:border-[#6f57d2] focus:outline-none transition"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#241b52] mb-1.5">
-                      Email Address *
+                    <label className="block text-xs font-medium text-[#3d355e] mb-1.5">
+                      Email Address <span className="text-[#6f57d2]">*</span>
                     </label>
                     <input
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
                       placeholder="you@example.com"
-                      className="w-full h-10 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] px-3.5 text-xs text-[#241b52] placeholder:text-[#8b84a8] focus:border-[#6f57d2] focus:bg-white focus:outline-none"
+                      className="w-full h-10 rounded-xl border border-[#dcd7f3] bg-white px-3.5 text-xs sm:text-sm text-[#241b52] placeholder:text-[#8b84a8] focus:border-[#6f57d2] focus:outline-none transition"
+                      required
+                    />
+                  </div>
+                  <div className="sm:col-span-2 max-w-md">
+                    <label className="block text-xs font-medium text-[#3d355e] mb-1.5">
+                      Phone / WhatsApp Number <span className="text-[#6f57d2]">*</span>
+                    </label>
+                    <PhoneInput
+                      value={formData.phone}
+                      onChange={(phone) => setFormData((p) => ({ ...p, phone }))}
+                      countryCode={countryCode}
+                      onCountryCodeChange={setCountryCode}
+                      placeholder="Phone number"
+                      variant="lavender"
+                      className="h-10 !bg-white"
+                      inputClassName="!text-xs sm:!text-sm !text-[#241b52] placeholder:text-[#8b84a8]"
                       required
                     />
                   </div>
                 </div>
-
-                <div className="max-w-md">
-                  <label className="block text-xs font-semibold text-[#241b52] mb-1.5">
-                    Phone / WhatsApp Number *
-                  </label>
-                  <PhoneInput
-                    value={formData.phone}
-                    onChange={(phone) => setFormData((p) => ({ ...p, phone }))}
-                    countryCode={countryCode}
-                    onCountryCodeChange={(code) => setCountryCode(code)}
-                    placeholder="Phone number"
-                    variant="lavender"
-                    accentColor="#6f57d2"
-                    buttonClassName="flex h-full items-center gap-1.5 px-3 text-xs font-medium text-[#241b52] hover:bg-[#eae8ff]/50 border-r border-[#dcd7f3] rounded-l-xl outline-none cursor-pointer select-none"
-                    inputClassName="text-xs text-[#241b52] placeholder:text-[#8b84a8]"
-                    className="h-10"
-                    required
-                  />
-                </div>
               </div>
 
-              {/* 2. Jewellery Specifications */}
-              <div className="space-y-5 border-t border-[#eceaf6] pt-6">
-                <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#241b52]">
-                  2. Bespoke Specifications
-                </h3>
+              {/* Design Specifications */}
+              <div className="space-y-5">
+                <div className="border-b border-[#f0eef9] pb-2.5">
+                  <h2 className="text-sm font-semibold text-[#241b52]">Design Specifications</h2>
+                </div>
 
                 {/* Jewellery Types */}
                 <div>
-                  <label className="block text-xs font-semibold text-[#241b52] mb-2">
-                    Jewellery Type(s) *
+                  <label className="block text-xs font-medium text-[#3d355e] mb-2">
+                    Jewellery Type(s) <span className="text-[#6f57d2]">*</span>
                   </label>
                   <div className="flex flex-wrap gap-2">
                     {JEWELLERY_TYPES.map((typeName) => {
@@ -438,10 +404,10 @@ export default function CustomDesign({ storeSettings }) {
                           key={typeName}
                           type="button"
                           onClick={() => toggleType(typeName)}
-                          className={`rounded-full border px-4 py-2 text-xs font-medium transition cursor-pointer ${
+                          className={`rounded-lg border px-3.5 py-2 text-xs transition cursor-pointer ${
                             active
-                              ? 'border-[#6f57d2] bg-[#241b52] text-white shadow-xs'
-                              : 'border-[#dcd7f3] bg-[#fcfbff] text-[#241b52] hover:border-[#6f57d2] hover:bg-[#eae8ff]/50'
+                              ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                              : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
                           }`}
                         >
                           {typeName}
@@ -456,8 +422,8 @@ export default function CustomDesign({ storeSettings }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {stoneOptions.length > 0 && (
                       <div>
-                        <label className="block text-xs font-semibold text-[#241b52] mb-2">
-                          Preferred Stone *
+                        <label className="block text-xs font-medium text-[#3d355e] mb-2">
+                          Preferred Stone <span className="text-[#6f57d2]">*</span>
                         </label>
                         <div className="flex flex-wrap gap-2">
                           {stoneOptions.map((stone) => {
@@ -467,10 +433,10 @@ export default function CustomDesign({ storeSettings }) {
                                 key={stone}
                                 type="button"
                                 onClick={() => setFormData((p) => ({ ...p, stoneType: stone }))}
-                                className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                                className={`rounded-lg border px-3.5 py-2 text-xs transition cursor-pointer ${
                                   active
-                                    ? 'border-[#6f57d2] bg-[#eae8ff] text-[#241b52] font-semibold ring-1 ring-[#6f57d2]'
-                                    : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
+                                    ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                                    : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
                                 }`}
                               >
                                 {stone}
@@ -483,8 +449,8 @@ export default function CustomDesign({ storeSettings }) {
 
                     {metalOptions.length > 0 && (
                       <div>
-                        <label className="block text-xs font-semibold text-[#241b52] mb-2">
-                          Metal & Purity *
+                        <label className="block text-xs font-medium text-[#3d355e] mb-2">
+                          Metal &amp; Purity <span className="text-[#6f57d2]">*</span>
                         </label>
                         <div className="flex flex-wrap gap-2">
                           {metalOptions.map((metal) => {
@@ -494,10 +460,10 @@ export default function CustomDesign({ storeSettings }) {
                                 key={metal}
                                 type="button"
                                 onClick={() => setFormData((p) => ({ ...p, metalType: metal }))}
-                                className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                                className={`rounded-lg border px-3.5 py-2 text-xs transition cursor-pointer ${
                                   active
-                                    ? 'border-[#6f57d2] bg-[#eae8ff] text-[#241b52] font-semibold ring-1 ring-[#6f57d2]'
-                                    : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
+                                    ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                                    : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
                                 }`}
                               >
                                 {metal}
@@ -512,8 +478,8 @@ export default function CustomDesign({ storeSettings }) {
 
                 {/* Budget Range */}
                 <div>
-                  <label className="block text-xs font-semibold text-[#241b52] mb-2">
-                    Estimated Budget *
+                  <label className="block text-xs font-medium text-[#3d355e] mb-2">
+                    Estimated Budget <span className="text-[#6f57d2]">*</span>
                   </label>
                   <div className="flex flex-wrap gap-2">
                     {BUDGET_OPTIONS.map((budgetOption) => {
@@ -523,10 +489,10 @@ export default function CustomDesign({ storeSettings }) {
                           key={budgetOption}
                           type="button"
                           onClick={() => setFormData((p) => ({ ...p, budget: budgetOption }))}
-                          className={`rounded-full border px-4 py-2 text-xs font-medium transition cursor-pointer ${
+                          className={`rounded-lg border px-3.5 py-2 text-xs transition cursor-pointer ${
                             active
-                              ? 'border-[#6f57d2] bg-[#241b52] text-white'
-                              : 'border-[#dcd7f3] bg-[#fcfbff] text-[#5a527a] hover:border-[#6f57d2] hover:text-[#241b52]'
+                              ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                              : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
                           }`}
                         >
                           {budgetOption}
@@ -537,15 +503,15 @@ export default function CustomDesign({ storeSettings }) {
                 </div>
               </div>
 
-              {/* 3. Inspiration Images & Notes */}
-              <div className="space-y-4 border-t border-[#eceaf6] pt-6">
-                <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#241b52]">
-                  3. Inspiration Photos & Design Notes
-                </h3>
+              {/* Inspiration Images & Notes */}
+              <div className="space-y-4">
+                <div className="border-b border-[#f0eef9] pb-2.5">
+                  <h2 className="text-sm font-semibold text-[#241b52]">Reference Images &amp; Notes</h2>
+                </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#241b52] mb-2">
-                    Reference Images (Sketches, Photos, Screenshots)
+                  <label className="block text-xs font-medium text-[#3d355e] mb-2">
+                    Upload Sketches, Photos, or Screenshots (Optional)
                   </label>
                   <div
                     onDragOver={(e) => {
@@ -562,10 +528,10 @@ export default function CustomDesign({ storeSettings }) {
                       handleFilesSelected(e.dataTransfer.files);
                     }}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition cursor-pointer ${
+                    className={`flex flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center transition cursor-pointer ${
                       dragging
-                        ? 'border-[#6f57d2] bg-[#eae8ff]/60'
-                        : 'border-[#d6cff3] bg-[#faf9ff] hover:border-[#6f57d2]'
+                        ? 'border-[#6f57d2] bg-[#f3f0fc]'
+                        : 'border-[#d6cff3] bg-[#fcfbfe] hover:border-[#6f57d2]'
                     }`}
                   >
                     <input
@@ -579,11 +545,14 @@ export default function CustomDesign({ storeSettings }) {
                       }}
                       className="sr-only"
                     />
-                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#eae8ff] text-[#6f57d2] mb-2">
-                      <HiOutlineUpload className="h-5 w-5" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1eeff] text-[#6f57d2] mb-2">
+                      <HiOutlineUpload className="h-4.5 w-4.5" />
                     </div>
-                    <p className="text-xs font-semibold text-[#241b52]">
-                      Click or drag images here to upload
+                    <p className="text-xs font-medium text-[#241b52]">
+                      Click or drag reference images here to upload
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#7c749d]">
+                      PNG, JPG or WEBP up to 12MB per file
                     </p>
                   </div>
 
@@ -628,7 +597,7 @@ export default function CustomDesign({ storeSettings }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#241b52] mb-1.5">
+                  <label className="block text-xs font-medium text-[#3d355e] mb-1.5">
                     Additional Notes / Preferences
                   </label>
                   <textarea
@@ -636,19 +605,19 @@ export default function CustomDesign({ storeSettings }) {
                     value={formData.comments}
                     onChange={(e) => setFormData((p) => ({ ...p, comments: e.target.value }))}
                     placeholder="Share diamond cut, carat weight, engraving details, ring size, or target occasion date..."
-                    className="w-full rounded-xl border border-[#dcd7f3] bg-[#fcfbff] p-3.5 text-xs text-[#241b52] placeholder:text-[#8b84a8] focus:border-[#6f57d2] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[#dcd7f3] bg-white p-3.5 text-xs sm:text-sm text-[#241b52] placeholder:text-[#8b84a8] focus:border-[#6f57d2] focus:outline-none transition"
                   />
                 </div>
               </div>
 
               {/* Submit Footer */}
-              <div className="flex justify-center border-t border-[#eceaf6] pt-5">
+              <div className="flex items-center justify-center border-t border-[#f0eef9] pt-5">
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center justify-center rounded-full bg-[#241b52] px-8 py-3 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
+                  className="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-[#241b52] px-8 py-3 text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#34286e] disabled:opacity-50 transition cursor-pointer"
                 >
-                  {submitting ? 'Submitting Inquiry…' : 'Submit Custom Design Request'}
+                  {submitting ? 'Submitting Request…' : 'Submit Custom Design Request'}
                 </button>
               </div>
             </form>

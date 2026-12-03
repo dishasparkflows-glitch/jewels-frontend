@@ -143,7 +143,6 @@ export default function OrderSuccess() {
               </h3>
               <div className="space-y-3 sm:space-y-4">
                 {order.items?.map((item, idx) => {
-                  const isDiamond = item.itemType === 'diamond';
                   const refDoc = item.refId && typeof item.refId === 'object' ? item.refId : null;
                   const slug =
                     refDoc?.basicInfo?.slug ||
@@ -156,9 +155,7 @@ export default function OrderSuccess() {
                     (typeof item.refId === 'string' ? item.refId : null) ||
                     item.id;
                   const target = slug || id;
-                  const productLink = target
-                    ? (isDiamond ? `/diamond/${encodeURIComponent(target)}` : `/product/${encodeURIComponent(target)}`)
-                    : null;
+                  const productLink = target ? `/product/${encodeURIComponent(target)}` : null;
 
                   const imageUrl =
                     item.image?.url ||

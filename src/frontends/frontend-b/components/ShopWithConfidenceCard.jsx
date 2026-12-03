@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
+  HiOutlineDocumentText,
+  HiOutlineEye,
   HiOutlineRefresh,
   HiOutlineShieldCheck,
   HiOutlineTruck,
@@ -40,6 +42,8 @@ export default function ShopWithConfidenceCard({
   storeSettings,
   className = '',
   compact = false,
+  certificateUrl = '',
+  onOpenCertificate,
 }) {
   const [brokenImages, setBrokenImages] = useState({});
 
@@ -50,42 +54,95 @@ export default function ShopWithConfidenceCard({
       .sort((a, b) => (Number(a?.order) || 0) - (Number(b?.order) || 0));
   }, [storeSettings?.trustBadges]);
 
-  if (badges.length === 0) return null;
+  const showCertificate = Boolean(compact && certificateUrl);
+  const isCertPdf = /\.pdf(?:[?#]|$)/i.test(certificateUrl);
+
+  if (badges.length === 0 && !showCertificate) return null;
 
   if (compact) {
     return (
       <div
         className={`rounded-xl border border-[#eceaf6] bg-[#faf9fd] px-3.5 py-3 sm:px-4 sm:py-3.5 ${className}`}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2.5">
-          {badges.map((badge, idx) => {
-            const key = `${badge.title}-${idx}`;
-            const imgUrl = badge.image?.url?.trim();
-            const showImg = Boolean(imgUrl && !brokenImages[key]);
+        <div
+          className={`flex flex-col md:flex-row items-center md:items-stretch gap-3.5 md:gap-5 ${
+            badges.length > 0 && showCertificate
+              ? 'divide-y md:divide-y-0 md:divide-x divide-[#e7e4f4]'
+              : ''
+          }`}
+        >
+          {badges.length > 0 && (
+            <div
+              className={`flex-1 w-full grid gap-x-3.5 gap-y-3 items-center content-center ${
+                showCertificate ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+              }`}
+            >
+              {badges.map((badge, idx) => {
+                const key = `${badge.title}-${idx}`;
+                const imgUrl = badge.image?.url?.trim();
+                const showImg = Boolean(imgUrl && !brokenImages[key]);
 
-            return (
-              <div key={key} className="flex items-center gap-2 min-w-0">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white border border-[#e7e4f4] overflow-hidden">
-                  {showImg ? (
-                    <img
-                      src={imgUrl}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 object-contain"
-                      onError={() =>
-                        setBrokenImages((prev) => ({ ...prev, [key]: true }))
-                      }
-                    />
-                  ) : (
-                    <FallbackBadgeIcon title={badge.title} />
-                  )}
-                </span>
-                <span className="text-[11px] font-medium leading-tight text-[#3d355e] truncate">
-                  {badge.title}
-                </span>
-              </div>
-            );
-          })}
+                return (
+                  <div key={key} className="flex items-center gap-2 min-w-0">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white border border-[#e7e4f4] overflow-hidden">
+                      {showImg ? (
+                        <img
+                          src={imgUrl}
+                          alt=""
+                          aria-hidden="true"
+                          className="h-4 w-4 object-contain"
+                          onError={() =>
+                            setBrokenImages((prev) => ({ ...prev, [key]: true }))
+                          }
+                        />
+                      ) : (
+                        <FallbackBadgeIcon title={badge.title} />
+                      )}
+                    </span>
+                    <span className="text-[11px] font-medium leading-snug text-[#3d355e] break-words">
+                      {badge.title}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {showCertificate && (
+            <div
+              className={`w-full md:w-[144px] shrink-0 flex flex-col items-center justify-center ${
+                badges.length > 0 ? 'pt-3 md:pt-0 md:pl-5' : ''
+              }`}
+            >
+              <button
+                type="button"
+                onClick={onOpenCertificate}
+                className="group border border-[#e3dff4] bg-white p-1.5 rounded-lg shadow-2xs hover:shadow-md hover:border-[#6f57d2]/45 transition-all cursor-pointer max-w-[126px]"
+                title="Click to view full certificate"
+              >
+                {isCertPdf ? (
+                  <div className="flex h-16 w-24 flex-col items-center justify-center gap-1 rounded bg-[#faf9ff] text-[#6f57d2]">
+                    <HiOutlineDocumentText className="h-6 w-6" />
+                    <span className="text-[9px] font-bold uppercase tracking-wider">PDF</span>
+                  </div>
+                ) : (
+                  <img
+                    src={certificateUrl}
+                    alt="Certificate Preview"
+                    className="w-full h-auto max-h-[78px] object-contain group-hover:scale-105 transition-transform duration-200"
+                  />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onOpenCertificate}
+                className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#241b52] hover:text-[#6f57d2] transition-colors cursor-pointer"
+              >
+                <HiOutlineEye className="w-3.5 h-3.5 shrink-0 text-[#6f57d2]" />
+                <span>View Certificate</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -156,4 +213,6 @@ ShopWithConfidenceCard.propTypes = {
   storeSettings: PropTypes.object,
   className: PropTypes.string,
   compact: PropTypes.bool,
+  certificateUrl: PropTypes.string,
+  onOpenCertificate: PropTypes.func,
 };

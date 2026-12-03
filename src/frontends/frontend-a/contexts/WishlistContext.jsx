@@ -265,11 +265,7 @@ export const WishlistProvider = ({ children }) => {
     const refId = String(product.refId || product._id || product.id || '').trim();
     if (!refId) return false;
 
-    const itemType =
-      String(product.itemType || '').toLowerCase() === 'diamond' ||
-      product.productType === 'diamond'
-        ? 'diamond'
-        : 'product';
+    const itemType = 'product';
 
     // Determine actual current status accurately
     const wasWishlisted =
@@ -312,7 +308,7 @@ export const WishlistProvider = ({ children }) => {
 
     if (accessToken || currentUser) {
       try {
-        const res = await wishlistAPI.toggle({ refId, itemType });
+        const res = await wishlistAPI.toggle({ refId });
         const result = res?.data?.data || {};
 
         if (result.isWishlisted !== undefined) {

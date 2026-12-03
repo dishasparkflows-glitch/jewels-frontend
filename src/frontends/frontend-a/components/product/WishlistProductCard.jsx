@@ -23,14 +23,13 @@ export default function WishlistProductCard({ item, onRemove }) {
   if (!item) return null;
 
   const id = String(item.refId || item._id || '');
-  const isDiamond = Boolean(item.itemType === 'diamond' || item.productType === 'diamond');
-  const itemType = isDiamond ? 'diamond' : 'product';
-  const name = item.basicInfo?.title || (isDiamond ? 'Certified Diamond' : 'Jewellery');
+  const itemType = 'product';
+  const name = item.basicInfo?.title || 'Jewellery';
   const slug = item.basicInfo?.slug || '';
-  const productPath = isDiamond
-    ? `/diamond/${encodeURIComponent(slug || id)}`
-    : slug
-      ? `/product/${encodeURIComponent(slug)}`
+  const productPath = slug
+    ? `/product/${encodeURIComponent(slug)}`
+    : id
+      ? `/product/${encodeURIComponent(id)}`
       : '/shop';
 
   // Metal colors from backend
@@ -59,11 +58,12 @@ export default function WishlistProductCard({ item, onRemove }) {
 
   // Pricing from backend
   const isSilver = item.productType === 'silver';
+  const isDiamond = item.productType === 'diamond';
   const minPrice = Number(item.pricing?.minPrice || 0);
   const maxPrice = Number(item.pricing?.maxPrice || 0);
   const salePrice = Number(item.pricing?.salePrice || minPrice || 0);
   const mrp = Number(item.pricing?.mrp || 0);
-  const hasRange = !isSilver && minPrice > 0 && maxPrice > 0 && maxPrice > minPrice;
+  const hasRange = !isSilver && !isDiamond && minPrice > 0 && maxPrice > 0 && maxPrice > minPrice;
   const hasDiscount = mrp > salePrice;
   const unitPrice = salePrice || minPrice || mrp || 0;
 
@@ -75,23 +75,20 @@ export default function WishlistProductCard({ item, onRemove }) {
 
     try {
       const activeColorId = activeColor?._id || activeColor?.id || null;
-      const selectedMetalStr = isDiamond ? '' : (activeColorName || (isSilver ? 'Silver' : 'Gold'));
+      const selectedMetalStr = activeColorName || (isSilver ? 'Silver' : (!isDiamond ? 'Gold' : ''));
       const selectedAttributes = {};
-      if (isDiamond) {
-        if (item.diamondType) selectedAttributes.diamondType = item.diamondType;
-        if (item.shape) selectedAttributes.diamondShape = item.shape;
-        if (item.color) selectedAttributes.diamondColor = item.color;
-        if (item.clarity) selectedAttributes.diamondClarity = item.clarity;
-        if (item.carat) selectedAttributes.caratWeight = item.carat;
-      } else {
-        if (activeColorId) {
-          selectedAttributes.metalColor = activeColorId;
-        }
-        if (isSilver) {
-          selectedAttributes.metalPurity = 'Silver';
-          if (!selectedAttributes.metalColor) {
-            selectedAttributes.metalColor = 'Silver';
-          }
+      if (item.diamondType) selectedAttributes.diamondType = item.diamondType;
+      if (item.shape) selectedAttributes.diamondShape = item.shape;
+      if (item.color) selectedAttributes.diamondColor = item.color;
+      if (item.clarity) selectedAttributes.diamondClarity = item.clarity;
+      if (item.carat) selectedAttributes.caratWeight = item.carat;
+      if (activeColorId) {
+        selectedAttributes.metalColor = activeColorId;
+      }
+      if (isSilver) {
+        selectedAttributes.metalPurity = 'Silver';
+        if (!selectedAttributes.metalColor) {
+          selectedAttributes.metalColor = 'Silver';
         }
       }
 

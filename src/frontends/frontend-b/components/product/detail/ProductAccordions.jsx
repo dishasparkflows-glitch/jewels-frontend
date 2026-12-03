@@ -51,7 +51,6 @@ export default function ProductAccordions({
   product = {},
   specsList = [],
   storeSettings = null,
-  onOpenCertificate,
 }) {
   const [openAccordions, setOpenAccordions] = useState({});
   const toggleAccordion = (key) => {
@@ -125,15 +124,6 @@ export default function ProductAccordions({
                   </div>
                 ))}
               </div>
-              {product?.certificateImage?.url && (
-                <button
-                  type="button"
-                  onClick={onOpenCertificate}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6f57d2] hover:underline underline-offset-2 cursor-pointer"
-                >
-                  View Sample Certificate →
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -213,5 +203,4 @@ ProductAccordions.propTypes = {
     })
   ),
   storeSettings: PropTypes.object,
-  onOpenCertificate: PropTypes.func,
 };

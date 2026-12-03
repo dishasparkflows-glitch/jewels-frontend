@@ -33,7 +33,6 @@ function normalizeCardItem(item) {
     pushImg(metalColors[0].firstPhoto);
   }
 
-  const isDiamond = Boolean(item?.itemType === 'diamond' || item?.productType === 'diamond');
   const defaultColor =
     metalColors.find((c) => /yellow/i.test(c?.name || '')) || metalColors[0] || null;
 
@@ -41,7 +40,7 @@ function normalizeCardItem(item) {
     ...item,
     _id: id,
     refId: id,
-    itemType: isDiamond ? 'diamond' : 'product',
+    itemType: 'product',
     images: collectedImages,
     defaultColor,
     metalColors,
@@ -172,19 +171,17 @@ export default function Wishlist({ storeSettings }) {
     const unitPrice = Number(
       cardItem?.pricing?.salePrice || cardItem?.pricing?.minPrice || getProductPrice(cardItem) || 0
     );
-    const isDiamond = cardItem.itemType === 'diamond';
     const isSilver = cardItem?.productType === 'silver';
-    const selectedMetal = isDiamond
-      ? ''
-      : cardItem?.defaultColor?.name || (isSilver ? 'Silver' : 'Gold');
+    const isDiamond = cardItem?.productType === 'diamond';
+    const selectedMetal =
+      cardItem?.defaultColor?.name || (isSilver ? 'Silver' : (!isDiamond ? 'Gold' : ''));
     const selectedAttributes = {};
-    if (isDiamond) {
-      if (cardItem.diamondType) selectedAttributes.diamondType = cardItem.diamondType;
-      if (cardItem.shape) selectedAttributes.diamondShape = cardItem.shape;
-      if (cardItem.color) selectedAttributes.diamondColor = cardItem.color;
-      if (cardItem.clarity) selectedAttributes.diamondClarity = cardItem.clarity;
-      if (cardItem.carat) selectedAttributes.caratWeight = cardItem.carat;
-    } else if (cardItem?.defaultColor?._id) {
+    if (cardItem.diamondType) selectedAttributes.diamondType = cardItem.diamondType;
+    if (cardItem.shape) selectedAttributes.diamondShape = cardItem.shape;
+    if (cardItem.color) selectedAttributes.diamondColor = cardItem.color;
+    if (cardItem.clarity) selectedAttributes.diamondClarity = cardItem.clarity;
+    if (cardItem.carat) selectedAttributes.caratWeight = cardItem.carat;
+    if (cardItem?.defaultColor?._id) {
       selectedAttributes.metalColor = cardItem.defaultColor._id;
     }
 
@@ -192,7 +189,7 @@ export default function Wishlist({ storeSettings }) {
     try {
       const res = await cartAPI.add({
         refId,
-        itemType: cardItem.itemType,
+        itemType: 'product',
         quantity: 1,
         price: unitPrice,
         totalItemPrice: unitPrice,

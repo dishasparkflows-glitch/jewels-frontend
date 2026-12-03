@@ -116,16 +116,15 @@ const resolveItemImage = (item) => {
 };
 
 const resolveProductLink = (item) => {
-  const isDiamond = item?.itemType === 'diamond';
   const refDoc = item?.refId && typeof item.refId === 'object' ? item.refId : null;
   const slug =
     refDoc?.basicInfo?.slug ||
     refDoc?.slug ||
     refDoc?.sku ||
-    (isDiamond ? item?.sku : null) ||
+    item?.sku ||
     item?.slug;
   if (slug) {
-    return isDiamond ? `/diamond/${encodeURIComponent(slug)}` : `/product/${encodeURIComponent(slug)}`;
+    return `/product/${encodeURIComponent(slug)}`;
   }
 
   const id =
@@ -133,7 +132,7 @@ const resolveProductLink = (item) => {
     (typeof item?.refId === 'string' ? item.refId : null) ||
     item?.id;
   if (id) {
-    return isDiamond ? `/diamond/${encodeURIComponent(id)}` : `/product/${encodeURIComponent(id)}`;
+    return `/product/${encodeURIComponent(id)}`;
   }
 
   return null;

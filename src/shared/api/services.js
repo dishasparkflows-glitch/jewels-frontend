@@ -311,8 +311,8 @@ export const wishlistAPI = {
   get: () => getOnce('/wishlist'),
   getCounts: () => getOnce('/cart/counts'),
   merge: (items) => api.post('/wishlist/merge', { items }),
-  toggle: ({ refId, itemType = 'product' }) => api.post('/wishlist/toggle', { refId, itemType }),
-  add: ({ refId, itemType = 'product' }) => api.post('/wishlist/add', { refId, itemType }),
+  toggle: ({ refId }) => api.post('/wishlist/toggle', { refId, itemType: 'product' }),
+  add: ({ refId }) => api.post('/wishlist/add', { refId, itemType: 'product' }),
   remove: (refId) => api.delete(`/wishlist/${refId}`),
   clear: () => api.delete('/wishlist'),
 };
@@ -325,7 +325,7 @@ export const cartAPI = {
   add: (payload) =>
     api.post('/cart/add', {
       refId: payload?.refId,
-      itemType: payload?.itemType || 'product',
+      itemType: 'product',
       quantity: Number(payload?.quantity) || 1,
       price: Number(payload?.price) || 0,
       totalItemPrice: Number(payload?.totalItemPrice) || Number(payload?.price) || 0,

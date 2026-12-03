@@ -53,7 +53,7 @@ export function useProductCard(product, options = {}) {
 
   const activeImage = cardImages[imageIndex] || color?.image || data.images[0] || '';
 
-  const isDiamond = Boolean(product?.itemType === 'diamond' || product?.productType === 'diamond');
+  const isDiamond = product?.productType === 'diamond';
 
   const isOrnate =
     !isDiamond &&
@@ -73,8 +73,8 @@ export function useProductCard(product, options = {}) {
 
   const rawSlug =
     product.basicInfo?.slug ||
-    (isDiamond ? (product.sku || String(product._id || product.id || '')) : '') ||
-    data.slug;
+    data.slug ||
+    (isDiamond ? (product.sku || String(product._id || product.id || '')) : '');
 
   const title =
     (isGroup && product.groupName) ||
@@ -88,11 +88,9 @@ export function useProductCard(product, options = {}) {
       ? title.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-')
       : String(product._id || product.id || data.id));
 
-  const href = isDiamond
-    ? `/diamond/${encodeURIComponent(slug)}`
-    : isOrnate
-      ? `/silver-collection/${encodeURIComponent(slug)}`
-      : `/product/${encodeURIComponent(slug)}`;
+  const href = isOrnate
+    ? `/silver-collection/${encodeURIComponent(slug)}`
+    : `/product/${encodeURIComponent(slug)}`;
 
   const [localWished, setLocalWished] = useState(() => {
     const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;

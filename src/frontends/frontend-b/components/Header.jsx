@@ -21,6 +21,7 @@ import VirtualAppointmentModal from './VirtualAppointmentModal';
 import { joinUserSocketRooms, onCartCountUpdate, onWishlistCountUpdate } from '../../../shared/services/socket';
 import { getProductDetailPath, getProductPrimaryImage, getProductPrice, getProductTitle } from '../utils/media';
 import { useAuth } from '../contexts/AuthContext';
+import { useBootstrapData } from '../contexts/BootstrapContext';
 import {
   prefetchCart,
   prefetchWishlist,
@@ -29,7 +30,55 @@ import {
 } from '../utils/storefrontCache';
 
 const EMPTY_ARRAY = [];
+const NAV_CATEGORIES_CACHE_KEY = 'neirah_fb_nav_categories_v1';
+const LOOKUP_CATEGORIES_CACHE_KEY = 'neirah_fb_lookup_categories_v1';
+const HAS_STORES_CACHE_KEY = 'neirah_fb_has_stores_v1';
+
 let cachedHasStores = null;
+let cachedNavCategories = null;
+let cachedLookupCategories = null;
+
+function readJsonCache(key) {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJsonCache(key, value) {
+  if (typeof window === 'undefined' || !Array.isArray(value) || value.length === 0) return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function readBooleanCache(key) {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeBooleanCache(key, value) {
+  if (typeof window === 'undefined' || typeof value !== 'boolean') return;
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function StoreLocationPinIcon({ className = 'w-4 h-4' }) {
   return (
@@ -52,8 +101,21 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
-  const [navCategories, setNavCategories] = useState([]);
-  const [lookupCategories, setLookupCategories] = useState([]);
+  const bootstrapData = useBootstrapData();
+  const bootstrapCategories = Array.isArray(bootstrapData?.categories)
+    ? bootstrapData.categories
+    : EMPTY_ARRAY;
+  const [navCategories, setNavCategories] = useState(
+    () =>
+      cachedNavCategories ||
+      (bootstrapCategories.length > 0 ? bootstrapCategories : null) ||
+      (categories.length > 0 ? categories : null) ||
+      readJsonCache(NAV_CATEGORIES_CACHE_KEY) ||
+      EMPTY_ARRAY
+  );
+  const [lookupCategories, setLookupCategories] = useState(
+    () => cachedLookupCategories || readJsonCache(LOOKUP_CATEGORIES_CACHE_KEY) || EMPTY_ARRAY
+  );
   const [activeNavId, setActiveNavId] = useState(null);
   const [expandedMobileNavId, setExpandedMobileNavId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -62,7 +124,9 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
   const [searchLoading, setSearchLoading] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
-  const [hasStores, setHasStores] = useState(() => cachedHasStores === true);
+  const [hasStores, setHasStores] = useState(
+    () => (cachedHasStores ?? readBooleanCache(HAS_STORES_CACHE_KEY)) === true
+  );
   const isStoresEnabled = storeSettings?.store?.showOnStorefront !== false;
   const showStoresOnStorefront = isStoresEnabled && hasStores;
   const [announcementIdx, setAnnouncementIdx] = useState(0);
@@ -190,12 +254,19 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
         const list = res?.data?.data;
         const found = Array.isArray(list) && list.length > 0;
         cachedHasStores = found;
+        writeBooleanCache(HAS_STORES_CACHE_KEY, found);
         setHasStores(found);
       })
       .catch(() => {
-        if (active) {
-          cachedHasStores = false;
-          setHasStores(false);
+        if (active && cachedHasStores === null) {
+          const fallbackStored = readBooleanCache(HAS_STORES_CACHE_KEY);
+          if (fallbackStored !== null) {
+            cachedHasStores = fallbackStored;
+            setHasStores(fallbackStored);
+          } else {
+            cachedHasStores = false;
+            setHasStores(false);
+          }
         }
       });
     return () => {
@@ -221,6 +292,14 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
     return () => window.clearInterval(timer);
   }, [announcements.length, storeSettings?.topAnnouncement?.autoplayInterval]);
 
+  useEffect(() => {
+    if (bootstrapCategories.length > 0) {
+      cachedNavCategories = bootstrapCategories;
+      writeJsonCache(NAV_CATEGORIES_CACHE_KEY, bootstrapCategories);
+      setNavCategories((prev) => (prev.length > 0 ? prev : bootstrapCategories));
+    }
+  }, [bootstrapCategories]);
+
   // Fetch navigation & lookup categories (for mega-menu promo banners)
   useEffect(() => {
     let active = true;
@@ -235,8 +314,20 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
       const lookupList = lookupRes.status === 'fulfilled' && Array.isArray(lookupRes.value?.data?.data)
         ? lookupRes.value.data.data
         : [];
-      setNavCategories(navList.length > 0 ? navList : lookupList);
-      setLookupCategories(lookupList);
+      const resolvedNav =
+        navList.length > 0
+          ? navList
+          : lookupList;
+      if (resolvedNav.length > 0) {
+        cachedNavCategories = resolvedNav;
+        writeJsonCache(NAV_CATEGORIES_CACHE_KEY, resolvedNav);
+        setNavCategories(resolvedNav);
+      }
+      if (lookupList.length > 0) {
+        cachedLookupCategories = lookupList;
+        writeJsonCache(LOOKUP_CATEGORIES_CACHE_KEY, lookupList);
+        setLookupCategories(lookupList);
+      }
     });
 
     return () => {
@@ -335,7 +426,12 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
   }, [lookupCategories, categories]);
 
   const allNavItems = useMemo(() => {
-    const source = navCategories.length > 0 ? navCategories : categories;
+    const source =
+      navCategories.length > 0
+        ? navCategories
+        : bootstrapCategories.length > 0
+          ? bootstrapCategories
+          : categories;
     const seenLabels = new Set();
     const dynamicItems = [];
 
@@ -367,7 +463,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
     });
 
     return dynamicItems;
-  }, [navCategories, categories, lookupById]);
+  }, [navCategories, bootstrapCategories, categories, lookupById]);
 
   const activeMegaItem = useMemo(
     () =>

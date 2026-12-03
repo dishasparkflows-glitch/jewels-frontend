@@ -181,8 +181,11 @@ export default function ProductDetail({ storeSettings }) {
     setWishlisted(isAuthenticated ? Boolean(product?.inWishlist) : false);
   }, [isAuthenticated, product?.inWishlist]);
 
-  const isSilver = product?.productType === 'silver' || Boolean(product?.isOrnate);
-  const isGold = !isSilver;
+  const isDiamond = product?.productType === 'diamond';
+  const isSilver = !isDiamond && (product?.productType === 'silver' || Boolean(product?.isOrnate));
+  const isGold = !isDiamond && !isSilver;
+  const certificateUrl = product?.certificateImage?.url || storeSettings?.certificateImage?.url || '';
+  const showCertificate = (product?.productType === 'gold' || isDiamond) && !isSilver && Boolean(certificateUrl);
   const isColorStone = useMemo(() => {
     if (product?.stoneConfigType === 'colorStone') return true;
     if (Array.isArray(product?.colorStoneRows) && product.colorStoneRows.length > 0) return true;
@@ -639,6 +642,7 @@ export default function ProductDetail({ storeSettings }) {
 
   // Price & breakup computation (shared across frontends)
   const priceBreakup = useMemo(() => {
+    if (!product || isDiamond) return null;
     return computeProductPriceBreakup({
       product,
       selectedVariant,
@@ -652,6 +656,7 @@ export default function ProductDetail({ storeSettings }) {
     });
   }, [
     product,
+    isDiamond,
     selectedVariant,
     selectedSizeObj,
     selectedPurity,
@@ -675,6 +680,20 @@ export default function ProductDetail({ storeSettings }) {
     const rows = [];
     const skuCode = selectedVariant?.sku || product?.basicInfo?.sku || '';
     if (skuCode) rows.push({ key: 'Product SKU', value: skuCode });
+    if (isDiamond) {
+      const dTypeName = referenceName(product?.typeId);
+      const dShapeName = referenceName(product?.shapeId);
+      const dColorName = referenceName(product?.colorId);
+      const dClarityName = referenceName(product?.clarityId);
+      const dCarat = Number(product?.carat ?? product?.pricing?.baseCarat ?? 0);
+      const dRate = Number(product?.rate ?? product?.pricing?.rate ?? 0);
+      if (dTypeName) rows.push({ key: 'Diamond Type', value: dTypeName });
+      if (dShapeName) rows.push({ key: 'Shape', value: dShapeName });
+      if (dCarat > 0) rows.push({ key: 'Carat Weight', value: `${dCarat} Ct` });
+      if (dColorName) rows.push({ key: 'Color Grade', value: dColorName });
+      if (dClarityName) rows.push({ key: 'Clarity Grade', value: dClarityName });
+      if (dRate > 0) rows.push({ key: 'Rate per Carat', value: `${formatInr(dRate)}/ct` });
+    }
     if (isGold && selectedPurity) rows.push({ key: 'Metal Purity', value: selectedPurity });
     if (selectedColor) rows.push({ key: 'Metal Tone', value: selectedColor });
     if (priceBreakup?.metalWeight > 0) {
@@ -730,6 +749,7 @@ export default function ProductDetail({ storeSettings }) {
     selectedQuality,
     isGold,
     isSilver,
+    isDiamond,
     isColorStone,
     hasSideColorStone,
   ]);
@@ -791,27 +811,35 @@ export default function ProductDetail({ storeSettings }) {
       .split('·')
       .map((s) => s.trim())
       .filter(Boolean);
-    const resolvedCarat =
-      Number(selectedCarat) ||
-      Number(priceBreakup?.diamondCarat) ||
-      Number(selectedVariant?.centerDiamondWeight || selectedVariant?.caratWeight) ||
-      0;
-    const resolvedShape =
-      referenceName(selectedVariant?.diamondShape || selectedVariant?.diamondShapeId) ||
-      referenceName(product?.centerDiamondRows?.[0]?.diamondShapeId) ||
-      '';
+    const resolvedCarat = isDiamond
+      ? Number(product?.carat ?? product?.pricing?.baseCarat ?? 0)
+      : (Number(selectedCarat) ||
+        Number(priceBreakup?.diamondCarat) ||
+        Number(selectedVariant?.centerDiamondWeight || selectedVariant?.caratWeight) ||
+        0);
+    const resolvedShape = isDiamond
+      ? (referenceName(product?.shapeId) || '')
+      : (referenceName(selectedVariant?.diamondShape || selectedVariant?.diamondShapeId) ||
+        referenceName(product?.centerDiamondRows?.[0]?.diamondShapeId) ||
+        '');
+    const resolvedDiamondType = isDiamond
+      ? (referenceName(product?.typeId) || '')
+      : (!isSilver && diamondType ? diamondType : '');
+    const resolvedDiamondColor = isDiamond
+      ? (referenceName(product?.colorId) || '')
+      : qColor;
+    const resolvedDiamondClarity = isDiamond
+      ? (referenceName(product?.clarityId) || '')
+      : (qClarity || (qColor && !qClarity ? qColor : ''));
 
     const selectedAttributes = {
       ...(isGold && selectedPurity ? { metalPurity: selectedPurity } : {}),
       ...(isSilver ? { metalPurity: 'Silver' } : {}),
       ...(selectedColor ? { metalColor: selectedColor } : {}),
-      ...(!isSilver && diamondType ? { diamondType } : {}),
+      ...(resolvedDiamondType ? { diamondType: resolvedDiamondType } : {}),
       ...(resolvedShape ? { diamondShape: resolvedShape } : {}),
-      ...(qColor && qClarity
-        ? { diamondColor: qColor, diamondClarity: qClarity }
-        : qColor
-          ? { diamondClarity: qColor }
-          : {}),
+      ...(resolvedDiamondColor ? { diamondColor: resolvedDiamondColor } : {}),
+      ...(resolvedDiamondClarity ? { diamondClarity: resolvedDiamondClarity } : {}),
       ...(resolvedCarat > 0 ? { caratWeight: resolvedCarat } : {}),
       ...(sizeName ? { size: sizeName, sizeRange: sizeName } : {}),
     };
@@ -822,7 +850,7 @@ export default function ProductDetail({ storeSettings }) {
       quantity: 1,
       price: Number(currentPrice) || 0,
       totalItemPrice: Number(currentPrice) || 0,
-      selectedMetal: isSilver ? 'Silver' : [selectedPurity, selectedColor].filter(Boolean).join(' '),
+      selectedMetal: isSilver ? 'Silver' : isDiamond ? '' : [selectedPurity, selectedColor].filter(Boolean).join(' '),
       selectedSize: sizeName,
       selectedQuality: selectedQuality || '',
       selectedCarat: resolvedCarat > 0 ? `${resolvedCarat} Ct` : '',
@@ -1053,32 +1081,78 @@ export default function ProductDetail({ storeSettings }) {
 
               <ProductOffersSection coupons={coupons} />
 
-              {/* Unified Configuration Card */}
-              <ProductVariantSelectors
-                product={product}
-                colors={colors}
-                selectedColor={selectedColor}
-                onSelectColor={setSelectedColor}
-                isGold={isGold}
-                purities={purities}
-                selectedPurity={selectedPurity}
-                onSelectPurity={setSelectedPurity}
-                isCenterDriven={isCenterDriven}
-                isColorStone={isColorStone}
-                carats={carats}
-                selectedCarat={selectedCarat}
-                onSelectCarat={setSelectedCarat}
-                qualities={qualities}
-                sideDiamondQualities={sideDiamondQualities}
-                selectedQuality={selectedQuality}
-                onSelectQuality={setSelectedQuality}
-                diamondType={diamondType}
-                priceBreakup={priceBreakup}
-                sortedSizes={sortedSizes}
-                selectedSize={selectedSize}
-                onSelectSize={setSelectedSize}
-                onOpenSizeChart={() => setSizeChartOpen(true)}
-              />
+              {/* Loose Diamond Specifications Card OR Unified Configuration Card */}
+              {isDiamond ? (
+                <div className="rounded-2xl border border-[#eceaf6] bg-[#fcfbfe] p-4 space-y-2.5">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
+                    Diamond Specifications
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                    {referenceName(product?.typeId) && (
+                      <div className="rounded-xl border border-[#eceaf6] bg-white px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#8e88ad]">Origin</span>
+                        <span className="font-semibold text-[#241b52]">{referenceName(product?.typeId)}</span>
+                      </div>
+                    )}
+                    {referenceName(product?.shapeId) && (
+                      <div className="rounded-xl border border-[#eceaf6] bg-white px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#8e88ad]">Shape</span>
+                        <span className="font-semibold text-[#241b52]">{referenceName(product?.shapeId)}</span>
+                      </div>
+                    )}
+                    {Number(product?.carat ?? product?.pricing?.baseCarat ?? 0) > 0 && (
+                      <div className="rounded-xl border border-[#eceaf6] bg-white px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#8e88ad]">Carat</span>
+                        <span className="font-semibold text-[#241b52]">{product?.carat ?? product?.pricing?.baseCarat} Ct</span>
+                      </div>
+                    )}
+                    {referenceName(product?.colorId) && (
+                      <div className="rounded-xl border border-[#eceaf6] bg-white px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#8e88ad]">Color</span>
+                        <span className="font-semibold text-[#241b52]">{referenceName(product?.colorId)}</span>
+                      </div>
+                    )}
+                    {referenceName(product?.clarityId) && (
+                      <div className="rounded-xl border border-[#eceaf6] bg-white px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#8e88ad]">Clarity</span>
+                        <span className="font-semibold text-[#241b52]">{referenceName(product?.clarityId)}</span>
+                      </div>
+                    )}
+                    {Number(product?.rate ?? product?.pricing?.rate ?? 0) > 0 && (
+                      <div className="rounded-xl border border-[#eceaf6] bg-white px-3 py-2">
+                        <span className="block text-[10px] uppercase tracking-wider text-[#8e88ad]">Rate / Ct</span>
+                        <span className="font-semibold text-[#241b52]">{formatInr(product?.rate ?? product?.pricing?.rate)}/ct</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <ProductVariantSelectors
+                  product={product}
+                  colors={colors}
+                  selectedColor={selectedColor}
+                  onSelectColor={setSelectedColor}
+                  isGold={isGold}
+                  purities={purities}
+                  selectedPurity={selectedPurity}
+                  onSelectPurity={setSelectedPurity}
+                  isCenterDriven={isCenterDriven}
+                  isColorStone={isColorStone}
+                  carats={carats}
+                  selectedCarat={selectedCarat}
+                  onSelectCarat={setSelectedCarat}
+                  qualities={qualities}
+                  sideDiamondQualities={sideDiamondQualities}
+                  selectedQuality={selectedQuality}
+                  onSelectQuality={setSelectedQuality}
+                  diamondType={diamondType}
+                  priceBreakup={priceBreakup}
+                  sortedSizes={sortedSizes}
+                  selectedSize={selectedSize}
+                  onSelectSize={setSelectedSize}
+                  onOpenSizeChart={() => setSizeChartOpen(true)}
+                />
+              )}
 
               {/* Primary Action Buttons */}
               <div className="flex flex-col sm:flex-row gap-2.5 pt-0.5">
@@ -1100,15 +1174,19 @@ export default function ProductDetail({ storeSettings }) {
                 </Link>
               </div>
 
-              {/* Shop With Confidence (Trust Badges from Store Settings) */}
-              <ShopWithConfidenceCard storeSettings={storeSettings} compact />
+              {/* Shop With Confidence (Trust Badges & Gold Certificate Preview) */}
+              <ShopWithConfidenceCard
+                storeSettings={storeSettings}
+                compact
+                certificateUrl={showCertificate ? certificateUrl : ''}
+                onOpenCertificate={() => setCertificateOpen(true)}
+              />
 
               {/* Sober Collapsible Accordion Drawer Stack */}
               <ProductAccordions
                 product={product}
                 specsList={specsList}
                 storeSettings={storeSettings}
-                onOpenCertificate={() => setCertificateOpen(true)}
               />
             </div>
           </div>
@@ -1166,7 +1244,7 @@ export default function ProductDetail({ storeSettings }) {
       <ProductCertificateModal
         isOpen={certificateOpen}
         onClose={() => setCertificateOpen(false)}
-        certificateUrl={product?.certificateImage?.url}
+        certificateUrl={showCertificate ? certificateUrl : ''}
       />
     </div>
   );

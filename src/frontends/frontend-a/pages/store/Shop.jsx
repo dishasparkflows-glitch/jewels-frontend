@@ -371,7 +371,7 @@ export default function Shop({ defaultCategory = '' }) {
     return () => { current = false; };
   }, [navigationReady, categoryParam, categoryId, featuredData, isDiamondCategory]);
 
-  // 3. Fetch Products (or Diamonds when Diamond category is selected)
+  // 3. Fetch Products uniformly from the Product Table (including Loose Diamonds)
   useEffect(() => {
     if (!navigationReady) return;
     let current = true;
@@ -382,77 +382,6 @@ export default function Shop({ defaultCategory = '' }) {
     }
     setError('');
 
-    if (isDiamondCategory) {
-      const diamondQuery = {
-        status: 'approved',
-        forweb: true,
-        page,
-        limit,
-        sort: sort === 'price-low' ? 'price-asc' : sort === 'price-high' ? 'price-desc' : sort,
-      };
-      if (search) diamondQuery.search = search;
-      if (minPrice) diamondQuery.minPrice = minPrice;
-      if (maxPrice) diamondQuery.maxPrice = maxPrice;
-      if (selectedPriceRanges) diamondQuery.priceRanges = selectedPriceRanges;
-      if (selectedDiamondType) diamondQuery.diamondType = selectedDiamondType;
-      if (selectedDiamondShape) diamondQuery.diamondShape = selectedDiamondShape;
-      if (selectedDiamondColor) diamondQuery.diamondColor = selectedDiamondColor;
-      if (selectedClarity) diamondQuery.diamondClarity = selectedClarity;
-      if (selectedCarat) diamondQuery.carat = selectedCarat;
-
-      diamondsAPI
-        .getAll(diamondQuery)
-        .then((response) => {
-          if (current) {
-            hasLoadedRef.current = true;
-            const rawDiamonds = getItems(response);
-            const mappedDiamonds = rawDiamonds.map((d) => ({
-              _id: d._id,
-              id: d._id,
-              itemType: 'diamond',
-              productType: 'diamond',
-              sku: d.basicInfo?.sku || '',
-              title: d.basicInfo?.title || '',
-              description: d.basicInfo?.description || '',
-              basicInfo: {
-                title: d.basicInfo?.title || '',
-                sku: d.basicInfo?.sku || '',
-                slug: d.basicInfo?.slug || d.basicInfo?.sku || String(d._id),
-                description: d.basicInfo?.description || '',
-              },
-              pricing: {
-                salePrice: Number(d.price) || 0,
-                mrp: Number(d.price) || 0,
-              },
-              image: d.image?.url || '',
-              images: d.image?.url ? [d.image.url] : [],
-              carat: d.carat,
-              rate: d.rate,
-              colorId: d.colorId,
-              clarityId: d.clarityId,
-              shapeId: d.shapeId,
-              typeId: d.typeId,
-            }));
-            setProducts(mappedDiamonds);
-            setPagination(response.data?.pagination || { totalDocs: mappedDiamonds.length, totalPages: 1 });
-          }
-        })
-        .catch(() => {
-          if (current) {
-            setError('We could not load diamonds. Please try again.');
-            setProducts([]);
-          }
-        })
-        .finally(() => {
-          if (current) {
-            setIsInitialLoading(false);
-            setIsRefetching(false);
-          }
-        });
-
-      return () => { current = false; };
-    }
-
     const query = {
       status: 'approved',
       forweb: true,
@@ -462,6 +391,7 @@ export default function Shop({ defaultCategory = '' }) {
       includeFacets: true,
       includeGroups: true,
     };
+    if (isDiamondCategory) query.productType = 'diamond';
     if (featuredParam) query.featured = featuredParam;
     if (categoryId || categoryParam) query.category = categoryId || categoryParam;
     if (promoBanner) query.promoBanner = promoBanner;
@@ -472,6 +402,8 @@ export default function Shop({ defaultCategory = '' }) {
     if (maxPrice) query.maxPrice = maxPrice;
     if (selectedPriceRanges) query.priceRanges = selectedPriceRanges;
     if (selectedDiamondType) query.diamondType = selectedDiamondType;
+    if (selectedDiamondShape) query.diamondShape = selectedDiamondShape;
+    if (selectedDiamondColor) query.diamondColor = selectedDiamondColor;
     if (selectedClarity) query.clarity = selectedClarity;
     if (selectedCarat) query.carat = selectedCarat;
     if (selectedCollection) query.collection = selectedCollection;

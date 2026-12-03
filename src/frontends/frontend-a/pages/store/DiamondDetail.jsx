@@ -647,16 +647,20 @@ export default function DiamondDetail() {
             </div>
 
             {/* THE BRAND DIFFERENCE */}
-            <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 mb-6 shadow-2xs">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-900 pb-3.5 border-b border-stone-200 font-sans">
-                THE {brandName.toUpperCase()} DIFFERENCE
-              </h3>
-              <ProductTrustBadges
-                isGold={true}
-                certificateUrl={certificateUrl}
-                onOpenCertificate={() => setShowCertificateModal(true)}
-              />
-            </div>
+            {((Array.isArray(storeSettings?.trustBadges) &&
+              storeSettings.trustBadges.some((b) => b?.title?.trim())) ||
+              Boolean(certificateUrl)) && (
+              <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 mb-6 shadow-2xs">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-900 pb-3.5 border-b border-stone-200 font-sans">
+                  THE {brandName.toUpperCase()} DIFFERENCE
+                </h3>
+                <ProductTrustBadges
+                  isGold={true}
+                  certificateUrl={certificateUrl}
+                  onOpenCertificate={() => setShowCertificateModal(true)}
+                />
+              </div>
+            )}
 
             {/* Accordions: Description, Diamond Specifications, Price Break Up */}
             <div className="border border-[#EFE8DD] divide-y divide-[#EFE8DD] rounded-none sm:rounded-sm overflow-hidden text-xs bg-white">

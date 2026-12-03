@@ -451,8 +451,9 @@ export default function ProductDetail() {
     };
   }, [product]);
 
-  const isSilver = (product?.productType === 'silver') || Boolean(product?.isOrnate);
-  const isGold = !isSilver;
+  const isDiamond = product?.productType === 'diamond';
+  const isSilver = !isDiamond && ((product?.productType === 'silver') || Boolean(product?.isOrnate));
+  const isGold = !isDiamond && !isSilver;
 
   // Auto-initialize options on product load
   useEffect(() => {
@@ -907,6 +908,7 @@ export default function ProductDetail() {
   const rawBaseVariantPrice = Number(
     selectedVariant?.price ||
     product?.pricing?.salePrice ||
+    product?.price ||
     product?.pricing?.mrp ||
     0
   );
@@ -947,7 +949,22 @@ export default function ProductDetail() {
     const list = [];
 
     // 1. Dynamic Metal & Stone specifications
-    if (isGold) {
+    if (isDiamond) {
+      const skuCode = product?.basicInfo?.sku || '';
+      if (skuCode) list.push({ key: 'SKU / Stock ID', value: skuCode });
+      const dTypeName = referenceName(product?.typeId);
+      const dShapeName = referenceName(product?.shapeId);
+      const dColorName = referenceName(product?.colorId);
+      const dClarityName = referenceName(product?.clarityId);
+      const dCarat = Number(product?.carat ?? product?.pricing?.baseCarat ?? 0);
+      const dRate = Number(product?.rate ?? product?.pricing?.rate ?? 0);
+      if (dTypeName) list.push({ key: 'Diamond Type', value: dTypeName });
+      if (dShapeName) list.push({ key: 'Shape', value: dShapeName });
+      if (dCarat > 0) list.push({ key: 'Carat Weight', value: `${dCarat} Ct` });
+      if (dColorName) list.push({ key: 'Color Grade', value: dColorName });
+      if (dClarityName) list.push({ key: 'Clarity Grade', value: dClarityName });
+      if (dRate > 0) list.push({ key: 'Rate per Carat', value: `${formatPrice(dRate)}/ct` });
+    } else if (isGold) {
       if (selectedPurity) {
         list.push({ key: 'Metal Purity', value: selectedPurity });
       }
@@ -1009,7 +1026,9 @@ export default function ProductDetail() {
 
     return list;
   }, [
+    product,
     product?.productSpecifications,
+    isDiamond,
     isGold,
     selectedPurity,
     selectedColor,
@@ -1017,6 +1036,7 @@ export default function ProductDetail() {
     selectedCarat,
     isColorStone,
     hasSideColorStone,
+    formatPrice,
   ]);
 
 
@@ -1282,7 +1302,19 @@ export default function ProductDetail() {
         : (referenceName(selectedVariant?.diamondColor) || referenceName(selectedVariant?.diamondColorId) || '');
 
       let selectedAttributes = null;
-      if (isGold) {
+      if (isDiamond) {
+        const attrs = {
+          diamondType: referenceName(product?.typeId) || '',
+          diamondShape: referenceName(product?.shapeId) || '',
+          diamondColor: referenceName(product?.colorId) || '',
+          diamondClarity: referenceName(product?.clarityId) || '',
+          caratWeight: Number(product?.carat ?? product?.pricing?.baseCarat ?? 0) || null,
+        };
+        const validEntries = Object.entries(attrs).filter(([, val]) => val !== null && val !== undefined && val !== '');
+        if (validEntries.length > 0) {
+          selectedAttributes = Object.fromEntries(validEntries);
+        }
+      } else if (isGold) {
         const attrs = {
           metalPurity: selectedPurity || '9KT Gold',
           metalColor: selectedColor || 'Rose Gold',
@@ -1319,7 +1351,7 @@ export default function ProductDetail() {
         }
       }
 
-      const selectedMetalStr = isGold ? `${selectedPurity} ${selectedColor}`.trim() : 'Silver';
+      const selectedMetalStr = isGold ? `${selectedPurity} ${selectedColor}`.trim() : isDiamond ? '' : 'Silver';
 
       const cartItem = {
         refId: product._id,
@@ -1725,6 +1757,52 @@ export default function ProductDetail() {
                 VARIANT SELECTORS (Gold Jewelry Only; Silver has no diamond/metal variants)
             ═══════════════════════════════════════════════════════════ */}
             <div className="space-y-4 pt-0.5">
+              {isDiamond && (
+                <div className="rounded-xl border border-stone-200 bg-[#FAF8F5] p-4 space-y-2.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-600">
+                    Diamond Specifications
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                    {referenceName(product?.typeId) && (
+                      <div className="rounded-lg bg-white px-3 py-2 border border-stone-200/70">
+                        <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Origin</span>
+                        <span className="font-semibold text-stone-900">{referenceName(product?.typeId)}</span>
+                      </div>
+                    )}
+                    {referenceName(product?.shapeId) && (
+                      <div className="rounded-lg bg-white px-3 py-2 border border-stone-200/70">
+                        <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Shape</span>
+                        <span className="font-semibold text-stone-900">{referenceName(product?.shapeId)}</span>
+                      </div>
+                    )}
+                    {Number(product?.carat ?? product?.pricing?.baseCarat ?? 0) > 0 && (
+                      <div className="rounded-lg bg-white px-3 py-2 border border-stone-200/70">
+                        <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Carat</span>
+                        <span className="font-semibold text-stone-900">{product?.carat ?? product?.pricing?.baseCarat} Ct</span>
+                      </div>
+                    )}
+                    {referenceName(product?.colorId) && (
+                      <div className="rounded-lg bg-white px-3 py-2 border border-stone-200/70">
+                        <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Color</span>
+                        <span className="font-semibold text-stone-900">{referenceName(product?.colorId)}</span>
+                      </div>
+                    )}
+                    {referenceName(product?.clarityId) && (
+                      <div className="rounded-lg bg-white px-3 py-2 border border-stone-200/70">
+                        <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Clarity</span>
+                        <span className="font-semibold text-stone-900">{referenceName(product?.clarityId)}</span>
+                      </div>
+                    )}
+                    {Number(product?.rate ?? product?.pricing?.rate ?? 0) > 0 && (
+                      <div className="rounded-lg bg-white px-3 py-2 border border-stone-200/70">
+                        <span className="block text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Rate / Ct</span>
+                        <span className="font-semibold text-stone-900">{formatPrice(product?.rate ?? product?.pricing?.rate)}/ct</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {isGold && (
                 <>
                   {/* 1. Diamond Type / Gemstone Type Selector */}
@@ -2041,18 +2119,21 @@ export default function ProductDetail() {
             {/* ══════════════════════════════════════════════════════════
                 THE BRAND DIFFERENCE
             ═══════════════════════════════════════════════════════════ */}
-            <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 mb-6 shadow-2xs">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-stone-900 pb-3.5 border-b border-stone-200 font-sans">
-                THE {brandName.toUpperCase()} DIFFERENCE
-              </h3>
+            {((Array.isArray(storeSettings?.trustBadges) &&
+              storeSettings.trustBadges.some((b) => b?.title?.trim())) ||
+              ((isGold || isDiamond) && Boolean(certificateUrl))) && (
+              <div className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 mb-6 shadow-2xs">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-900 pb-3.5 border-b border-stone-200 font-sans">
+                  THE {brandName.toUpperCase()} DIFFERENCE
+                </h3>
 
-
-              <ProductTrustBadges
-                isGold={isGold}
-                certificateUrl={certificateUrl}
-                onOpenCertificate={openCertificateModal}
-              />
-            </div>
+                <ProductTrustBadges
+                  isGold={isGold || isDiamond}
+                  certificateUrl={certificateUrl}
+                  onOpenCertificate={openCertificateModal}
+                />
+              </div>
+            )}
 
 
             {/* ══════════════════════════════════════════════════════════

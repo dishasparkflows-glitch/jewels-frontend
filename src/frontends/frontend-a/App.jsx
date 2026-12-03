@@ -18,7 +18,6 @@ import StoreLayout from './components/layout/StoreLayout';
 const Home = lazy(() => import('./pages/store/Home'));
 const Shop = lazy(() => import('./pages/store/Shop'));
 const ProductDetail = lazy(() => import('./pages/store/ProductDetail'));
-const DiamondDetail = lazy(() => import('./pages/store/DiamondDetail'));
 const Cart = lazy(() => import('./pages/store/Cart'));
 const Checkout = lazy(() => import('./pages/store/Checkout'));
 const Wishlist = lazy(() => import('./pages/store/Wishlist'));
@@ -111,7 +110,7 @@ function App() {
                   <Route path="/" element={<Home />} />
                   <Route path="/shop" element={<Shop />} />
                   <Route path="/diamonds" element={<Shop defaultCategory="diamond" />} />
-                  <Route path="/diamond/:slug" element={<DiamondDetail />} />
+                  <Route path="/diamond/:slug" element={<ProductDetail />} />
                   <Route path="/product/:slug" element={<ProductDetail />} />
                   <Route path="/cart" element={<Cart />} />
                   <Route path="/checkout" element={<Checkout />} />

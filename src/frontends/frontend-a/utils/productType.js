@@ -10,7 +10,7 @@ export const isSilverProduct = (item) => {
   ).toLowerCase().trim();
 
   if (pType === 'silver') return true;
-  if (pType === 'gold') return false;
+  if (pType === 'gold' || pType === 'diamond') return false;
 
   // Fallback in case of minimal cart snapshot
   return Boolean(

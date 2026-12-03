@@ -28,8 +28,8 @@ export function getItemSpecs(item) {
     };
   }
 
-  const isDiamond = Boolean(item.itemType === 'diamond' || item.productType === 'diamond');
-  const isSilver = !isDiamond && isSilverProduct(item);
+  const isDiamond = item.productType === 'diamond';
+  const isSilver = isSilverProduct(item);
   const attrs = item.selectedAttributes || {};
 
   const rawDiamondType = isSilver ? '' : (attrs.diamondType || '');
@@ -66,9 +66,7 @@ export function getItemSpecs(item) {
     item.refId ||
     item.id ||
     (displayName ? displayName.toLowerCase().trim().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') : '');
-  const productLink = isDiamond
-    ? `/diamond/${encodeURIComponent(targetIdentifier)}`
-    : `/product/${encodeURIComponent(targetIdentifier)}`;
+  const productLink = targetIdentifier ? `/product/${encodeURIComponent(targetIdentifier)}` : '#';
 
   return {
     isDiamond,

@@ -73,12 +73,8 @@ function computeTotals(items) {
 
 function extractCartItemSpecs(item) {
   const refId = getRefId(item);
-  const isDiamond = Boolean(
-    item?.itemType === 'diamond' || item?.productType === 'diamond'
-  );
   const isSilver =
-    !isDiamond &&
-    (item?.productType === 'silver' || Boolean(item?.isOrnate));
+    item?.productType === 'silver' || Boolean(item?.isOrnate);
   const attrs = item?.selectedAttributes || {};
 
   const diamondType = isSilver
@@ -146,11 +142,9 @@ function extractCartItemSpecs(item) {
     item?.sku ||
     refId;
 
-  const productLink = isDiamond
-    ? `/diamond/${encodeURIComponent(slugOrCode || refId)}`
-    : slugOrCode
-      ? `/product/${encodeURIComponent(slugOrCode)}`
-      : '/shop';
+  const productLink = slugOrCode
+    ? `/product/${encodeURIComponent(slugOrCode)}`
+    : '/shop';
 
   const image =
     item?.image ||
@@ -161,7 +155,6 @@ function extractCartItemSpecs(item) {
 
   return {
     refId,
-    isDiamond,
     isSilver,
     title,
     productLink,
