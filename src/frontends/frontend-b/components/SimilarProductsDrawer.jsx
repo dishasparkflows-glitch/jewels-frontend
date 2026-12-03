@@ -143,6 +143,24 @@ export default function SimilarProductsDrawer({
     };
   }, [targetId, open]);
 
+  // Convert vertical mouse wheel scrolling into horizontal left/right strip movement
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!isRendered || !el) return undefined;
+
+    const handleWheel = (e) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) return;
+
+      e.preventDefault();
+      const multiplier = e.deltaMode === 1 ? 28 : e.deltaMode === 2 ? el.clientWidth : 1;
+      el.scrollLeft += e.deltaY * multiplier;
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, [isRendered, products.length]);
+
   const handleScroll = (direction) => {
     if (!scrollContainerRef.current) return;
     const scrollAmount = Math.min(scrollContainerRef.current.clientWidth * 0.75, 480);
@@ -240,7 +258,7 @@ export default function SimilarProductsDrawer({
           {products.length > 0 && (
             <div
               ref={scrollContainerRef}
-              className={`flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar py-1 scroll-smooth transition-opacity duration-200 ${
+              className={`flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar py-1 transition-opacity duration-200 ${
                 loading ? 'opacity-50 pointer-events-none' : 'opacity-100'
               }`}
             >

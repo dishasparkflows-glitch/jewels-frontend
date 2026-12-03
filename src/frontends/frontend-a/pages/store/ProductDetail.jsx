@@ -307,13 +307,38 @@ export default function ProductDetail() {
   }, [product, isColorStone]);
 
   // Extract dimensions available across variants
-  const { purities, colors, carats, qualities, diamondType } = useMemo(() => {
+  const { purities, colors, carats, qualities, sideDiamondQualities, diamondType } = useMemo(() => {
     const raw = Array.isArray(product?.variants) ? product.variants : [];
     const pSet = new Set();
     const cMap = new Map();
     const ctSet = new Set();
     const qSet = new Set();
+    const sideQSet = new Set();
     let dType = 'Lab Grown Diamond';
+
+    if (product?.dynamicOptions) {
+      (product.dynamicOptions.metalPurities || []).forEach((p) => {
+        const name = referenceName(p);
+        if (name) pSet.add(name);
+      });
+      (product.dynamicOptions.caratWeights || []).forEach((ct) => Number(ct) > 0 && ctSet.add(Number(ct)));
+      (product.dynamicOptions.combinedQualities || []).forEach((q) => {
+        const col = referenceName(q?.diamondColor);
+        const cla = referenceName(q?.diamondClarity);
+        if (col || cla) qSet.add([col, cla].filter(Boolean).join(' · '));
+      });
+      if (product.dynamicOptions.diamondTypes?.[0]) {
+        const dtName = referenceName(product.dynamicOptions.diamondTypes[0]);
+        if (dtName) dType = dtName;
+      }
+    }
+
+    if (product?.variantOptions) {
+      (product.variantOptions.purities || []).forEach((p) => p && pSet.add(p));
+      (product.variantOptions.carats || []).forEach((ct) => Number(ct) > 0 && ctSet.add(Number(ct)));
+      (product.variantOptions.qualities || []).forEach((q) => q && qSet.add(q));
+      if (product.variantOptions.diamondType) dType = product.variantOptions.diamondType;
+    }
 
     raw.forEach((v) => {
       const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
@@ -353,6 +378,16 @@ export default function ProductDetail() {
         if (ct > 0) ctSet.add(ct);
         const dt = referenceName(r.diamondType) || referenceName(r.diamondTypeId);
         if (dt) dType = dt;
+      });
+    }
+
+    if (Array.isArray(product?.sideDiamondRows)) {
+      product.sideDiamondRows.forEach((r) => {
+        const col = referenceName(r?.diamondColor) || referenceName(r?.diamondColorId) || '';
+        const cla = referenceName(r?.diamondClarity) || referenceName(r?.diamondClarityId) || '';
+        if (col || cla) sideQSet.add([col, cla].filter(Boolean).join(' · '));
+        const dt = referenceName(r?.diamondType) || referenceName(r?.diamondTypeId);
+        if (!dType && dt) dType = dt;
       });
     }
 
@@ -418,35 +453,12 @@ export default function ProductDetail() {
       });
     }
 
-    if (product?.dynamicOptions) {
-      (product.dynamicOptions.metalPurities || []).forEach((p) => {
-        const name = referenceName(p);
-        if (name) pSet.add(name);
-      });
-      (product.dynamicOptions.caratWeights || []).forEach((ct) => Number(ct) > 0 && ctSet.add(Number(ct)));
-      (product.dynamicOptions.combinedQualities || []).forEach((q) => {
-        const col = referenceName(q?.diamondColor);
-        const cla = referenceName(q?.diamondClarity);
-        if (col || cla) qSet.add([col, cla].filter(Boolean).join(' · '));
-      });
-      if (product.dynamicOptions.diamondTypes?.[0]) {
-        const dtName = referenceName(product.dynamicOptions.diamondTypes[0]);
-        if (dtName) dType = dtName;
-      }
-    }
-
-    if (product?.variantOptions) {
-      (product.variantOptions.purities || []).forEach((p) => p && pSet.add(p));
-      (product.variantOptions.carats || []).forEach((ct) => Number(ct) > 0 && ctSet.add(Number(ct)));
-      (product.variantOptions.qualities || []).forEach((q) => q && qSet.add(q));
-      if (product.variantOptions.diamondType) dType = product.variantOptions.diamondType;
-    }
-
     return {
       purities: Array.from(pSet),
       colors: Array.from(cMap.values()),
       carats: Array.from(ctSet).sort((a, b) => a - b),
       qualities: Array.from(qSet),
+      sideDiamondQualities: Array.from(sideQSet),
       diamondType: dType,
     };
   }, [product]);
@@ -480,16 +492,17 @@ export default function ProductDetail() {
     if (isCenterDriven && carats.length && !selectedCarat) {
       setSelectedCarat(carats[0]);
     }
-    if (!isColorStone && qualities.length && !selectedQuality) {
+    const activeQualities = !isColorStone ? qualities : sideDiamondQualities;
+    if (activeQualities.length && !selectedQuality) {
       // Default to F-G VS or first quality
       const defaultQ =
-        qualities.find((q) => {
+        activeQualities.find((q) => {
           const tokens = q.split(/\s*·\s*/).map((t) => t.trim());
           return tokens.includes('F-G') && tokens.includes('VS');
-        }) || qualities[0];
+        }) || activeQualities[0];
       setSelectedQuality(defaultQ);
     }
-  }, [product, isGold, isCenterDriven, isColorStone, purities, colors, carats, qualities, selectedPurity, selectedColor, selectedCarat, selectedQuality]);
+  }, [product, isGold, isCenterDriven, isColorStone, purities, colors, carats, qualities, sideDiamondQualities, selectedPurity, selectedColor, selectedCarat, selectedQuality]);
 
   // Swatches for the combined Metal (Purity + Color) selector matching standard
   const { metalSwatches, purityGroups } = useMemo(() => {
@@ -803,7 +816,8 @@ export default function ProductDetail() {
         c.toLowerCase() === selectedColor.toLowerCase() ||
         (c && selectedColor && (c.toLowerCase().includes(selectedColor.toLowerCase()) || selectedColor.toLowerCase().includes(c.toLowerCase())));
       const matchCt = !selectedCarat || ct === Number(selectedCarat);
-      const matchQ = isColorStone ? true : isQualityMatch(v, selectedQuality);
+      const matchQ =
+        (isColorStone && sideDiamondQualities.length <= 1) || isQualityMatch(v, selectedQuality);
 
       return matchP && matchC && (isCenterDriven ? matchCt : true) && matchQ;
     });
@@ -817,7 +831,8 @@ export default function ProductDetail() {
 
       const matchP = !selectedPurity || normPurity(p) === normPurity(selectedPurity);
       const matchCt = !selectedCarat || ct === Number(selectedCarat);
-      const matchQ = isColorStone ? true : isQualityMatch(v, selectedQuality);
+      const matchQ =
+        (isColorStone && sideDiamondQualities.length <= 1) || isQualityMatch(v, selectedQuality);
 
       return matchP && (isCenterDriven ? matchCt : true) && matchQ;
     });
@@ -1322,7 +1337,10 @@ export default function ProductDetail() {
       const pOk = !selectedPurity || normP(vP) === normP(selectedPurity);
       const cOk = !selectedColor || !vC || vC.toLowerCase() === selectedColor.toLowerCase();
       const ctOk = !isCenterDriven || !selectedCarat || vCt === Number(selectedCarat);
-      const qOk = isColorStone || !selectedQuality || normQ(vQ) === normQ(selectedQuality);
+      const qOk =
+        (isColorStone && sideDiamondQualities.length <= 1) ||
+        !selectedQuality ||
+        normQ(vQ) === normQ(selectedQuality);
       if (pOk && cOk && ctOk && qOk) return;
     }
 
@@ -1340,7 +1358,42 @@ export default function ProductDetail() {
         if (!active) return;
         const nextData = res.data?.data || res.data;
         if (nextData && Array.isArray(nextData.variants)) {
-          setProduct((prev) => (prev ? { ...prev, variants: nextData.variants } : prev));
+          setProduct((prev) => {
+            if (!prev) return prev;
+            const prevVariants = Array.isArray(prev.variants) ? prev.variants : [];
+            if (prevVariants.length === 0) {
+              return { ...prev, variants: nextData.variants };
+            }
+            const getKey = (v) =>
+              String(
+                v?._id ||
+                  v?.sku ||
+                  [
+                    referenceName(v?.metalPurity || v?.metalPurityId),
+                    referenceName(v?.metalColorId || v?.metalColor),
+                    v?.centerDiamondWeight || v?.caratWeight || '',
+                    referenceName(v?.diamondColor || v?.diamondColorId),
+                    referenceName(v?.diamondClarity || v?.diamondClarityId),
+                  ].join('|')
+              );
+            const nextByKey = new Map(nextData.variants.map((v) => [getKey(v), v]));
+            const seen = new Set();
+            const merged = prevVariants.map((v) => {
+              const key = getKey(v);
+              if (nextByKey.has(key)) {
+                seen.add(key);
+                return nextByKey.get(key);
+              }
+              return v;
+            });
+            nextData.variants.forEach((v) => {
+              const key = getKey(v);
+              if (!seen.has(key)) {
+                merged.push(v);
+              }
+            });
+            return { ...prev, variants: merged };
+          });
         }
       })
       .catch(() => {});
@@ -1881,46 +1934,50 @@ export default function ProductDetail() {
                     </div>
                   </div>
 
-                  {/* 2. Diamond Quality Selector */}
-                  {!isColorStone && qualities.length > 0 && (
-                    <div className="space-y-2">
-                      <label className="block text-[11px] font-bold text-stone-600 uppercase tracking-wider">
-                        Diamond Quality:{' '}
-                        <span className="font-semibold text-stone-900 normal-case tracking-normal">
-                          {selectedQuality.replace(' · ', ' ')}
-                        </span>
-                      </label>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {qualities.map((q) => {
-                          const isSel = selectedQuality === q;
-                          const label = q.replace(' · ', ' ');
-                          return (
-                            <button
-                              key={q}
-                              type="button"
-                              onClick={() => setSelectedQuality(q)}
-                              style={
-                                isSel
-                                  ? {
-                                      backgroundColor: 'var(--btn-primary-bg, #1f3a2b)',
-                                      color: 'var(--btn-primary-text, #ffffff)',
-                                      borderColor: 'var(--btn-primary-bg, #1f3a2b)',
-                                    }
-                                  : undefined
-                              }
-                              className={`py-2 px-1.5 text-center rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
-                                isSel
-                                  ? 'shadow-xs'
-                                  : 'bg-white border-stone-200 text-stone-700 hover:border-stone-400 hover:bg-stone-50/70'
-                              }`}
-                            >
-                              {label}
-                            </button>
-                          );
-                        })}
+                  {/* 2. Diamond Quality / Side Diamond Quality Selector */}
+                  {(() => {
+                    const activeQualityList = !isColorStone ? qualities : sideDiamondQualities;
+                    if (activeQualityList.length === 0) return null;
+                    return (
+                      <div className="space-y-2">
+                        <label className="block text-[11px] font-bold text-stone-600 uppercase tracking-wider">
+                          {isColorStone ? 'Side Diamond Quality:' : 'Diamond Quality:'}{' '}
+                          <span className="font-semibold text-stone-900 normal-case tracking-normal">
+                            {selectedQuality.replace(' · ', ' ')}
+                          </span>
+                        </label>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {activeQualityList.map((q) => {
+                            const isSel = selectedQuality === q;
+                            const label = q.replace(' · ', ' ');
+                            return (
+                              <button
+                                key={q}
+                                type="button"
+                                onClick={() => setSelectedQuality(q)}
+                                style={
+                                  isSel
+                                    ? {
+                                        backgroundColor: 'var(--btn-primary-bg, #1f3a2b)',
+                                        color: 'var(--btn-primary-text, #ffffff)',
+                                        borderColor: 'var(--btn-primary-bg, #1f3a2b)',
+                                      }
+                                    : undefined
+                                }
+                                className={`py-2 px-1.5 text-center rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                  isSel
+                                    ? 'shadow-xs'
+                                    : 'bg-white border-stone-200 text-stone-700 hover:border-stone-400 hover:bg-stone-50/70'
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {/* 3. Metal Selector: Unified Purity + Color Swatches */}
                   {metalSwatches.length > 0 && (

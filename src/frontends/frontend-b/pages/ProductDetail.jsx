@@ -175,7 +175,7 @@ export default function ProductDetail({ storeSettings }) {
   const [selectedQuality, setSelectedQuality] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
   const [showBreakup, setShowBreakup] = useState(false);
-  const [openAccordions, setOpenAccordions] = useState({ desc: true });
+  const [openAccordions, setOpenAccordions] = useState({});
   const toggleAccordion = (key) => {
     setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -286,18 +286,44 @@ export default function ProductDetail({ storeSettings }) {
 
   const isSilver = product?.productType === 'silver' || Boolean(product?.isOrnate);
   const isGold = !isSilver;
-  const isCenterDriven =
-    product?.diamondPresent === 'center' ||
-    product?.diamondPresent === 'both' ||
-    product?.stoneConfigType === 'center';
-  const isColorStone = product?.stoneConfigType === 'colorStone';
+  const isColorStone = useMemo(() => {
+    if (product?.stoneConfigType === 'colorStone') return true;
+    if (Array.isArray(product?.colorStoneRows) && product.colorStoneRows.length > 0) return true;
+    const variants = Array.isArray(product?.variants) ? product.variants : [];
+    return variants.some((v) => Number(v.colorStoneWeight || 0) > 0 || Number(v.colorStoneCost || 0) > 0);
+  }, [product]);
+
+  const isCenterDriven = useMemo(() => {
+    if (!product) return false;
+    if (typeof product?.variantOptions?.isCenterDriven === 'boolean') {
+      return product.variantOptions.isCenterDriven;
+    }
+    if (isColorStone) return true;
+    if (product?.diamondPresent === 'center' || product?.diamondPresent === 'both' || product?.stoneConfigType === 'center') {
+      return true;
+    }
+    if (Array.isArray(product.centerDiamondRows) && product.centerDiamondRows.length > 0) return true;
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    return variants.some((v) => Number(v.centerDiamondWeight || 0) > 0 && Number(v.centerDiamondCost || 0) > 0);
+  }, [product, isColorStone]);
+
+  const hasSideColorStone = useMemo(() => {
+    if (typeof product?.variantOptions?.hasSideColorStone === 'boolean') {
+      return product.variantOptions.hasSideColorStone;
+    }
+    if (product?.sideStoneConfigType === 'sideColorStone' || product?.sideStoneConfigType === 'both') return true;
+    if (Array.isArray(product?.sideColorStoneRows) && product.sideColorStoneRows.length > 0) return true;
+    const variants = Array.isArray(product?.variants) ? product.variants : [];
+    return variants.some((v) => Number(v.sideColorStoneWeight || 0) > 0 || Number(v.sideColorStoneCost || 0) > 0);
+  }, [product]);
 
   // Extract option sets in canonical product order (never reorder when variant changes)
-  const { purities, colors, carats, qualities, diamondType } = useMemo(() => {
+  const { purities, colors, carats, qualities, sideDiamondQualities, diamondType } = useMemo(() => {
     const pSet = new Set();
     const cMap = new Map();
     const ctSet = new Set();
     const qSet = new Set();
+    const sideQSet = new Set();
     let dType = 'Lab Grown Diamond';
 
     const pushColor = (cObj, fallbackName = '') => {
@@ -355,6 +381,25 @@ export default function ProductDetail({ storeSettings }) {
       if (product.variantOptions.diamondType) dType = product.variantOptions.diamondType;
     }
 
+    if (isColorStone && Array.isArray(product?.colorStoneRows)) {
+      product.colorStoneRows.forEach((r) => {
+        const ct = Number(r?.caratWeight || 0);
+        if (ct > 0) ctSet.add(ct);
+        const dt = referenceName(r?.diamondType) || referenceName(r?.diamondTypeId);
+        if (dt) dType = dt;
+      });
+    }
+
+    if (Array.isArray(product?.sideDiamondRows)) {
+      product.sideDiamondRows.forEach((r) => {
+        const col = referenceName(r?.diamondColor || r?.diamondColorId) || '';
+        const cla = referenceName(r?.diamondClarity || r?.diamondClarityId) || '';
+        if (col || cla) sideQSet.add([col, cla].filter(Boolean).join(' · '));
+        const dt = referenceName(r?.diamondType || r?.diamondTypeId);
+        if (!dType && dt) dType = dt;
+      });
+    }
+
     // 2. Append any missing options discovered only inside variants without reordering existing keys
     const rawVariants = Array.isArray(product?.variants) ? product.variants : [];
     rawVariants.forEach((v) => {
@@ -381,9 +426,10 @@ export default function ProductDetail({ storeSettings }) {
       colors: Array.from(cMap.values()),
       carats: Array.from(ctSet).sort((a, b) => a - b),
       qualities: Array.from(qSet),
+      sideDiamondQualities: Array.from(sideQSet),
       diamondType: dType,
     };
-  }, [product, isCenterDriven]);
+  }, [product, isCenterDriven, isColorStone]);
 
   // Initialize default selections when product loads
   useEffect(() => {
@@ -410,9 +456,10 @@ export default function ProductDetail({ storeSettings }) {
       setSelectedCarat(carats[0]);
     }
 
-    if (!isColorStone && qualities.length > 0 && !selectedQuality) {
+    const activeQPool = !isColorStone ? qualities : sideDiamondQualities;
+    if (activeQPool.length > 0 && !selectedQuality) {
       const defQ =
-        qualities.find((q) => q.includes('F-G') && q.includes('VS')) || qualities[0];
+        activeQPool.find((q) => q.includes('F-G') && q.includes('VS')) || activeQPool[0];
       setSelectedQuality(defQ);
     }
   }, [
@@ -421,6 +468,7 @@ export default function ProductDetail({ storeSettings }) {
     purities,
     carats,
     qualities,
+    sideDiamondQualities,
     isGold,
     isCenterDriven,
     isColorStone,
@@ -470,7 +518,7 @@ export default function ProductDetail({ storeSettings }) {
     if (v) {
       const vP = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
       const vC = referenceName(v.metalColorId || v.metalColor) || v.color || '';
-      const vCt = Number(v.centerDiamondWeight || v.caratWeight || 0);
+      const vCt = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
       const vQ = [
         referenceName(v.diamondColor || v.diamondColorId) || '',
         referenceName(v.diamondClarity || v.diamondClarityId) || '',
@@ -481,7 +529,10 @@ export default function ProductDetail({ storeSettings }) {
       const pOk = !selectedPurity || normPurity(vP) === normPurity(selectedPurity);
       const cOk = !selectedColor || !vC || vC.toLowerCase() === selectedColor.toLowerCase();
       const ctOk = !isCenterDriven || !selectedCarat || vCt === Number(selectedCarat);
-      const qOk = isColorStone || !selectedQuality || normQuality(vQ) === normQuality(selectedQuality);
+      const qOk =
+        (isColorStone && sideDiamondQualities.length <= 1) ||
+        !selectedQuality ||
+        normQuality(vQ) === normQuality(selectedQuality);
       if (pOk && cOk && ctOk && qOk) return;
     }
 
@@ -499,7 +550,42 @@ export default function ProductDetail({ storeSettings }) {
         if (!active) return;
         const nextData = res?.data?.data || res?.data;
         if (nextData && Array.isArray(nextData.variants)) {
-          setProduct((prev) => (prev ? { ...prev, variants: nextData.variants } : prev));
+          setProduct((prev) => {
+            if (!prev) return prev;
+            const prevVariants = Array.isArray(prev.variants) ? prev.variants : [];
+            if (prevVariants.length === 0) {
+              return { ...prev, variants: nextData.variants };
+            }
+            const getKey = (item) =>
+              String(
+                item?._id ||
+                  item?.sku ||
+                  [
+                    referenceName(item?.metalPurity || item?.metalPurityId),
+                    referenceName(item?.metalColorId || item?.metalColor),
+                    item?.centerDiamondWeight || item?.colorStoneWeight || item?.caratWeight || '',
+                    referenceName(item?.diamondColor || item?.diamondColorId),
+                    referenceName(item?.diamondClarity || item?.diamondClarityId),
+                  ].join('|')
+              );
+            const nextByKey = new Map(nextData.variants.map((item) => [getKey(item), item]));
+            const seen = new Set();
+            const merged = prevVariants.map((item) => {
+              const key = getKey(item);
+              if (nextByKey.has(key)) {
+                seen.add(key);
+                return nextByKey.get(key);
+              }
+              return item;
+            });
+            nextData.variants.forEach((item) => {
+              const key = getKey(item);
+              if (!seen.has(key)) {
+                merged.push(item);
+              }
+            });
+            return { ...prev, variants: merged };
+          });
         }
       })
       .catch(() => {});
@@ -516,6 +602,7 @@ export default function ProductDetail({ storeSettings }) {
     selectedColor,
     selectedCarat,
     selectedQuality,
+    sideDiamondQualities.length,
     identifier,
   ]);
 
@@ -540,7 +627,7 @@ export default function ProductDetail({ storeSettings }) {
     const exact = raw.find((v) => {
       const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
       const c = referenceName(v.metalColorId || v.metalColor) || v.color || '';
-      const ct = Number(v.centerDiamondWeight || v.caratWeight || 0);
+      const ct = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
       return (
         (!selectedPurity || normPurity(p) === normPurity(selectedPurity)) &&
         (!selectedColor || !c || c.toLowerCase() === selectedColor.toLowerCase()) &&
@@ -712,13 +799,51 @@ export default function ProductDetail({ storeSettings }) {
     const baseLabour = Number(v.labourCharge || v.computedMakingCharge || product?.pricing?.baseLabourCharge || 0);
     const labourCharge = Math.round(baseLabour * weightMult * 100) / 100;
     const certificateCharge = Number(v.certificateCharge || product?.pricing?.certificateCharge || 0);
-    const diamondCost = isColorStone
+
+    const sideRows = Array.isArray(product?.sideDiamondRows) ? product.sideDiamondRows : [];
+    const matchedSideRow =
+      sideRows.find((r) => {
+        const col = referenceName(r?.diamondColor || r?.diamondColorId) || '';
+        const cla = referenceName(r?.diamondClarity || r?.diamondClarityId) || '';
+        const rowQ = [col, cla].filter(Boolean).join(' · ');
+        const vCol = referenceName(v.diamondColor || v.diamondColorId) || '';
+        const vCla = referenceName(v.diamondClarity || v.diamondClarityId) || '';
+        const vQ = selectedQuality || [vCol, vCla].filter(Boolean).join(' · ');
+        return vQ && rowQ && normQuality(rowQ) === normQuality(vQ);
+      }) || sideRows[0] || null;
+
+    const csRows = Array.isArray(product?.colorStoneRows) ? product.colorStoneRows : [];
+    const matchedColorStoneRow =
+      csRows.find((r) => Number(r?.caratWeight || 0) === Number(selectedCarat || v.colorStoneWeight || 0)) ||
+      csRows[0] ||
+      null;
+
+    let diamondCost = isColorStone
       ? Number(v.sideDiamondCost || 0)
       : Number(
           v.centerDiamondCost !== undefined || v.sideDiamondCost !== undefined
             ? Number(v.centerDiamondCost || 0) + Number(v.sideDiamondCost || 0)
             : v.diamondCost || 0
         );
+
+    const diamondCarat = isColorStone
+      ? Number(v.sideDiamondWeight || matchedSideRow?.caratWeight || 0)
+      : Number(
+          Number(v.centerDiamondWeight || 0) + Number(v.sideDiamondWeight || 0) ||
+            v.caratWeight ||
+            selectedCarat ||
+            matchedSideRow?.caratWeight ||
+            0
+        );
+
+    if (!diamondCost && matchedSideRow) {
+      const rate = Number(matchedSideRow.priceINR || 0);
+      const wt = Number(matchedSideRow.caratWeight || diamondCarat || 0);
+      if (rate > 0 && wt > 0) {
+        diamondCost = Math.round(rate * wt * 100) / 100;
+      }
+    }
+
     const colorStoneCost = Number(v.colorStoneCost || 0);
     const sideColorStoneCost = Number(v.sideColorStoneCost || 0);
     const totalStoneCost = isColorStone
@@ -738,14 +863,22 @@ export default function ProductDetail({ storeSettings }) {
     const gstAmount = Math.round(subtotal * gstPct * 100) / 100;
     const finalPrice = Math.round((subtotal + gstAmount) * 100) / 100;
 
-    const diamondCarat = isColorStone
-      ? Number(v.sideDiamondWeight || 0)
-      : Number(
-          Number(v.centerDiamondWeight || 0) + Number(v.sideDiamondWeight || 0) ||
-            v.caratWeight ||
-            selectedCarat ||
-            0
-        );
+    const colorStoneWeight = Number(
+      v.colorStoneWeight || (isColorStone ? v.caratWeight || selectedCarat || matchedColorStoneRow?.caratWeight || 0 : 0)
+    );
+    const colorStoneShape = referenceName(matchedColorStoneRow?.diamondShapeId || matchedColorStoneRow?.diamondShape);
+
+    const sideColorStoneWeight = Number(
+      v.sideColorStoneWeight || product?.sideColorStoneRows?.[0]?.caratWeight || 0
+    );
+    const sideDiamondPieces = Number(matchedSideRow?.pieces || 0);
+    const sideDiamondShape = referenceName(matchedSideRow?.diamondShapeId || matchedSideRow?.diamondShape);
+    const sideDiamondQuality = [
+      referenceName(matchedSideRow?.diamondColor || matchedSideRow?.diamondColorId),
+      referenceName(matchedSideRow?.diamondClarity || matchedSideRow?.diamondClarityId),
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
     return {
       metalWeight: adjMetalWeight,
@@ -753,7 +886,13 @@ export default function ProductDetail({ storeSettings }) {
       metalCost,
       diamondCarat,
       diamondCost,
+      sideDiamondPieces,
+      sideDiamondShape,
+      sideDiamondQuality,
+      colorStoneWeight,
+      colorStoneShape,
       colorStoneCost,
+      sideColorStoneWeight,
       sideColorStoneCost,
       labourCharge,
       certificateCharge,
@@ -762,7 +901,7 @@ export default function ProductDetail({ storeSettings }) {
       gstAmount,
       finalPrice: finalPrice > 0 ? finalPrice : baseFinal,
     };
-  }, [selectedVariant, product, selectedSizeObj, isColorStone, selectedCarat]);
+  }, [selectedVariant, product, selectedSizeObj, isColorStone, selectedCarat, selectedQuality]);
 
   const currentPrice = priceBreakup?.finalPrice || getProductPrice(product) || 0;
   const mrpPrice = Number(product?.pricing?.mrp || 0);
@@ -791,8 +930,32 @@ export default function ProductDetail({ storeSettings }) {
     if (selectedQuality && !isColorStone && !isSilver) {
       rows.push({ key: 'Diamond Quality', value: selectedQuality });
     }
+    if (isColorStone && priceBreakup?.colorStoneWeight > 0) {
+      rows.push({
+        key: hasSideColorStone ? 'Center Labgrown Gemstone' : 'Center Gemstone Weight',
+        value: `${priceBreakup.colorStoneWeight} Ct`,
+      });
+    }
+    if (isColorStone && priceBreakup?.colorStoneShape) {
+      rows.push({ key: 'Center Gemstone Shape', value: priceBreakup.colorStoneShape });
+    }
+    if (hasSideColorStone && priceBreakup?.sideColorStoneWeight > 0) {
+      rows.push({ key: 'Side Labgrown Gemstone', value: `${priceBreakup.sideColorStoneWeight} Ct` });
+    }
     if (priceBreakup?.diamondCarat > 0) {
-      rows.push({ key: 'Total Diamond Weight', value: `${priceBreakup.diamondCarat} Ct` });
+      rows.push({
+        key: isColorStone ? 'Side Diamond Weight' : 'Total Diamond Weight',
+        value: `${priceBreakup.diamondCarat} Ct`,
+      });
+    }
+    if (priceBreakup?.sideDiamondPieces > 0) {
+      rows.push({ key: 'Side Diamond Pieces', value: `${priceBreakup.sideDiamondPieces}` });
+    }
+    if (priceBreakup?.sideDiamondShape) {
+      rows.push({ key: 'Side Diamond Shape', value: priceBreakup.sideDiamondShape });
+    }
+    if (isColorStone && priceBreakup?.sideDiamondQuality && !isSilver) {
+      rows.push({ key: 'Side Diamond Quality', value: priceBreakup.sideDiamondQuality });
     }
     if (Array.isArray(product?.basicInfo?.gender) && product.basicInfo.gender.length > 0) {
       rows.push({ key: 'Designed For', value: product.basicInfo.gender.join(', ') });
@@ -814,6 +977,7 @@ export default function ProductDetail({ storeSettings }) {
     isGold,
     isSilver,
     isColorStone,
+    hasSideColorStone,
   ]);
 
   const handleToggleWishlist = async () => {
@@ -1075,16 +1239,13 @@ export default function ProductDetail({ storeSettings }) {
                 {title}
               </span>
             </nav>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {activeSku && (
+            {activeSku && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <span className="rounded-full border border-[#dcd7f3] bg-white px-2.5 sm:px-3.5 py-0.5 sm:py-1 text-[11px] sm:text-[13px] font-medium tracking-wide text-[#5a527a] shadow-sm">
                   SKU: <span className="font-semibold text-[#241b52] select-all">{activeSku}</span>
                 </span>
-              )}
-              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold text-emerald-700">
-                {product.stockStatus || 'In Stock'}
-              </span>
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1348,11 +1509,11 @@ export default function ProductDetail({ storeSettings }) {
               })()}
 
             {/* Right: Configuration & Order Panel */}
-            <div className="lg:col-span-6 space-y-6">
-              {/* Header & Rating */}
-              <div className="space-y-2 border-b border-[#eceaf6] pb-5">
+            <div className="lg:col-span-6 space-y-4 sm:space-y-5">
+              {/* Header & Price */}
+              <div className="space-y-2 border-b border-[#eceaf6] pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.24em] text-[#6f57d2]">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7b67d6]">
                     {categoryObj?.name || 'Signature Creation'}
                   </span>
                   <button
@@ -1360,31 +1521,31 @@ export default function ProductDetail({ storeSettings }) {
                     onClick={() => {
                       document.getElementById('fb-product-reviews')?.scrollIntoView({ behavior: 'smooth' });
                     }}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#faf9ff] border border-[#eceaf6] px-2.5 py-0.5 text-[11px] font-medium text-[#241b52] hover:border-[#6f57d2] transition cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] text-[#5a527a] hover:text-[#241b52] transition cursor-pointer"
                   >
-                    <HiStar className="h-3.5 w-3.5 text-[#f0b429]" />
-                    <span>{reviewStats.average}</span>
+                    <HiStar className="h-3.5 w-3.5 text-[#eab308]" />
+                    <span className="font-semibold text-[#241b52]">{reviewStats.average}</span>
                     <span className="text-[#8b84a8]">({reviewStats.total} reviews)</span>
                   </button>
                 </div>
 
-                <h1 className="text-xl sm:text-[23px] font-semibold leading-snug tracking-tight text-[#241b52]">
+                <h1 className="text-[18px] sm:text-[21px] font-semibold leading-[1.35] tracking-[-0.01em] text-[#241b52]">
                   {title}
                 </h1>
 
-                {/* Price Banner */}
-                <div className="pt-2">
+                {/* Price & Utility Row */}
+                <div className="pt-1.5 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex flex-wrap items-baseline gap-2.5">
-                      <span className="text-2xl sm:text-[28px] font-bold text-[#241b52]">
+                      <span className="text-2xl sm:text-[26px] font-semibold tracking-tight text-[#241b52]">
                         {formatInr(currentPrice)}
                       </span>
                       {savingsPct > 0 && (
                         <>
-                          <span className="text-sm text-[#8b84a8] line-through">
+                          <span className="text-xs sm:text-sm text-[#8b84a8] line-through">
                             {formatInr(mrpPrice)}
                           </span>
-                          <span className="rounded-full bg-[#eae8ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#6f57d2]">
+                          <span className="text-[11px] font-semibold text-[#6f57d2]">
                             Save {savingsPct}%
                           </span>
                         </>
@@ -1392,22 +1553,24 @@ export default function ProductDetail({ storeSettings }) {
                     </div>
                     <SimilarProductsButton product={product} variant="pill" stopPropagation={false} />
                   </div>
-                  <div className="mt-1 flex items-center justify-between gap-2">
-                    <p className="text-[11px] text-[#5a527a]">
-                      MRP inclusive of {priceBreakup?.gstPercentage || 3}% GST &amp; insured shipping
+                  <div className="flex flex-wrap items-center justify-between gap-2 sm:grid sm:grid-cols-[1fr_auto_1fr]">
+                    <p className="text-[11px] text-[#6d658f] sm:justify-self-start">
+                      (MRP Incl. of all taxes)
                     </p>
                     {priceBreakup && (
                       <button
                         type="button"
                         onClick={() => setShowBreakup((p) => !p)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6f57d2] hover:text-[#241b52] cursor-pointer"
+                        aria-expanded={showBreakup}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#e3dff4] bg-[#faf9fd] px-2.5 py-0.5 text-[11px] font-medium text-[#241b52] hover:border-[#6f57d2] hover:text-[#6f57d2] transition cursor-pointer sm:justify-self-center"
                       >
                         <span>Price Breakup</span>
                         <HiOutlineChevronDown
-                          className={`h-3.5 w-3.5 transition-transform ${showBreakup ? 'rotate-180' : ''}`}
+                          className={`h-3 w-3 transition-transform ${showBreakup ? 'rotate-180' : ''}`}
                         />
                       </button>
                     )}
+                    <span className="hidden sm:block" aria-hidden="true" />
                   </div>
 
                   {/* Expandable Price Breakup */}
@@ -1422,15 +1585,36 @@ export default function ProductDetail({ storeSettings }) {
                       {priceBreakup.diamondCost > 0 && (
                         <div className="flex justify-between text-[#5a527a]">
                           <span>
-                            Diamond ({priceBreakup.diamondCarat} Ct{selectedQuality ? ` · ${selectedQuality}` : ''})
+                            {isColorStone ? 'Side Diamond' : 'Diamond'} ({priceBreakup.diamondCarat} Ct
+                            {isColorStone
+                              ? priceBreakup.sideDiamondQuality
+                                ? ` · ${priceBreakup.sideDiamondQuality}`
+                                : ''
+                              : selectedQuality
+                              ? ` · ${selectedQuality}`
+                              : ''}
+                            )
                           </span>
                           <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.diamondCost)}</span>
                         </div>
                       )}
                       {priceBreakup.colorStoneCost > 0 && (
                         <div className="flex justify-between text-[#5a527a]">
-                          <span>Color Gemstone</span>
+                          <span>
+                            Color Gemstone{priceBreakup.colorStoneWeight > 0 ? ` (${priceBreakup.colorStoneWeight} Ct)` : ''}
+                          </span>
                           <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.colorStoneCost)}</span>
+                        </div>
+                      )}
+                      {priceBreakup.sideColorStoneCost > 0 && (
+                        <div className="flex justify-between text-[#5a527a]">
+                          <span>
+                            Side Color Gemstone
+                            {priceBreakup.sideColorStoneWeight > 0 ? ` (${priceBreakup.sideColorStoneWeight} Ct)` : ''}
+                          </span>
+                          <span className="font-semibold text-[#241b52]">
+                            {formatInr(priceBreakup.sideColorStoneCost)}
+                          </span>
                         </div>
                       )}
                       {priceBreakup.labourCharge > 0 && (
@@ -1458,16 +1642,23 @@ export default function ProductDetail({ storeSettings }) {
                 </div>
               </div>
 
-              {/* Metal Tone & Purity Selector */}
-              {(colors.length > 0 || (isGold && purities.length > 0)) && (
-                <div className="space-y-4">
+              {/* Unified Configuration Card */}
+              {(colors.length > 0 ||
+                (isGold && purities.length > 0) ||
+                (!isColorStone && qualities.length > 0) ||
+                (isColorStone && sideDiamondQualities.length > 0) ||
+                (Array.isArray(product?.sideDiamondRows) && product.sideDiamondRows.length > 0) ||
+                (isCenterDriven && carats.length > 0) ||
+                sortedSizes.length > 0) && (
+                <div className="rounded-2xl border border-[#eceaf6] bg-[#fcfbfe] px-4 sm:px-5 divide-y divide-[#efedf7]">
                   {colors.length > 0 && (
-                    <div>
+                    <div className="py-3.5">
                       <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="font-semibold text-[#241b52]">Metal Tone</span>
-                        <span className="font-medium text-[#6f57d2]">{selectedColor}</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
+                          Metal Tone
+                        </span>
                       </div>
-                      <div className="flex flex-wrap gap-2.5">
+                      <div className="flex flex-wrap gap-2">
                         {colors.map((c) => {
                           const active = selectedColor?.toLowerCase() === c.name.toLowerCase();
                           return (
@@ -1475,14 +1666,14 @@ export default function ProductDetail({ storeSettings }) {
                               key={c.name}
                               type="button"
                               onClick={() => setSelectedColor(c.name)}
-                              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition cursor-pointer ${
                                 active
-                                  ? 'border-[#6f57d2] bg-[#eae8ff]/60 text-[#241b52] ring-1 ring-[#6f57d2]'
-                                  : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
+                                  ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                                  : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
                               }`}
                             >
                               <span
-                                className="h-4 w-4 rounded-full border border-stone-300 shrink-0"
+                                className="h-3.5 w-3.5 rounded-full border border-stone-300 shrink-0"
                                 style={{ background: buildColorSwatchGradient(c) }}
                               />
                               <span>{c.name}</span>
@@ -1494,10 +1685,11 @@ export default function ProductDetail({ storeSettings }) {
                   )}
 
                   {isGold && purities.length > 0 && (
-                    <div>
+                    <div className="py-3.5">
                       <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="font-semibold text-[#241b52]">Gold Purity</span>
-                        <span className="font-medium text-[#6f57d2]">{selectedPurity}</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
+                          Gold Purity
+                        </span>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {purities.map((p) => {
@@ -1507,10 +1699,10 @@ export default function ProductDetail({ storeSettings }) {
                               key={p}
                               type="button"
                               onClick={() => setSelectedPurity(p)}
-                              className={`rounded-xl border px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+                              className={`rounded-lg border px-3.5 py-1.5 text-xs transition cursor-pointer ${
                                 active
-                                  ? 'border-[#241b52] bg-[#241b52] text-white'
-                                  : 'border-[#dcd7f3] bg-[#faf9ff] text-[#241b52] hover:border-[#6f57d2]'
+                                  ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                                  : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
                               }`}
                             >
                               {p}
@@ -1520,17 +1712,13 @@ export default function ProductDetail({ storeSettings }) {
                       </div>
                     </div>
                   )}
-                </div>
-              )}
 
-              {/* Diamond Quality & Carat Selectors */}
-              {((!isColorStone && qualities.length > 0) || (isCenterDriven && carats.length > 0)) && (
-                <div className="space-y-4">
                   {isCenterDriven && carats.length > 0 && (
-                    <div>
+                    <div className="py-3.5">
                       <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="font-semibold text-[#241b52]">Center Carat Weight</span>
-                        <span className="font-medium text-[#6f57d2]">{selectedCarat} Ct</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
+                          {isColorStone ? 'Center Gemstone Weight' : 'Center Carat Weight'}
+                        </span>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {carats.map((ct) => {
@@ -1540,10 +1728,10 @@ export default function ProductDetail({ storeSettings }) {
                               key={ct}
                               type="button"
                               onClick={() => setSelectedCarat(ct)}
-                              className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                              className={`rounded-lg border px-3.5 py-1.5 text-xs transition cursor-pointer ${
                                 active
-                                  ? 'border-[#241b52] bg-[#241b52] text-white'
-                                  : 'border-[#dcd7f3] bg-[#faf9ff] text-[#241b52] hover:border-[#6f57d2]'
+                                  ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                                  : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
                               }`}
                             >
                               {ct} Ct
@@ -1555,14 +1743,13 @@ export default function ProductDetail({ storeSettings }) {
                   )}
 
                   {!isColorStone && qualities.length > 0 && (
-                    <div>
+                    <div className="py-3.5">
                       <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="font-semibold text-[#241b52]">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
                           {diamondType || 'Diamond'} Quality
                         </span>
-                        <span className="font-medium text-[#6f57d2]">{selectedQuality}</span>
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-1.5">
                         {qualities.map((q) => {
                           const active = normQuality(selectedQuality) === normQuality(q);
                           return (
@@ -1570,10 +1757,10 @@ export default function ProductDetail({ storeSettings }) {
                               key={q}
                               type="button"
                               onClick={() => setSelectedQuality(q)}
-                              className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                              className={`rounded-lg border px-3 py-1.5 text-[11.5px] transition cursor-pointer ${
                                 active
-                                  ? 'border-[#6f57d2] bg-[#eae8ff] font-semibold text-[#241b52] ring-1 ring-[#6f57d2]'
-                                  : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
+                                  ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                                  : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
                               }`}
                             >
                               {q}
@@ -1583,62 +1770,114 @@ export default function ProductDetail({ storeSettings }) {
                       </div>
                     </div>
                   )}
-                </div>
-              )}
 
-              {/* Size Picker + Size Guide */}
-              {sortedSizes.length > 0 && (
-                <div>
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="font-semibold text-[#241b52]">{getSizeLabel(product)}</span>
-                    {product?.sizeChart?.url && (
-                      <button
-                        type="button"
-                        onClick={() => setSizeChartOpen(true)}
-                        className="font-semibold text-[#6f57d2] underline underline-offset-2 hover:text-[#241b52] cursor-pointer"
-                      >
-                        Size Guide
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {sortedSizes.map((s) => {
-                      const val = String(s._id || s.id || s.name || s);
-                      const label = s.name || String(s);
-                      const active = String(selectedSize) === val;
-                      return (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() => setSelectedSize(val)}
-                          className={`min-w-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
-                            active
-                              ? 'border-[#241b52] bg-[#241b52] text-white'
-                              : 'border-[#dcd7f3] bg-[#faf9ff] text-[#241b52] hover:border-[#6f57d2]'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {Array.isArray(product?.sideDiamondRows) && product.sideDiamondRows.length > 0 && (
+                    <div className="py-3.5">
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
+                          {isColorStone ? 'Side Diamond Quality' : 'Side Diamonds'}
+                        </span>
+                        {(() => {
+                          const sideDetails = [
+                            priceBreakup?.diamondCarat > 0 ? `${priceBreakup.diamondCarat} Ct` : '',
+                            priceBreakup?.sideDiamondPieces > 0 ? `${priceBreakup.sideDiamondPieces} Pcs` : '',
+                            priceBreakup?.sideDiamondShape || '',
+                          ].filter(Boolean);
+                          if (sideDetails.length === 0) return null;
+                          return (
+                            <span className="text-[11px] font-medium text-[#6d658f]">
+                              {sideDetails.join(' · ')}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                      {isColorStone && sideDiamondQualities.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {sideDiamondQualities.map((q) => {
+                            const active = normQuality(selectedQuality) === normQuality(q);
+                            const label = q.replace(' · ', ' ');
+                            return (
+                              <button
+                                key={q}
+                                type="button"
+                                onClick={() => setSelectedQuality(q)}
+                                className={`rounded-lg border px-3.5 py-1.5 text-[11.5px] transition cursor-pointer ${
+                                  active
+                                    ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                                    : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        priceBreakup?.sideDiamondQuality && (
+                          <span className="inline-flex items-center rounded-lg border border-[#241b52] bg-[#f3f0fc] px-3.5 py-1.5 text-[11.5px] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15">
+                            {priceBreakup.sideDiamondQuality.replace(' · ', ' ')}
+                          </span>
+                        )
+                      )}
+                    </div>
+                  )}
+
+                  {sortedSizes.length > 0 && (
+                    <div className="py-3.5">
+                      <div className="flex items-center justify-between text-xs mb-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
+                          {getSizeLabel(product)}
+                        </span>
+                        {product?.sizeChart?.url && (
+                          <button
+                            type="button"
+                            onClick={() => setSizeChartOpen(true)}
+                            className="text-[11px] font-semibold text-[#5a527a] hover:text-[#241b52] underline underline-offset-2 decoration-[#cfc8eb] cursor-pointer"
+                          >
+                            Size Guide
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {sortedSizes.map((s) => {
+                          const val = String(s._id || s.id || s.name || s);
+                          const label = s.name || String(s);
+                          const active = String(selectedSize) === val;
+                          return (
+                            <button
+                              key={val}
+                              type="button"
+                              onClick={() => setSelectedSize(val)}
+                              className={`min-w-[40px] rounded-lg border px-3 py-1.5 text-xs transition cursor-pointer ${
+                                active
+                                  ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
+                                  : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Primary Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-0.5">
                 <button
                   type="button"
                   onClick={handleAddToCart}
                   disabled={addingToCart}
-                  className="w-full sm:w-auto sm:flex-1 shrink-0 inline-flex items-center justify-center gap-2 h-12 rounded-full bg-[#241b52] px-6 text-xs font-semibold uppercase tracking-wider text-white shadow-md hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
+                  className="w-full sm:w-auto sm:flex-1 shrink-0 inline-flex items-center justify-center gap-2 h-11 rounded-full bg-[#241b52] px-6 text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#34286e] disabled:opacity-50 transition cursor-pointer"
                 >
                   <HiOutlineShoppingBag className="h-4 w-4" />
                   <span>{addingToCart ? 'Adding…' : 'Add to Shopping Bag'}</span>
                 </button>
                 <Link
                   to="/custom-design"
-                  className="inline-flex items-center justify-center gap-1.5 h-12 rounded-full border border-[#6f57d2] bg-[#faf9ff] px-5 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:bg-[#eae8ff] transition"
+                  className="inline-flex items-center justify-center gap-1.5 h-11 rounded-full border border-[#d9d4eb] bg-white px-5 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:border-[#241b52] hover:bg-[#faf9fe] transition"
                 >
                   <HiOutlineSparkles className="h-4 w-4 text-[#6f57d2]" />
                   <span>Customize</span>

@@ -67,28 +67,23 @@ export default function ShopWithConfidenceCard({
   if (compact) {
     return (
       <div
-        className={`rounded-2xl border border-[#eceaf6] bg-[#fcfbfe] p-4 sm:p-5 ${className}`}
+        className={`rounded-xl border border-[#eceaf6] bg-[#faf9fd] px-3.5 py-3 sm:px-4 sm:py-3.5 ${className}`}
       >
-        <div className="flex items-center gap-2 pb-2.5 mb-3.5 border-b border-[#eceaf6]">
-          <HiOutlineShieldCheck className="h-4 w-4 text-[#6f57d2] shrink-0" />
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5a527a]">
-            Shop With Confidence
-          </h2>
-        </div>
-        <div className="grid grid-cols-3 sm:grid-cols-[repeat(auto-fit,minmax(84px,1fr))] gap-x-2.5 gap-y-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2.5">
           {badges.map((badge, idx) => {
             const key = badge._id || `${badge.title}-${idx}`;
             const imgUrl = badge.image?.url?.trim();
             const showImg = Boolean(imgUrl && !brokenImages[key]);
 
             return (
-              <div key={key} className="group flex flex-col items-center text-center">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#e3dff7] bg-white shadow-2xs overflow-hidden shrink-0 group-hover:border-[#6f57d2]/45 transition-colors">
+              <div key={key} className="flex items-center gap-2 min-w-0">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white border border-[#e7e4f4] overflow-hidden">
                   {showImg ? (
                     <img
                       src={imgUrl}
-                      alt={badge.title}
-                      className="h-6 w-6 object-contain"
+                      alt=""
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 object-contain"
                       onError={() =>
                         setBrokenImages((prev) => ({ ...prev, [key]: true }))
                       }
@@ -96,8 +91,8 @@ export default function ShopWithConfidenceCard({
                   ) : (
                     <FallbackBadgeIcon title={badge.title} />
                   )}
-                </div>
-                <span className="mt-2 text-[11px] font-medium leading-snug text-[#241b52] break-words">
+                </span>
+                <span className="text-[11px] font-medium leading-tight text-[#3d355e] truncate">
                   {badge.title}
                 </span>
               </div>
