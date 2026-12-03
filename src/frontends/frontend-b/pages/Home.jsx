@@ -3,9 +3,7 @@ import {
   bannersAPI,
   categoriesAPI,
   featuredAPI,
-  instagramAPI,
   productsAPI,
-  reviewsAPI,
 } from '../../../shared/api/services';
 import Header from '../components/Header';
 import HeroBannerCarousel from '../components/HeroBannerCarousel';
@@ -32,11 +30,18 @@ export default function Home({ storeSettings, bootstrapData }) {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [featuredItems, setFeaturedItems] = useState([]);
   const [productSections, setProductSections] = useState({});
-  const [reviews, setReviews] = useState(() =>
-    Array.isArray(bootstrapData?.reviews) ? bootstrapData.reviews : []
+
+  const reviews = useMemo(
+    () => (Array.isArray(bootstrapData?.reviews) ? bootstrapData.reviews : []),
+    [bootstrapData?.reviews]
   );
-  const [instagramPosts, setInstagramPosts] = useState(() =>
-    Array.isArray(bootstrapData?.instagramPosts) ? bootstrapData.instagramPosts : []
+  const instagramPosts = useMemo(
+    () => (Array.isArray(bootstrapData?.instagramPosts) ? bootstrapData.instagramPosts : []),
+    [bootstrapData?.instagramPosts]
+  );
+  const featuredInItems = useMemo(
+    () => (Array.isArray(bootstrapData?.featuredIn) ? bootstrapData.featuredIn : []),
+    [bootstrapData?.featuredIn]
   );
 
   useEffect(() => {
@@ -47,9 +52,7 @@ export default function Home({ storeSettings, bootstrapData }) {
       categoriesAPI.getLookup({ status: 'active' }),
       featuredAPI.getLookup({ status: 'active' }),
       productsAPI.getHomeProducts(),
-      reviewsAPI.getApproved({ limit: 4 }),
-      instagramAPI.getLookup(),
-    ]).then(([bannerRes, catRes, featRes, prodRes, revRes, instaRes]) => {
+    ]).then(([bannerRes, catRes, featRes, prodRes]) => {
       if (!active) return;
 
       if (bannerRes.status === 'fulfilled') {
@@ -73,16 +76,6 @@ export default function Home({ storeSettings, bootstrapData }) {
       if (prodRes.status === 'fulfilled') {
         const sections = prodRes.value?.data?.data?.sections || {};
         setProductSections(sections);
-      }
-
-      if (revRes.status === 'fulfilled') {
-        const revItems = revRes.value?.data?.data?.items || revRes.value?.data?.data || [];
-        if (Array.isArray(revItems) && revItems.length > 0) setReviews(revItems);
-      }
-
-      if (instaRes.status === 'fulfilled') {
-        const posts = instaRes.value?.data?.data || [];
-        if (Array.isArray(posts) && posts.length > 0) setInstagramPosts(posts);
       }
     });
 
@@ -139,7 +132,7 @@ export default function Home({ storeSettings, bootstrapData }) {
         />
 
         {/* 5. Featured In Press & Publication Logos */}
-        <FeaturedInSection storeSettings={storeSettings} />
+        <FeaturedInSection storeSettings={storeSettings} items={featuredInItems} />
       </main>
 
       <Footer storeSettings={storeSettings} categories={categories} />

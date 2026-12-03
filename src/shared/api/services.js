@@ -87,32 +87,35 @@ export const websiteAPI = {
 };
 
 // ─── Categories ───────────────────────────────────
-const CATEGORY_CACHE_TTL_MS = 30 * 1000;
 const categoryRequestCache = new Map();
 
-function getCachedCategoryRequest(cacheKey, fetcher) {
-  const now = Date.now();
+function getCachedCategoryRequest(cacheKey, fetcher, options = {}) {
+  if (options?.fresh) {
+    categoryRequestCache.delete(cacheKey);
+  }
   const cached = categoryRequestCache.get(cacheKey);
-  if (cached && now - cached.timestamp < CATEGORY_CACHE_TTL_MS) {
-    return cached.promise;
+  if (cached) {
+    return cached;
   }
   const promise = fetcher().catch((error) => {
-    if (categoryRequestCache.get(cacheKey)?.promise === promise) {
+    if (categoryRequestCache.get(cacheKey) === promise) {
       categoryRequestCache.delete(cacheKey);
     }
     throw error;
   });
-  categoryRequestCache.set(cacheKey, { promise, timestamp: now });
+  categoryRequestCache.set(cacheKey, promise);
   return promise;
 }
 
 export const categoriesAPI = {
-  getNavigation: () =>
-    getCachedCategoryRequest('navigation', () => getOnce('/categories/navigation')),
+  getNavigation: (options = {}) =>
+    getCachedCategoryRequest('navigation', () => getOnce('/categories/navigation'), options),
   getAll: (params) => getOnce('/categories', { params }),
-  getLookup: (params) =>
-    getCachedCategoryRequest(`lookup:${JSON.stringify(params || {})}`, () =>
-      getOnce('/categories/lookup', { params })
+  getLookup: (params = {}, options = {}) =>
+    getCachedCategoryRequest(
+      `lookup:${JSON.stringify(params || {})}`,
+      () => getOnce('/categories/lookup', { params }),
+      options
     ),
 };
 
@@ -353,10 +356,39 @@ export const staticPagesAPI = {
 };
 
 // ─── Stores ───────────────────────────────────────
+const storesLookupCache = new Map();
+const storesStatesCache = new Map();
+
 export const storesAPI = {
   getAll: (params) => getOnce('/stores', { params }),
-  getLookup: (params) => getOnce('/stores/lookup', { params }),
-  getStates: (params) => getOnce('/stores/states', { params }),
+  getLookup: (params = {}, options = {}) => {
+    const key = JSON.stringify(params || {});
+    if (options?.fresh) {
+      storesLookupCache.delete(key);
+    }
+    if (!storesLookupCache.has(key)) {
+      const req = getOnce('/stores/lookup', { params }).catch((error) => {
+        storesLookupCache.delete(key);
+        throw error;
+      });
+      storesLookupCache.set(key, req);
+    }
+    return storesLookupCache.get(key);
+  },
+  getStates: (params = {}, options = {}) => {
+    const key = JSON.stringify(params || {});
+    if (options?.fresh) {
+      storesStatesCache.delete(key);
+    }
+    if (!storesStatesCache.has(key)) {
+      const req = getOnce('/stores/states', { params }).catch((error) => {
+        storesStatesCache.delete(key);
+        throw error;
+      });
+      storesStatesCache.set(key, req);
+    }
+    return storesStatesCache.get(key);
+  },
   getBySlug: (slug) => getOnce(`/stores/slug/${slug}`),
 };
 

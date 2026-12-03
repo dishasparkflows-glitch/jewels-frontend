@@ -178,6 +178,10 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
       setHasStores(false);
       return undefined;
     }
+    if (cachedHasStores !== null) {
+      setHasStores(cachedHasStores);
+      return undefined;
+    }
     let active = true;
     storesAPI
       .getLookup()

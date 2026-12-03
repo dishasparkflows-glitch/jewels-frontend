@@ -19,7 +19,7 @@ function resolveCategoryImage(cat) {
 
 export default function ExploreCategoriesSection({
   title = 'Explore More Timeless Designs',
-  eyebrow = 'Curated Categories',
+  eyebrow = '',
 }) {
   const [categories, setCategories] = useState([]);
   const [brokenIds, setBrokenIds] = useState({});

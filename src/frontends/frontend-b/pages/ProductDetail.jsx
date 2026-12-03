@@ -43,8 +43,10 @@ import Footer from '../components/Footer';
 import WishlistHeartButton from '../components/WishlistHeartButton';
 import ProductCardMedia from '../components/ProductCardMedia';
 import ExploreCategoriesSection from '../components/ExploreCategoriesSection';
+import SimilarProductsButton from '../components/SimilarProductsButton';
 import FeaturedInSection from '../components/FeaturedInSection';
 import ShopWithConfidenceCard from '../components/ShopWithConfidenceCard';
+import VtoGalleryCard from '../components/VtoGalleryCard';
 
 const referenceName = (val) => {
   if (!val) return '';
@@ -158,6 +160,7 @@ export default function ProductDetail({ storeSettings }) {
   const [product, setProduct] = useState(() => location.state?.previewProduct || null);
   const [loading, setLoading] = useState(!location.state?.previewProduct);
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
+  const [skinTone, setSkinTone] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const lightboxStageRef = useRef(null);
   const lastLightboxWheelTimeRef = useRef(0);
@@ -302,6 +305,7 @@ export default function ProductDetail({ storeSettings }) {
       if (!name) return;
       const prev = cMap.get(name) || {};
       cMap.set(name, {
+        _id: cObj?._id || cObj?.id || prev._id || '',
         name,
         colorCode: cObj?.colorCode || cObj?.hex || prev.colorCode || '',
         colorCodeEnd: cObj?.colorCodeEnd || prev.colorCodeEnd || '',
@@ -547,14 +551,77 @@ export default function ProductDetail({ storeSettings }) {
     return exact || raw[0];
   }, [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, isCenterDriven, isColorStone]);
 
+  const resolveColorImageEntry = useCallback(
+    (colorName) => {
+      if (!product || !Array.isArray(product.colorImages) || !colorName) return null;
+      const target = String(colorName).trim().toLowerCase();
+      return (
+        product.colorImages.find((ci) => {
+          if (!ci || ci.status === 'inactive') return false;
+          const cName = String(ci.metalColorId?.name || ci.colorName || ci.name || '').trim();
+          if (cName && cName.toLowerCase() === target) return true;
+          const ciId = String(ci.metalColorId?._id || ci.metalColorId || '');
+          const matchedFromList = colors.find((c) => c._id && String(c._id) === ciId);
+          return Boolean(matchedFromList && matchedFromList.name?.toLowerCase() === target);
+        }) || null
+      );
+    },
+    [product, colors]
+  );
+
+  const vtoData = useMemo(() => {
+    const entry = resolveColorImageEntry(selectedColor);
+    const vtoObj = entry?.vto || {};
+    const vtoImageUrl = entry?.vtoImage?.url || vtoObj?.vtoImage?.url || '';
+    const vtoConfig = entry?.vtoConfig || vtoObj?.vtoConfig || {};
+    const rawCat = entry?.vtoCategory || vtoObj?.vtoCategory || null;
+    const vtoCat = rawCat && typeof rawCat === 'object' ? rawCat : null;
+
+    const fallbackVariant = !entry ? selectedVariant : null;
+    const finalImgUrl = vtoImageUrl || fallbackVariant?.vtoImage?.url || '';
+    const finalCat =
+      vtoCat ||
+      (fallbackVariant?.vtoCategory && typeof fallbackVariant.vtoCategory === 'object'
+        ? fallbackVariant.vtoCategory
+        : null);
+    const finalConfig =
+      Object.keys(vtoConfig).length > 0 ? vtoConfig : fallbackVariant?.vtoConfig || {};
+
+    if (!finalImgUrl || !finalCat?.lightImage?.url) return null;
+    return {
+      lightImageUrl: finalCat.lightImage.url,
+      darkImageUrl: finalCat.darkImage?.url || '',
+      vtoImageUrl: finalImgUrl,
+      vtoConfig: finalConfig,
+      categoryLabel: finalCat.name || 'Try-On',
+    };
+  }, [resolveColorImageEntry, selectedColor, selectedVariant]);
+
   const mediaList = useMemo(
     () => getProductMediaList(product, selectedColor),
     [product, selectedColor]
   );
 
+  const gallerySlides = useMemo(() => {
+    const base = mediaList.map((m, idx) => ({
+      key: m.url || `media-${idx}`,
+      mediaType: m.mediaType,
+      url: m.url,
+    }));
+    if (vtoData?.vtoImageUrl && vtoData?.lightImageUrl) {
+      const insertAt = base.length > 0 ? 1 : 0;
+      base.splice(insertAt, 0, {
+        key: `vto-${selectedColor || 'default'}`,
+        mediaType: 'vto',
+        vtoData,
+      });
+    }
+    return base;
+  }, [mediaList, vtoData, selectedColor]);
+
   const lightboxSlides = useMemo(
-    () => mediaList.map((m, idx) => ({ ...m, mediaIdx: idx })),
-    [mediaList]
+    () => gallerySlides.map((m, idx) => ({ ...m, mediaIdx: idx })),
+    [gallerySlides]
   );
 
   const stepLightbox = useCallback(
@@ -970,7 +1037,7 @@ export default function ProductDetail({ storeSettings }) {
 
   const title = getProductTitle(product);
   const categoryObj = product?.categoryIds?.[0] || null;
-  const activeMedia = mediaList[activeMediaIdx] || mediaList[0] || null;
+  const activeMedia = gallerySlides[activeMediaIdx] || gallerySlides[0] || null;
   const activeSku = selectedVariant?.sku || product?.basicInfo?.sku || '';
 
   return (
@@ -1028,7 +1095,9 @@ export default function ProductDetail({ storeSettings }) {
               {(() => {
                 const LENS_SIZE = 160;
                 const ZOOM_FACTOR = 2.6;
-                const isImageActive = Boolean(activeMedia && activeMedia.mediaType !== 'video');
+                const isImageActive = Boolean(
+                  activeMedia && activeMedia.mediaType !== 'video' && activeMedia.mediaType !== 'vto'
+                );
 
                 const updateLensCoords = (e) => {
                   if (!isImageActive || !zoomContainerRef.current) return;
@@ -1064,7 +1133,16 @@ export default function ProductDetail({ storeSettings }) {
                       }`}
                     >
                       {activeMedia ? (
-                        activeMedia.mediaType === 'video' ? (
+                        activeMedia.mediaType === 'vto' ? (
+                          <VtoGalleryCard
+                            vtoData={activeMedia.vtoData}
+                            skinTone={skinTone}
+                            onSkinToneChange={setSkinTone}
+                            onClick={() => setLightboxOpen(true)}
+                            sliderClassName={gallerySlides.length > 1 ? 'right-14 sm:right-16' : 'right-3 sm:right-5'}
+                            className="h-full w-full !border-0"
+                          />
+                        ) : activeMedia.mediaType === 'video' ? (
                           <video
                             key={activeMedia.url}
                             src={activeMedia.url}
@@ -1177,7 +1255,7 @@ export default function ProductDetail({ storeSettings }) {
                         )}
                       </div>
 
-                      {mediaList.length > 1 && (
+                      {gallerySlides.length > 1 && (
                         <>
                           <button
                             type="button"
@@ -1185,7 +1263,7 @@ export default function ProductDetail({ storeSettings }) {
                             onClick={(e) => {
                               e.stopPropagation();
                               setLensHovered(false);
-                              setActiveMediaIdx((i) => (i - 1 + mediaList.length) % mediaList.length);
+                              setActiveMediaIdx((i) => (i - 1 + gallerySlides.length) % gallerySlides.length);
                             }}
                             aria-label="Previous image"
                             className="absolute left-3 top-1/2 -translate-y-1/2 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-[#241b52] shadow hover:bg-white transition cursor-pointer"
@@ -1198,7 +1276,7 @@ export default function ProductDetail({ storeSettings }) {
                             onClick={(e) => {
                               e.stopPropagation();
                               setLensHovered(false);
-                              setActiveMediaIdx((i) => (i + 1) % mediaList.length);
+                              setActiveMediaIdx((i) => (i + 1) % gallerySlides.length);
                             }}
                             aria-label="Next image"
                             className="absolute right-3 top-1/2 -translate-y-1/2 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-white/85 text-[#241b52] shadow hover:bg-white transition cursor-pointer"
@@ -1210,25 +1288,39 @@ export default function ProductDetail({ storeSettings }) {
                     </div>
 
                     {/* Thumbnail Strip */}
-                    {mediaList.length > 1 && (
+                    {gallerySlides.length > 1 && (
                       <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
-                        {mediaList.map((m, idx) => {
+                        {gallerySlides.map((m, idx) => {
                           const isSelected = idx === activeMediaIdx;
                           return (
                             <button
-                              key={m.url}
+                              key={m.key}
                               type="button"
                               onClick={() => {
                                 setLensHovered(false);
                                 setActiveMediaIdx(idx);
                               }}
+                              aria-label={m.mediaType === 'vto' ? 'Virtual Try-On view' : `Product view ${idx + 1}`}
                               className={`relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-[#faf9ff] transition cursor-pointer ${
                                 isSelected
                                   ? 'border-[#6f57d2] ring-2 ring-[#6f57d2]/20'
                                   : 'border-[#eceaf6] hover:border-[#c8bef2]'
                               }`}
                             >
-                              {m.mediaType === 'video' ? (
+                              {m.mediaType === 'vto' ? (
+                                <div className="relative h-full w-full bg-white">
+                                  <VtoGalleryCard
+                                    vtoData={m.vtoData}
+                                    skinTone={skinTone}
+                                    showSlider={false}
+                                    compact
+                                    className="h-full w-full !border-0"
+                                  />
+                                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 z-20 rounded-full bg-[#241b52]/85 px-1.5 py-[1px] text-[8px] font-bold uppercase tracking-wider text-white whitespace-nowrap">
+                                    Try On
+                                  </span>
+                                </div>
+                              ) : m.mediaType === 'video' ? (
                                 <div className="relative h-full w-full bg-white">
                                   <video
                                     src={`${m.url}#t=0.1`}
@@ -1282,20 +1374,23 @@ export default function ProductDetail({ storeSettings }) {
 
                 {/* Price Banner */}
                 <div className="pt-2">
-                  <div className="flex flex-wrap items-baseline gap-2.5">
-                    <span className="text-2xl sm:text-[28px] font-bold text-[#241b52]">
-                      {formatInr(currentPrice)}
-                    </span>
-                    {savingsPct > 0 && (
-                      <>
-                        <span className="text-sm text-[#8b84a8] line-through">
-                          {formatInr(mrpPrice)}
-                        </span>
-                        <span className="rounded-full bg-[#eae8ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#6f57d2]">
-                          Save {savingsPct}%
-                        </span>
-                      </>
-                    )}
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <span className="text-2xl sm:text-[28px] font-bold text-[#241b52]">
+                        {formatInr(currentPrice)}
+                      </span>
+                      {savingsPct > 0 && (
+                        <>
+                          <span className="text-sm text-[#8b84a8] line-through">
+                            {formatInr(mrpPrice)}
+                          </span>
+                          <span className="rounded-full bg-[#eae8ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#6f57d2]">
+                            Save {savingsPct}%
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <SimilarProductsButton product={product} variant="pill" stopPropagation={false} />
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <p className="text-[11px] text-[#5a527a]">
@@ -1843,53 +1938,77 @@ export default function ProductDetail({ storeSettings }) {
 
         {/* Similar / Curated Creations */}
         {similarProducts.length > 0 && (
-          <section className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-10 sm:py-12">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#6f57d2]">
-                  You May Also Adore
-                </p>
-                <h2 className="fb-brand-font text-xl sm:text-2xl text-[#241b52] mt-0.5">
-                  Similar Creations
-                </h2>
+          <section className="border-t border-[#eceaf6] bg-gradient-to-b from-[#faf9ff]/60 to-white">
+            <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-10 sm:py-14">
+              <div className="relative text-center mb-6 sm:mb-8">
+                <div>
+                  <h2 className="fb-brand-font text-xl sm:text-2xl font-medium text-[#241b52]">
+                    Most Liked Creations
+                  </h2>
+                </div>
+                <Link
+                  to={categoryObj?.slug ? `/shop?category=${encodeURIComponent(categoryObj.slug)}` : '/shop'}
+                  className="mt-3 sm:mt-0 sm:absolute sm:right-0 sm:bottom-0.5 inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white px-4 py-1.5 text-xs font-semibold text-[#241b52] hover:border-[#6f57d2] hover:text-[#6f57d2] transition-colors shrink-0"
+                >
+                  <span>View All</span>
+                  <HiOutlineArrowLeft className="h-3.5 w-3.5 rotate-180" />
+                </Link>
               </div>
-              <Link
-                to="/shop"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#6f57d2] hover:text-[#241b52]"
-              >
-                <HiOutlineArrowLeft className="h-3.5 w-3.5 rotate-180" />
-                View All
-              </Link>
-            </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
-              {similarProducts.map((rel) => {
-                const relTitle = getProductTitle(rel);
-                const relPrice = getProductPrice(rel);
-                return (
-                  <Link
-                    key={rel._id}
-                    to={getProductDetailPath(rel)}
-                    state={{ previewProduct: rel }}
-                    className="fb-shine-card group overflow-hidden rounded-2xl border border-[#eceaf6] bg-white hover:border-[#6f57d2]/45 hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
-                  >
-                    <div className="relative aspect-square bg-[#f7f6fd] overflow-hidden">
-                      <WishlistHeartButton product={rel} />
-                      <ProductCardMedia item={rel} title={relTitle} />
-                    </div>
-                    <div className="p-3.5">
-                      <h3 className="truncate text-xs sm:text-sm font-medium text-[#241b52]">
-                        {relTitle}
-                      </h3>
-                      {relPrice !== undefined && (
-                        <p className="mt-1 text-xs font-semibold text-[#6f57d2]">
-                          {formatInr(relPrice)}
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-5">
+                {similarProducts.map((rel) => {
+                  const relTitle = getProductTitle(rel);
+                  const relPrice = getProductPrice(rel);
+                  const relMetalColors = Array.isArray(rel?.metalColors) ? rel.metalColors.slice(0, 4) : [];
+                  return (
+                    <Link
+                      key={rel._id}
+                      to={getProductDetailPath(rel)}
+                      state={{ previewProduct: rel }}
+                      className="fb-shine-card group flex flex-col overflow-hidden rounded-2xl border border-[#eceaf6] bg-white hover:border-[#6f57d2]/45 hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(36,27,82,0.08)] transition-all duration-300"
+                    >
+                      <div className="relative aspect-square bg-[#f7f6fd] overflow-hidden">
+                        <WishlistHeartButton product={rel} />
+                        <ProductCardMedia item={rel} title={relTitle} />
+                      </div>
+                      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
+                        <div>
+                          {relMetalColors.length > 0 && (
+                            <div className="flex items-center gap-1.5 mb-2">
+                              {relMetalColors.map((mc, mcIdx) => (
+                                <span
+                                  key={mc._id || mc.name || mcIdx}
+                                  title={mc.name}
+                                  className="h-2.5 w-2.5 rounded-full border border-[#241b52]/15 shadow-2xs"
+                                  style={{
+                                    background: mc.colorCodeEnd
+                                      ? `linear-gradient(135deg, ${mc.colorCode || '#e5c97b'}, ${mc.colorCodeEnd})`
+                                      : mc.colorCode || '#e5c97b',
+                                  }}
+                                />
+                              ))}
+                            </div>
+                          )}
+                          <h3 className="line-clamp-2 min-h-[2.25rem] text-xs sm:text-[13px] font-medium leading-snug text-[#241b52] group-hover:text-[#6f57d2] transition-colors">
+                            {relTitle}
+                          </h3>
+                        </div>
+
+                        {relPrice !== undefined && (
+                          <div className="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-[#f3f1fb]">
+                            <p className="text-xs sm:text-sm font-semibold text-[#241b52]">
+                              {formatInr(relPrice)}
+                            </p>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#6f57d2] opacity-80 group-hover:opacity-100">
+                              View →
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           </section>
         )}
@@ -1988,7 +2107,17 @@ export default function ProductDetail({ storeSettings }) {
               onClick={(e) => e.stopPropagation()}
               className="relative flex max-h-[76vh] max-w-[94vw] sm:max-w-[78vw] items-center justify-center overflow-hidden rounded-2xl bg-white p-2 sm:p-4 shadow-2xl"
             >
-              {activeMedia.mediaType === 'video' ? (
+              {activeMedia.mediaType === 'vto' ? (
+                <div className="w-[min(68vh,84vw)] aspect-square overflow-hidden rounded-xl">
+                  <VtoGalleryCard
+                    vtoData={activeMedia.vtoData}
+                    skinTone={skinTone}
+                    onSkinToneChange={setSkinTone}
+                    sliderClassName={lightboxSlides.length > 1 ? 'right-12 sm:right-5' : 'right-3 sm:right-5'}
+                    className="h-full w-full !border-0"
+                  />
+                </div>
+              ) : activeMedia.mediaType === 'video' ? (
                 <video
                   key={activeMedia.url}
                   src={activeMedia.url}
@@ -2035,17 +2164,25 @@ export default function ProductDetail({ storeSettings }) {
                   const isActive = slide.mediaIdx === activeMediaIdx;
                   return (
                       <button
-                        key={slide.url}
+                        key={slide.key}
                         type="button"
                         onClick={() => setActiveMediaIdx(slide.mediaIdx)}
-                        aria-label={`View media ${slide.mediaIdx + 1}`}
+                        aria-label={slide.mediaType === 'vto' ? 'Virtual Try-On view' : `View media ${slide.mediaIdx + 1}`}
                         className={`relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition cursor-pointer ${
                           isActive
                             ? 'border-[#eae8ff] ring-2 ring-[#6f57d2] scale-105'
                             : 'border-transparent opacity-65 hover:opacity-100'
                         }`}
                       >
-                        {slide.mediaType === 'video' ? (
+                        {slide.mediaType === 'vto' ? (
+                          <VtoGalleryCard
+                            vtoData={slide.vtoData}
+                            skinTone={skinTone}
+                            showSlider={false}
+                            compact
+                            className="h-full w-full !border-0"
+                          />
+                        ) : slide.mediaType === 'video' ? (
                           <div className="relative h-full w-full">
                             <video
                               src={`${slide.url}#t=0.1`}
@@ -2074,43 +2211,129 @@ export default function ProductDetail({ storeSettings }) {
       )}
 
       {/* Size Chart Modal */}
-      {sizeChartOpen && product?.sizeChart?.url && (
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
-          onClick={() => setSizeChartOpen(false)}
-        >
+      {sizeChartOpen && product?.sizeChart?.url && (() => {
+        const sizeChartUrl = product.sizeChart.url;
+        const isPdf = Boolean(
+          product.sizeChart.isPdf || /\.pdf(?:$|[?#])/i.test(sizeChartUrl)
+        );
+        const chartCategory =
+          product.sizeChart.categoryName || categoryObj?.name || 'Jewellery';
+
+        return (
           <div
-            className="relative w-full max-w-3xl rounded-2xl bg-white p-4 sm:p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${chartCategory} Size Chart`}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0f0b24]/60 p-4 backdrop-blur-xs"
+            onClick={() => setSizeChartOpen(false)}
           >
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="fb-brand-font text-lg text-[#241b52]">
-                {product.sizeChart.categoryName || 'Jewellery'} Size Guide
-              </h3>
+            <div
+              className="relative w-full max-w-md rounded-3xl border border-[#eceaf6] bg-white p-6 sm:p-8 text-center shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
               <button
                 type="button"
                 onClick={() => setSizeChartOpen(false)}
-                className="rounded-lg p-1 text-stone-500 hover:bg-stone-100 cursor-pointer"
+                aria-label="Close"
+                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f2ff] text-[#5a527a] hover:bg-[#eae8ff] hover:text-[#241b52] transition cursor-pointer"
               >
-                <HiOutlineX className="h-5 w-5" />
+                <HiOutlineX className="h-4 w-4 stroke-[2.5]" />
               </button>
+
+              <h3 className="fb-brand-font mb-5 text-xl sm:text-2xl font-semibold tracking-tight text-[#241b52]">
+                {chartCategory} Size Chart
+              </h3>
+
+              <div className="mb-4 flex justify-center">
+                <svg
+                  className="h-20 w-16 text-[#241b52]"
+                  viewBox="0 0 48 60"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M4 4C4 1.79086 5.79086 0 8 0H32L44 12V56C44 58.2091 42.2091 60 40 60H8C5.79086 60 4 58.2091 4 56V4Z"
+                    fill="white"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M32 0V12H44"
+                    fill="#EAE8FF"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                  />
+                  <rect
+                    x="9"
+                    y="22"
+                    width="30"
+                    height="15"
+                    rx="3"
+                    fill="#FEE2E2"
+                    stroke="#DC2626"
+                    strokeWidth="1.5"
+                  />
+                  <text
+                    x="24"
+                    y="33"
+                    textAnchor="middle"
+                    fontSize="9"
+                    fontWeight="bold"
+                    fill="#DC2626"
+                    fontFamily="sans-serif"
+                  >
+                    {isPdf ? 'PDF' : 'IMG'}
+                  </text>
+                  <path
+                    d="M24 43V51M24 51L20 47M24 51L28 47"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+
+              <h4 className="text-sm font-bold tracking-tight text-[#241b52]">
+                Download {chartCategory} Size Guide{isPdf ? ' PDF' : ''}
+              </h4>
+              <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-[#5a527a]">
+                Click to download the practical Size Guide for this category.
+              </p>
+
+              {!isPdf && (
+                <div className="mt-4 flex max-h-52 items-center justify-center overflow-hidden rounded-xl border border-[#eceaf6] bg-[#faf9ff] p-2">
+                  <img
+                    src={sizeChartUrl}
+                    alt={`${chartCategory} Size Guide`}
+                    className="max-h-48 w-auto rounded object-contain"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                </div>
+              )}
+
+              <div className="mt-6 flex justify-center">
+                <a
+                  href={sizeChartUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download
+                  onClick={() => {
+                    setSizeChartOpen(false);
+                  }}
+                  className="inline-flex items-center justify-center rounded-xl bg-[#241b52] hover:bg-[#3a2e78] px-10 py-3 text-xs font-bold uppercase tracking-widest text-white shadow-md hover:shadow-lg transition-all cursor-pointer"
+                >
+                  CLICK HERE
+                </a>
+              </div>
             </div>
-            {product.sizeChart.isPdf || /\.pdf(?:$|\?)/i.test(product.sizeChart.url) ? (
-              <iframe
-                src={product.sizeChart.url}
-                title="Size Chart"
-                className="h-[70vh] w-full rounded-xl border border-[#eceaf6]"
-              />
-            ) : (
-              <img
-                src={product.sizeChart.url}
-                alt="Size Guide"
-                className="max-h-[75vh] w-full object-contain rounded-xl"
-              />
-            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Certificate Modal */}
       {certificateOpen && product?.certificateImage?.url && (

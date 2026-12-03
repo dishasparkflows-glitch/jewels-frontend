@@ -1,42 +1,18 @@
-import { useEffect, useState } from 'react';
-import { featuredInAPI } from '../../../shared/api/services';
+import { useState } from 'react';
 
 /**
  * Editorial "Featured In" publication logos showcase strip.
  * Controlled globally by Admin Setting `storeSettings.featuredIn.showOnStorefront`.
  */
-export default function FeaturedInSection({ storeSettings, className = '' }) {
-  const [items, setItems] = useState([]);
+export default function FeaturedInSection({ storeSettings, items = [], className = '' }) {
   const [brokenIds, setBrokenIds] = useState({});
 
   const showOnStorefront = storeSettings?.featuredIn?.showOnStorefront !== false;
 
-  useEffect(() => {
-    if (!showOnStorefront) {
-      setItems([]);
-      return undefined;
-    }
-
-    let active = true;
-    featuredInAPI
-      .getLookup()
-      .then((res) => {
-        if (!active) return;
-        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
-        setItems(list);
-      })
-      .catch(() => {
-        if (active) setItems([]);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [showOnStorefront]);
-
   if (!showOnStorefront) return null;
 
-  const visibleItems = items.filter(
+  const list = Array.isArray(items) ? items : [];
+  const visibleItems = list.filter(
     (item) => item?.logo?.url && !brokenIds[item._id]
   );
 

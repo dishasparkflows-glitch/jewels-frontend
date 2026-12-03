@@ -135,6 +135,7 @@ export default function BannerSections({ allBanners = [] }) {
                 <CollectionBannerLayout
                   key={banner._id}
                   layout={banner.collectionLayout || 'bento_collage'}
+                  layoutConfig={banner.collectionLayoutConfig || null}
                   tiles={tiles}
                   collectionTitle={banner.content?.title || ''}
                   idPrefix={banner._id}

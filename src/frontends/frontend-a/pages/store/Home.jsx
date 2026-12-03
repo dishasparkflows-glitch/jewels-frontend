@@ -176,6 +176,7 @@ const Home = () => {
               id: banner._id,
               title: banner.content?.title || '',
               layout: banner.collectionLayout || 'bento_collage',
+              layoutConfig: banner.collectionLayoutConfig || null,
               images: (banner.collectionImages || []).map((img, idx) => {
                 const cat = img.categoryId || banner.display?.categoryId;
                 const catKey = cat?.slug || cat?._id || '';
@@ -191,6 +192,8 @@ const Home = () => {
             .filter((collection) =>
               collection.layout === 'editorial_split'
                 ? collection.images.length >= 2
+                : collection.layout === 'custom'
+                ? collection.images.length >= 1
                 : collection.images.length >= 4
             )
         );
@@ -830,6 +833,7 @@ const Home = () => {
             <CollectionBannerLayout
               key={collection.id}
               layout={collection.layout}
+              layoutConfig={collection.layoutConfig}
               tiles={collection.images}
               collectionTitle={collection.title}
               idPrefix={collection.id}
