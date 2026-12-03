@@ -89,8 +89,7 @@ function extractCartItemSpecs(item) {
     : cleanAttr(attrs.diamondType) ||
       cleanAttr(item?.diamondType) ||
       cleanAttr(prod?.dynamicOptions?.diamondTypes?.[0]) ||
-      cleanAttr(prod?.variantOptions?.diamondType) ||
-      (!isDiamond && !isSilver ? 'Lab Grown Diamond' : '');
+      cleanAttr(prod?.variantOptions?.diamondType);
 
   const rawSelectedMetal = cleanAttr(item?.selectedMetal);
   let metalPurity = cleanAttr(attrs.metalPurity) || (isSilver ? 'Silver' : '');
@@ -146,7 +145,7 @@ function extractCartItemSpecs(item) {
     prod?.basicInfo?.title ||
     item?.title ||
     item?.name ||
-    (isDiamond ? 'Certified Diamond' : 'Fine Jewellery');
+    '';
 
   const slugOrCode =
     item?.basicInfo?.slug ||

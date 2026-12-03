@@ -22,6 +22,7 @@ import {
   reviewsAPI,
   wishlistAPI,
 } from '../../../shared/api/services';
+import { buildVariantAttributeIdsPayload } from '../../../shared/utils/resolveSelectedVariantAttributes';
 import { trackProductView } from '../../../shared/config/firebase';
 import {
   formatInr,
@@ -324,7 +325,7 @@ export default function ProductDetail({ storeSettings }) {
     const ctSet = new Set();
     const qSet = new Set();
     const sideQSet = new Set();
-    let dType = 'Lab Grown Diamond';
+    let dType = '';
 
     const pushColor = (cObj, fallbackName = '') => {
       const name = referenceName(cObj) || fallbackName;
@@ -506,16 +507,41 @@ export default function ProductDetail({ storeSettings }) {
     setSelectedSize((prev) => (!isNew && prev && validIds.has(String(prev)) ? prev : defVal));
   }, [product, sortedSizes, identifier]);
 
-  // Dynamic server variant lookup when user changes attributes
+  const selectedSizeObj = useMemo(
+    () => sortedSizes.find((s) => String(s._id || s.id || s.name || s) === String(selectedSize)) || null,
+    [sortedSizes, selectedSize]
+  );
+
+  const lastFetchedVariantReqRef = useRef('');
+
+  const currentVariantAttrs = useMemo(
+    () =>
+      buildVariantAttributeIdsPayload({
+        product,
+        selectedPurity,
+        selectedColor,
+        selectedCarat,
+        selectedQuality,
+        selectedSizeObj,
+      }),
+    [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, selectedSizeObj]
+  );
+
+  const currentVariantReqKey = useMemo(() => {
+    if (!product) return '';
+    return `${product._id || product.basicInfo?.slug || identifier}:${JSON.stringify(currentVariantAttrs)}`;
+  }, [product, identifier, currentVariantAttrs]);
+
+  // Dynamic server variant lookup when user changes attributes (passing exact IDs)
   useEffect(() => {
     if (!product || !isGold) return;
     if (!selectedPurity && !selectedColor && !selectedCarat && !selectedQuality) return;
 
     const currentVariants = Array.isArray(product.variants) ? product.variants : [];
-    if (currentVariants.length > 1) return;
+    const hasExactFetched = currentVariantReqKey && currentVariants.some((v) => v._fetchedAttrsKey === currentVariantReqKey);
+    if (hasExactFetched) return;
 
-    const v = currentVariants[0];
-    if (v) {
+    const hasMatchingVariant = currentVariants.some((v) => {
       const vP = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
       const vC = referenceName(v.metalColorId || v.metalColor) || v.color || '';
       const vCt = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
@@ -529,36 +555,42 @@ export default function ProductDetail({ storeSettings }) {
       const pOk = !selectedPurity || normPurity(vP) === normPurity(selectedPurity);
       const cOk = !selectedColor || !vC || vC.toLowerCase() === selectedColor.toLowerCase();
       const ctOk = !isCenterDriven || !selectedCarat || vCt === Number(selectedCarat);
-      const qOk =
-        (isColorStone && sideDiamondQualities.length <= 1) ||
-        !selectedQuality ||
-        normQuality(vQ) === normQuality(selectedQuality);
-      if (pOk && cOk && ctOk && qOk) return;
-    }
+      let qOk = (isColorStone && sideDiamondQualities.length <= 1) || !selectedQuality;
+      if (!qOk) {
+        if (vQ) {
+          qOk = normQuality(vQ) === normQuality(selectedQuality);
+        } else if (v.combination) {
+          const parts = selectedQuality.split(/\s*·\s*/).map((t) => t.trim().toLowerCase());
+          qOk = parts.every((pt) => v.combination.toLowerCase().includes(pt));
+        }
+      }
+      return pOk && cOk && ctOk && qOk;
+    });
+    if (hasMatchingVariant) return;
+    if (lastFetchedVariantReqRef.current === currentVariantReqKey) return;
+    lastFetchedVariantReqRef.current = currentVariantReqKey;
 
     let active = true;
-    const attrs = {};
-    if (selectedPurity) attrs.metalPurity = selectedPurity;
-    if (selectedColor) attrs.metalColor = selectedColor;
-    if (selectedCarat) attrs.caratWeight = selectedCarat;
-    if (selectedQuality) attrs.diamondQuality = selectedQuality;
-
-    const code = product.basicInfo?.slug || identifier;
+    const targetId = product._id || product.basicInfo?.slug || identifier;
     productsAPI
-      .getBySku(code, { selectedAttributes: JSON.stringify(attrs) })
+      .getVariant(targetId, currentVariantAttrs)
       .then((res) => {
         if (!active) return;
         const nextData = res?.data?.data || res?.data;
-        if (nextData && Array.isArray(nextData.variants)) {
+        if (nextData && Array.isArray(nextData.variants) && nextData.variants.length > 0) {
+          const stamped = nextData.variants.map((item, idx) =>
+            idx === 0 ? { ...item, _fetchedAttrsKey: currentVariantReqKey } : item
+          );
           setProduct((prev) => {
             if (!prev) return prev;
             const prevVariants = Array.isArray(prev.variants) ? prev.variants : [];
             if (prevVariants.length === 0) {
-              return { ...prev, variants: nextData.variants };
+              return { ...prev, variants: stamped };
             }
             const getKey = (item) =>
               String(
-                item?._id ||
+                item?._fetchedAttrsKey ||
+                  item?._id ||
                   item?.sku ||
                   [
                     referenceName(item?.metalPurity || item?.metalPurityId),
@@ -568,7 +600,7 @@ export default function ProductDetail({ storeSettings }) {
                     referenceName(item?.diamondClarity || item?.diamondClarityId),
                   ].join('|')
               );
-            const nextByKey = new Map(nextData.variants.map((item) => [getKey(item), item]));
+            const nextByKey = new Map(stamped.map((item) => [getKey(item), item]));
             const seen = new Set();
             const merged = prevVariants.map((item) => {
               const key = getKey(item);
@@ -578,7 +610,7 @@ export default function ProductDetail({ storeSettings }) {
               }
               return item;
             });
-            nextData.variants.forEach((item) => {
+            stamped.forEach((item) => {
               const key = getKey(item);
               if (!seen.has(key)) {
                 merged.push(item);
@@ -603,6 +635,8 @@ export default function ProductDetail({ storeSettings }) {
     selectedCarat,
     selectedQuality,
     sideDiamondQualities.length,
+    currentVariantAttrs,
+    currentVariantReqKey,
     identifier,
   ]);
 
@@ -611,8 +645,13 @@ export default function ProductDetail({ storeSettings }) {
     const raw = Array.isArray(product?.variants) ? product.variants : [];
     if (!raw.length) return null;
 
+    if (currentVariantReqKey) {
+      const fetchedExact = raw.find((v) => v._fetchedAttrsKey === currentVariantReqKey);
+      if (fetchedExact) return fetchedExact;
+    }
+
     const matchQ = (v) => {
-      if (!selectedQuality || isColorStone) return true;
+      if (!selectedQuality || (isColorStone && sideDiamondQualities.length <= 1)) return true;
       const col = referenceName(v.diamondColor || v.diamondColorId) || '';
       const cla = referenceName(v.diamondClarity || v.diamondClarityId) || '';
       const q = [col, cla].filter(Boolean).join(' · ');
@@ -636,7 +675,7 @@ export default function ProductDetail({ storeSettings }) {
       );
     });
     return exact || raw[0];
-  }, [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, isCenterDriven, isColorStone]);
+  }, [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, sideDiamondQualities.length, currentVariantReqKey, isCenterDriven, isColorStone]);
 
   const resolveColorImageEntry = useCallback(
     (colorName) => {
@@ -778,11 +817,6 @@ export default function ProductDetail({ storeSettings }) {
     setActiveMediaIdx(0);
   }, [selectedColor]);
 
-  const selectedSizeObj = useMemo(
-    () => sortedSizes.find((s) => String(s._id || s.id || s.name || s) === String(selectedSize)) || null,
-    [sortedSizes, selectedSize]
-  );
-
   // Price & breakup computation
   const priceBreakup = useMemo(() => {
     const v = selectedVariant || {};
@@ -790,7 +824,7 @@ export default function ProductDetail({ storeSettings }) {
       Number(v.price) || Number(product?.pricing?.salePrice) || Number(product?.pricing?.mrp) || 0;
     if (!baseFinal) return null;
 
-    const gstPct = Number(product?.pricing?.gstPercentage || 3) / 100;
+    const gstPct = Number(product?.pricing?.gstPercentage ?? 3) / 100;
     const baseSubtotal = baseFinal / (1 + gstPct);
     const rawMetalWeight = Number(v.metalWeight || product?.specifications?.metalWeight || 0);
     const adjMetalWeight = computeSizeAdjustedMetalWeight(rawMetalWeight, selectedSizeObj, product);
@@ -897,7 +931,7 @@ export default function ProductDetail({ storeSettings }) {
       labourCharge,
       certificateCharge,
       subtotal,
-      gstPercentage: Number(product?.pricing?.gstPercentage || 3),
+      gstPercentage: Number(product?.pricing?.gstPercentage ?? 3),
       gstAmount,
       finalPrice: finalPrice > 0 ? finalPrice : baseFinal,
     };
@@ -912,7 +946,7 @@ export default function ProductDetail({ storeSettings }) {
 
   const reviewStats = useMemo(() => {
     const total = reviews.length;
-    if (!total) return { total: 0, average: '5.0' };
+    if (!total) return { total: 0, average: '0.0' };
     const sum = reviews.reduce((acc, r) => acc + (Number(r.review?.rating) || 5), 0);
     return { total, average: (sum / total).toFixed(1) };
   }, [reviews]);
@@ -1512,22 +1546,30 @@ export default function ProductDetail({ storeSettings }) {
             <div className="lg:col-span-6 space-y-4 sm:space-y-5">
               {/* Header & Price */}
               <div className="space-y-2 border-b border-[#eceaf6] pb-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7b67d6]">
-                    {categoryObj?.name || 'Signature Creation'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document.getElementById('fb-product-reviews')?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="inline-flex items-center gap-1 text-[11px] text-[#5a527a] hover:text-[#241b52] transition cursor-pointer"
-                  >
-                    <HiStar className="h-3.5 w-3.5 text-[#eab308]" />
-                    <span className="font-semibold text-[#241b52]">{reviewStats.average}</span>
-                    <span className="text-[#8b84a8]">({reviewStats.total} reviews)</span>
-                  </button>
-                </div>
+                {(categoryObj?.name || reviewStats.total > 0) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {categoryObj?.name ? (
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7b67d6]">
+                        {categoryObj.name}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    {reviewStats.total > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          document.getElementById('fb-product-reviews')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] text-[#5a527a] hover:text-[#241b52] transition cursor-pointer"
+                      >
+                        <HiStar className="h-3.5 w-3.5 text-[#eab308]" />
+                        <span className="font-semibold text-[#241b52]">{reviewStats.average}</span>
+                        <span className="text-[#8b84a8]">({reviewStats.total} reviews)</span>
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 <h1 className="text-[18px] sm:text-[21px] font-semibold leading-[1.35] tracking-[-0.01em] text-[#241b52]">
                   {title}
@@ -1889,9 +1931,7 @@ export default function ProductDetail({ storeSettings }) {
 
               {/* Sober Collapsible Accordion Drawer Stack */}
               {(() => {
-                const descriptionText =
-                  (product.basicInfo?.description || '').trim() ||
-                  'Crafted in fine precious metal with conflict-free certified stones, inspected under 10x magnification before insured delivery.';
+                const descriptionText = (product.basicInfo?.description || '').trim();
                 const dynamicSections = (product.descriptionSections || product.careSections || []).filter(
                   (sec) =>
                     sec &&
@@ -1901,30 +1941,37 @@ export default function ProductDetail({ storeSettings }) {
                 );
                 const manufacturer = (storeSettings?.businessDetails?.manufacturer || '').trim();
                 const countryOfOrigin = (storeSettings?.businessDetails?.countryOfOrigin || '').trim();
+                const hasOrigin = Boolean(manufacturer || countryOfOrigin);
+
+                if (!descriptionText && specsList.length === 0 && dynamicSections.length === 0 && !hasOrigin) {
+                  return null;
+                }
 
                 return (
                   <div className="rounded-2xl border border-[#eceaf6] divide-y divide-[#eceaf6] bg-white overflow-hidden shadow-2xs">
                     {/* Product Description */}
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => toggleAccordion('desc')}
-                        aria-expanded={Boolean(openAccordions.desc)}
-                        className="w-full flex items-center justify-between px-5 py-3.5 text-left bg-[#faf9ff] hover:bg-[#f3f1ff]/80 transition-colors cursor-pointer"
-                      >
-                        <span className="text-[13px] font-medium text-[#241b52]">
-                          Product Description
-                        </span>
-                        <span className="text-lg font-light text-[#5a527a] leading-none select-none">
-                          {openAccordions.desc ? '−' : '+'}
-                        </span>
-                      </button>
-                      {openAccordions.desc && (
-                        <div className="px-5 py-4 bg-white border-t border-[#f0eef9]">
-                          {renderEditorialContent(descriptionText)}
-                        </div>
-                      )}
-                    </div>
+                    {descriptionText && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => toggleAccordion('desc')}
+                          aria-expanded={Boolean(openAccordions.desc)}
+                          className="w-full flex items-center justify-between px-5 py-3.5 text-left bg-[#faf9ff] hover:bg-[#f3f1ff]/80 transition-colors cursor-pointer"
+                        >
+                          <span className="text-[13px] font-medium text-[#241b52]">
+                            Product Description
+                          </span>
+                          <span className="text-lg font-light text-[#5a527a] leading-none select-none">
+                            {openAccordions.desc ? '−' : '+'}
+                          </span>
+                        </button>
+                        {openAccordions.desc && (
+                          <div className="px-5 py-4 bg-white border-t border-[#f0eef9]">
+                            {renderEditorialContent(descriptionText)}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Specifications */}
                     {specsList.length > 0 && (

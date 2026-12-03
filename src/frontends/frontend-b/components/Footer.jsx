@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -29,28 +29,6 @@ const SOCIAL_ITEMS = [
   { key: 'twitter', label: 'X (Twitter)', icon: FaXTwitter },
   { key: 'linkedin', label: 'LinkedIn', icon: FaLinkedinIn },
   { key: 'whatsapp', label: 'WhatsApp', icon: FaWhatsapp },
-];
-
-const DEFAULT_BRAND_LINKS = [
-  { name: 'All Jewellery', path: '/shop' },
-  { name: 'Bespoke Design Studio', path: '/custom-design' },
-  { name: 'Locate Our Store', path: '/stores' },
-  { name: 'Gift Ideas', path: '/shop?tag=gifts' },
-];
-
-const DEFAULT_SUPPORT_LINKS = [
-  { name: 'Contact Us', path: '/contact-us' },
-  { name: 'Book An Appointment', path: '/stores' },
-  { name: 'Certified Diamond Care', path: '/shop' },
-  { name: 'Lifetime Exchange & Buyback', path: '/shop' },
-  { name: 'Insured Pan-India Delivery', path: '/shop' },
-];
-
-const DEFAULT_POLICY_LINKS = [
-  { name: 'Privacy Policy', path: '/shop' },
-  { name: 'Terms & Conditions', path: '/shop' },
-  { name: 'Shipping & Return Policy', path: '/shop' },
-  { name: 'IGI & BIS Certification', path: '/shop' },
 ];
 
 function BotanicalSparkleCorner({ className = '' }) {
@@ -185,53 +163,48 @@ export default function Footer({
   const playStoreUrl = String(business.playStoreUrl || '').trim();
   const appStoreUrl = String(business.appStoreUrl || '').trim();
   const whatsappRaw = String(storeSettings?.socialMedia?.whatsapp || '').trim();
+  const whatsappNumber = resolveWhatsAppNumber(storeSettings);
   const whatsappUrl = /^https?:\/\//i.test(whatsappRaw)
     ? whatsappRaw
-    : `https://api.whatsapp.com/send?phone=${resolveWhatsAppNumber(storeSettings)}&text=${encodeURIComponent(
-        `Hello ${brandName} Concierge! I would like to inquire about your jewellery.`
-      )}&type=phone_number&app_absent=0`;
+    : whatsappNumber
+      ? `https://api.whatsapp.com/send?phone=${whatsappNumber}&text=${encodeURIComponent(
+          `Hello ${brandName} Concierge! I would like to inquire about your jewellery.`
+        )}&type=phone_number&app_absent=0`
+      : '';
 
-  const tagline =
-    String(footerConfig.tagline || '').trim() ||
-    'Fine lab-grown & natural diamond jewellery crafted with ethical precision.';
+  const tagline = String(footerConfig.tagline || '').trim();
 
   const copyrightLabel =
     String(footerConfig.copyrightText || '').trim() ||
     `${brandName} © ${new Date().getFullYear()} · Crafted in ${country}`;
 
-  const filterConfiguredLinks = (list = []) =>
-    (Array.isArray(list) ? list : []).filter(
-      (item) =>
-        item &&
-        item.status !== 'inactive' &&
-        String(item.name || '').trim() &&
-        String(item.path || '').trim() &&
-        (showStores || !/^\/?stores\/?$/i.test(String(item.path).trim()))
-    );
+  const filterConfiguredLinks = useCallback(
+    (list = []) =>
+      (Array.isArray(list) ? list : []).filter(
+        (item) =>
+          item &&
+          item.status !== 'inactive' &&
+          String(item.name || '').trim() &&
+          String(item.path || '').trim() &&
+          (showStores || !/^\/?stores\/?$/i.test(String(item.path).trim()))
+      ),
+    [showStores]
+  );
 
-  const brandLinks = useMemo(() => {
-    const configured = filterConfiguredLinks(storeSettings?.footerLinks?.brand);
-    if (configured.length > 0) return configured;
-    return showStores
-      ? DEFAULT_BRAND_LINKS
-      : DEFAULT_BRAND_LINKS.filter((l) => l.path !== '/stores');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeSettings?.footerLinks?.brand, showStores]);
+  const brandLinks = useMemo(
+    () => filterConfiguredLinks(storeSettings?.footerLinks?.brand),
+    [storeSettings?.footerLinks?.brand, filterConfiguredLinks]
+  );
 
-  const supportLinks = useMemo(() => {
-    const configured = filterConfiguredLinks(storeSettings?.footerLinks?.support);
-    if (configured.length > 0) return configured;
-    return showStores
-      ? DEFAULT_SUPPORT_LINKS
-      : DEFAULT_SUPPORT_LINKS.filter((l) => l.path !== '/stores');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeSettings?.footerLinks?.support, showStores]);
+  const supportLinks = useMemo(
+    () => filterConfiguredLinks(storeSettings?.footerLinks?.support),
+    [storeSettings?.footerLinks?.support, filterConfiguredLinks]
+  );
 
-  const policyLinks = useMemo(() => {
-    const configured = filterConfiguredLinks(storeSettings?.footerLinks?.policies);
-    return configured.length > 0 ? configured : DEFAULT_POLICY_LINKS;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeSettings?.footerLinks?.policies]);
+  const policyLinks = useMemo(
+    () => filterConfiguredLinks(storeSettings?.footerLinks?.policies),
+    [storeSettings?.footerLinks?.policies, filterConfiguredLinks]
+  );
 
   const categoryLinks = useMemo(() => {
     const seen = new Set();
@@ -340,9 +313,11 @@ export default function Footer({
                 </span>
               )}
             </Link>
-            <p className="text-xs sm:text-[13px] leading-relaxed text-white/75">
-              {tagline}
-            </p>
+            {tagline && (
+              <p className="text-xs sm:text-[13px] leading-relaxed text-white/75">
+                {tagline}
+              </p>
+            )}
             {showSocialLinks && activeSocials.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {activeSocials.map(({ key, label, url, icon: Icon }) => (
@@ -395,20 +370,24 @@ export default function Footer({
         {/* ─── Main Directory Columns ─── */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-12 gap-x-6 sm:gap-x-8 gap-y-8 sm:gap-y-9">
           {/* Column 1: Explore / Brand Links */}
-          <div className="lg:col-span-2">
-            <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
-              {footerConfig.brandTitle || 'Explore'}
-            </h4>
-            <ul className="space-y-2.5">{brandLinks.map(renderLinkItem)}</ul>
-          </div>
+          {brandLinks.length > 0 && (
+            <div className="lg:col-span-2">
+              <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
+                {footerConfig.brandTitle || 'Explore'}
+              </h4>
+              <ul className="space-y-2.5">{brandLinks.map(renderLinkItem)}</ul>
+            </div>
+          )}
 
           {/* Column 2: Customer Care / Support */}
-          <div className="lg:col-span-2">
-            <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
-              {footerConfig.supportTitle || 'Customer Care'}
-            </h4>
-            <ul className="space-y-2.5">{supportLinks.map(renderLinkItem)}</ul>
-          </div>
+          {supportLinks.length > 0 && (
+            <div className="lg:col-span-2">
+              <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
+                {footerConfig.supportTitle || 'Customer Care'}
+              </h4>
+              <ul className="space-y-2.5">{supportLinks.map(renderLinkItem)}</ul>
+            </div>
+          )}
 
           {/* Column 3: Dynamic Categories from Category Lookup API */}
           {showCategories && categoryLinks.length > 0 && (
@@ -439,12 +418,14 @@ export default function Footer({
           )}
 
           {/* Column 4: Policies & Legal */}
-          <div className="col-span-2 sm:col-span-1 lg:col-span-2">
-            <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
-              {footerConfig.policiesTitle || 'Our Policies'}
-            </h4>
-            <ul className="space-y-2.5">{policyLinks.map(renderLinkItem)}</ul>
-          </div>
+          {policyLinks.length > 0 && (
+            <div className="col-span-2 sm:col-span-1 lg:col-span-2">
+              <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
+                {footerConfig.policiesTitle || 'Our Policies'}
+              </h4>
+              <ul className="space-y-2.5">{policyLinks.map(renderLinkItem)}</ul>
+            </div>
+          )}
 
           {/* Column 5: Concierge Contact + Mobile Apps */}
           {(showContactInfo || hasAppButtons) && (
@@ -498,15 +479,17 @@ export default function Footer({
                         <HiOutlineMail className="h-3.5 w-3.5" />
                         <span>Contact Us</span>
                       </Link>
-                      <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/30 hover:text-white transition"
-                      >
-                        <FaWhatsapp className="h-3.5 w-3.5" />
-                        <span>WhatsApp</span>
-                      </a>
+                      {whatsappUrl && (
+                        <a
+                          href={whatsappUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/30 hover:text-white transition"
+                        >
+                          <FaWhatsapp className="h-3.5 w-3.5" />
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>

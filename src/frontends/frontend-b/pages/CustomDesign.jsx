@@ -14,7 +14,6 @@ import PhoneInput from '../../../shared/components/PhoneInput';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 
-const DEFAULT_STONES = ['Natural Diamond', 'Lab Grown Diamond', 'Gemstone'];
 const JEWELLERY_TYPES = [
   'Ring / Band',
   'Earrings',
@@ -25,7 +24,6 @@ const JEWELLERY_TYPES = [
   'Bridal Set',
   'Other',
 ];
-const DEFAULT_METALS = ['9KT Gold', '14KT Gold', '18KT Gold', '22KT Gold', 'Platinum', '925 Silver'];
 const BUDGET_OPTIONS = [
   'Under ₹25,000',
   '₹25,000 - ₹50,000',
@@ -48,8 +46,8 @@ export default function CustomDesign({ storeSettings }) {
   });
   const [countryCode, setCountryCode] = useState('+91');
   const [selectedTypes, setSelectedTypes] = useState([]);
-  const [stoneOptions, setStoneOptions] = useState(DEFAULT_STONES);
-  const [metalOptions, setMetalOptions] = useState(DEFAULT_METALS);
+  const [stoneOptions, setStoneOptions] = useState([]);
+  const [metalOptions, setMetalOptions] = useState([]);
   const [images, setImages] = useState([]);
   const [dragging, setDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -202,7 +200,7 @@ export default function CustomDesign({ storeSettings }) {
       toast.error('Please enter your phone number');
       return;
     }
-    if (!formData.stoneType) {
+    if (stoneOptions.length > 0 && !formData.stoneType) {
       toast.error('Please choose a preferred stone');
       return;
     }
@@ -210,7 +208,7 @@ export default function CustomDesign({ storeSettings }) {
       toast.error('Please choose at least one jewellery type');
       return;
     }
-    if (!formData.metalType) {
+    if (metalOptions.length > 0 && !formData.metalType) {
       toast.error('Please select a metal / purity option');
       return;
     }
@@ -454,57 +452,63 @@ export default function CustomDesign({ storeSettings }) {
                 </div>
 
                 {/* Stone & Metal */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#241b52] mb-2">
-                      Preferred Stone *
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {stoneOptions.map((stone) => {
-                        const active = formData.stoneType === stone;
-                        return (
-                          <button
-                            key={stone}
-                            type="button"
-                            onClick={() => setFormData((p) => ({ ...p, stoneType: stone }))}
-                            className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
-                              active
-                                ? 'border-[#6f57d2] bg-[#eae8ff] text-[#241b52] font-semibold ring-1 ring-[#6f57d2]'
-                                : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
-                            }`}
-                          >
-                            {stone}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                {(stoneOptions.length > 0 || metalOptions.length > 0) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {stoneOptions.length > 0 && (
+                      <div>
+                        <label className="block text-xs font-semibold text-[#241b52] mb-2">
+                          Preferred Stone *
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {stoneOptions.map((stone) => {
+                            const active = formData.stoneType === stone;
+                            return (
+                              <button
+                                key={stone}
+                                type="button"
+                                onClick={() => setFormData((p) => ({ ...p, stoneType: stone }))}
+                                className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                                  active
+                                    ? 'border-[#6f57d2] bg-[#eae8ff] text-[#241b52] font-semibold ring-1 ring-[#6f57d2]'
+                                    : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
+                                }`}
+                              >
+                                {stone}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
 
-                  <div>
-                    <label className="block text-xs font-semibold text-[#241b52] mb-2">
-                      Metal & Purity *
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {metalOptions.map((metal) => {
-                        const active = formData.metalType === metal;
-                        return (
-                          <button
-                            key={metal}
-                            type="button"
-                            onClick={() => setFormData((p) => ({ ...p, metalType: metal }))}
-                            className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
-                              active
-                                ? 'border-[#6f57d2] bg-[#eae8ff] text-[#241b52] font-semibold ring-1 ring-[#6f57d2]'
-                                : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
-                            }`}
-                          >
-                            {metal}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {metalOptions.length > 0 && (
+                      <div>
+                        <label className="block text-xs font-semibold text-[#241b52] mb-2">
+                          Metal & Purity *
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {metalOptions.map((metal) => {
+                            const active = formData.metalType === metal;
+                            return (
+                              <button
+                                key={metal}
+                                type="button"
+                                onClick={() => setFormData((p) => ({ ...p, metalType: metal }))}
+                                className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition cursor-pointer ${
+                                  active
+                                    ? 'border-[#6f57d2] bg-[#eae8ff] text-[#241b52] font-semibold ring-1 ring-[#6f57d2]'
+                                    : 'border-[#dcd7f3] bg-white text-[#5a527a] hover:border-[#6f57d2]'
+                                }`}
+                              >
+                                {metal}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
+                )}
 
                 {/* Budget Range */}
                 <div>

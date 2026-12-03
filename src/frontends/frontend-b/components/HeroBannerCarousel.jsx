@@ -13,12 +13,6 @@ function isVideoMedia(url = '', mediaType = '') {
   return mediaType === 'video' || /\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(url);
 }
 
-const SLIDE_FALLBACK_GRADIENTS = [
-  'from-[#7f424e] via-[#a96773] to-[#d69fa8]',
-  'from-[#241b52] via-[#3c2d7a] to-[#6a58b8]',
-  'from-[#6e5233] via-[#9c784d] to-[#cbb08a]',
-];
-
 export default function HeroBannerCarousel({ banners = [], loading = false }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -62,26 +56,7 @@ export default function HeroBannerCarousel({ banners = [], loading = false }) {
     );
   }
 
-  if (count === 0) {
-    return (
-      <section className="mx-auto w-full max-w-[1860px] px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-3.5">
-        <div className="relative flex h-[260px] sm:h-[400px] md:h-[480px] lg:h-[540px] xl:h-[600px] 2xl:h-[650px] w-full items-center overflow-hidden rounded-2xl sm:rounded-[24px] bg-gradient-to-r from-[#8f4c58] via-[#b7747f] to-[#d9a6ae] px-8 sm:px-16 lg:px-24 text-white">
-          <div className="max-w-lg space-y-3">
-            <p className="fb-editorial-font text-xl sm:text-3xl font-light tracking-wide uppercase">
-              A NEW WAY TO <br />
-              <span className="font-semibold italic">WEAR YOUR SHINE</span>
-            </p>
-            <Link
-              to="/shop"
-              className="inline-flex items-center gap-1.5 border-b border-white/80 pb-1 text-xs font-medium tracking-[0.18em] uppercase hover:opacity-80 transition"
-            >
-              EXPLORE NEW ARRIVAL <HiOutlineChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  if (count === 0) return null;
 
   const current = banners[activeIndex] || banners[0];
   const slideKey = String(current?._id || activeIndex);
@@ -92,7 +67,6 @@ export default function HeroBannerCarousel({ banners = [], loading = false }) {
   const title = current?.content?.title || '';
   const description = current?.content?.description || '';
   const targetLink = getBannerLink(current);
-  const fallbackGradient = SLIDE_FALLBACK_GRADIENTS[activeIndex % SLIDE_FALLBACK_GRADIENTS.length];
 
   return (
     <section
@@ -106,25 +80,22 @@ export default function HeroBannerCarousel({ banners = [], loading = false }) {
           {isImageBroken ? (
             <div
               key={slideKey}
-              className={`fb-fade-up flex h-full w-full items-center bg-gradient-to-r ${fallbackGradient} px-12 sm:px-20 lg:px-24 text-white`}
+              className="fb-fade-up flex h-full w-full items-center bg-gradient-to-r from-[#241b52] via-[#3c2d7a] to-[#6a58b8] px-12 sm:px-20 lg:px-24 text-white"
             >
-              <div className="max-w-lg space-y-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-white/80">
-                  Signature Collection
-                </p>
-                <h1 className="fb-editorial-font text-xl sm:text-3xl lg:text-4xl font-light uppercase tracking-wide leading-tight">
-                  {title || 'A NEW WAY TO '}
-                  {!title && <span className="font-semibold italic">WEAR YOUR SHINE</span>}
-                </h1>
-                {description && (
-                  <p className="hidden sm:block text-xs sm:text-sm text-white/85 leading-relaxed line-clamp-2">
-                    {description}
-                  </p>
-                )}
-                <span className="inline-flex items-center gap-1 border-b border-white/80 pb-1 text-xs font-medium uppercase tracking-[0.18em]">
-                  Explore New Arrival <HiOutlineChevronRight className="h-3.5 w-3.5" />
-                </span>
-              </div>
+              {(title || description) && (
+                <div className="max-w-lg space-y-3">
+                  {title && (
+                    <h1 className="fb-editorial-font text-xl sm:text-3xl lg:text-4xl font-light uppercase tracking-wide leading-tight">
+                      {title}
+                    </h1>
+                  )}
+                  {description && (
+                    <p className="hidden sm:block text-xs sm:text-sm text-white/85 leading-relaxed line-clamp-2">
+                      {description}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           ) : video ? (
             <video

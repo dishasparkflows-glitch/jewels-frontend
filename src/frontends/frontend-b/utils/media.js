@@ -186,7 +186,7 @@ export function getProductPrimaryImage(item) {
 }
 
 export function getProductTitle(item) {
-  return item?.basicInfo?.title || item?.title || item?.name || 'Fine Jewellery';
+  return item?.basicInfo?.title || item?.title || item?.name || '';
 }
 
 export function getProductPrice(item) {
@@ -215,16 +215,16 @@ export function resolveWhatsAppNumber(storeSettings) {
   const configuredWa = storeSettings?.socialMedia?.whatsapp;
   if (configuredWa) {
     const digits = String(configuredWa).replace(/\D/g, '');
-    if (digits && digits !== '919726237723' && digits.length >= 10) {
+    if (digits.length >= 10) {
       return digits;
     }
   }
   const mobile = storeSettings?.businessDetails?.mobileNumber;
   if (mobile) {
     const digits = String(mobile).replace(/\D/g, '');
-    if (digits && digits.length >= 10) {
+    if (digits.length >= 10) {
       return digits.startsWith('91') ? digits : `91${digits}`;
     }
   }
-  return '919171507155';
+  return '';
 }

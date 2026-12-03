@@ -3,17 +3,9 @@ import { Link } from 'react-router-dom';
 import { HiOutlineChevronRight } from 'react-icons/hi';
 import CollectionBannerLayout from '../../../shared/components/CollectionBannerLayout';
 
-function SafeBannerImage({ src, alt, className = '', fallbackText = '' }) {
+function SafeBannerImage({ src, alt, className = '' }) {
   const [broken, setBroken] = useState(false);
-  if (!src || broken) {
-    return (
-      <div
-        className={`flex items-center justify-center bg-gradient-to-br from-[#eae8ff] via-[#f6f4ff] to-[#dcd8fa] p-6 text-center text-xs font-medium uppercase tracking-widest text-[#241b52]/75 ${className}`}
-      >
-        {fallbackText || alt || 'Signature Jewellery'}
-      </div>
-    );
-  }
+  if (!src || broken) return null;
   return <img src={src} alt={alt} onError={() => setBroken(true)} className={className} />;
 }
 
@@ -242,9 +234,11 @@ export default function BannerSections({ allBanners = [] }) {
                 <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
                   Shop On The Go
                 </p>
-                <h3 className="fb-brand-font text-xl font-medium text-[#241b52]">
-                  {banner.content?.title || 'Experience Fine Jewellery on Mobile'}
-                </h3>
+                {banner.content?.title && (
+                  <h3 className="fb-brand-font text-xl font-medium text-[#241b52]">
+                    {banner.content.title}
+                  </h3>
+                )}
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   {banner.appStoreUrl && (
                     <a

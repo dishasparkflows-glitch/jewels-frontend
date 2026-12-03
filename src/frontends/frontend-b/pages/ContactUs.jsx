@@ -48,15 +48,15 @@ export default function ContactUs({ storeSettings }) {
   }, []);
 
   const business = storeSettings?.businessDetails || {};
-  const phone = business.mobileNumber || '+91 91715-07155';
-  const email = business.emailAddress || 'info@neirah.in';
-  const address =
-    business.storeAddress ||
-    'Fine Jewellery Flagship Boutique & Concierge Studio';
+  const phone = String(business.mobileNumber || '').trim();
+  const email = String(business.emailAddress || '').trim();
+  const address = String(business.storeAddress || '').trim();
   const whatsappNumber = resolveWhatsAppNumber(storeSettings);
-  const directWhatsappUrl = `https://api.whatsapp.com/send?phone=${whatsappNumber}&text=${encodeURIComponent(
-    'Hello! I would like to connect with the jewellery concierge.'
-  )}&type=phone_number&app_absent=0`;
+  const directWhatsappUrl = whatsappNumber
+    ? `https://api.whatsapp.com/send?phone=${whatsappNumber}&text=${encodeURIComponent(
+        'Hello! I would like to connect with the jewellery concierge.'
+      )}&type=phone_number&app_absent=0`
+    : '';
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -92,6 +92,10 @@ export default function ContactUs({ storeSettings }) {
     setIsSubmitting(true);
     try {
       const targetPhone = resolveWhatsAppNumber(storeSettings);
+      if (!targetPhone) {
+        toast.error('Concierge WhatsApp number is not configured.');
+        return;
+      }
       const formattedPhone = userPhone ? `${formData.countryCode} ${userPhone}` : 'N/A';
       const formattedText = `Name: ${firstName} ${lastName}\nEmail: ${userEmail}\nPhone: ${formattedPhone}\n\nMessage: ${message || ''}`;
       const whatsappUrl = `https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(
@@ -155,15 +159,17 @@ export default function ContactUs({ storeSettings }) {
                 Fill in your details and submit to continue directly in WhatsApp.
               </p>
             </div>
-            <a
-              href={directWhatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1fa855] px-4 py-2 text-xs font-semibold text-white hover:bg-[#198f47] transition shrink-0"
-            >
-              <FaWhatsapp className="h-4 w-4" />
-              <span>Quick WhatsApp Chat</span>
-            </a>
+            {directWhatsappUrl && (
+              <a
+                href={directWhatsappUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1fa855] px-4 py-2 text-xs font-semibold text-white hover:bg-[#198f47] transition shrink-0"
+              >
+                <FaWhatsapp className="h-4 w-4" />
+                <span>Quick WhatsApp Chat</span>
+              </a>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -269,49 +275,57 @@ export default function ContactUs({ storeSettings }) {
         </section>
 
         {/* Direct Contact Information Row */}
-        <section className="mx-auto max-w-3xl mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-          <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 flex flex-col items-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1eeff] text-[#6f57d2] mb-3">
-              <HiOutlinePhone className="h-4 w-4" />
-            </div>
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6f6794] mb-1">
-              Call Us
-            </h3>
-            <a
-              href={`tel:${phone.replace(/[^+\d]/g, '')}`}
-              className="text-xs font-semibold text-[#241b52] hover:text-[#6f57d2] transition"
-            >
-              {phone}
-            </a>
-          </div>
+        {(phone || email || address) && (
+          <section className="mx-auto max-w-3xl mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+            {phone && (
+              <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 flex flex-col items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1eeff] text-[#6f57d2] mb-3">
+                  <HiOutlinePhone className="h-4 w-4" />
+                </div>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6f6794] mb-1">
+                  Call Us
+                </h3>
+                <a
+                  href={`tel:${phone.replace(/[^+\d]/g, '')}`}
+                  className="text-xs font-semibold text-[#241b52] hover:text-[#6f57d2] transition"
+                >
+                  {phone}
+                </a>
+              </div>
+            )}
 
-          <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 flex flex-col items-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1eeff] text-[#6f57d2] mb-3">
-              <HiOutlineMail className="h-4 w-4" />
-            </div>
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6f6794] mb-1">
-              Email Concierge
-            </h3>
-            <a
-              href={`mailto:${email}`}
-              className="text-xs font-semibold text-[#241b52] hover:text-[#6f57d2] transition break-all"
-            >
-              {email}
-            </a>
-          </div>
+            {email && (
+              <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 flex flex-col items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1eeff] text-[#6f57d2] mb-3">
+                  <HiOutlineMail className="h-4 w-4" />
+                </div>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6f6794] mb-1">
+                  Email Concierge
+                </h3>
+                <a
+                  href={`mailto:${email}`}
+                  className="text-xs font-semibold text-[#241b52] hover:text-[#6f57d2] transition break-all"
+                >
+                  {email}
+                </a>
+              </div>
+            )}
 
-          <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 flex flex-col items-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1eeff] text-[#6f57d2] mb-3">
-              <HiOutlineLocationMarker className="h-4 w-4" />
-            </div>
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6f6794] mb-1">
-              Boutique Studio
-            </h3>
-            <p className="text-xs text-[#5a527a] leading-snug line-clamp-2">
-              {address}
-            </p>
-          </div>
-        </section>
+            {address && (
+              <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 flex flex-col items-center">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1eeff] text-[#6f57d2] mb-3">
+                  <HiOutlineLocationMarker className="h-4 w-4" />
+                </div>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#6f6794] mb-1">
+                  Boutique Studio
+                </h3>
+                <p className="text-xs text-[#5a527a] leading-snug line-clamp-2">
+                  {address}
+                </p>
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       <Footer storeSettings={storeSettings} />

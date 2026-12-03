@@ -2,10 +2,6 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   HiOutlineChevronRight,
-  HiOutlineShieldCheck,
-  HiOutlineRefresh,
-  HiOutlineTruck,
-  HiOutlineSparkles,
   HiStar,
 } from 'react-icons/hi';
 import { getProductDetailPath, getProductPrice, getProductTitle } from '../utils/media';
@@ -14,29 +10,6 @@ import RevealSection from './RevealSection';
 import InstagramEmbed from './InstagramEmbed';
 import WishlistHeartButton from './WishlistHeartButton';
 import ShopWithConfidenceCard from './ShopWithConfidenceCard';
-
-const DEFAULT_TRUST_PILLARS = [
-  {
-    title: '100% Certified Jewellery',
-    subtitle: 'IGI Certified Diamonds & BIS Hallmarked Gold',
-    icon: HiOutlineShieldCheck,
-  },
-  {
-    title: '15-Day Easy Returns',
-    subtitle: 'Hassle-free money-back & transparent exchange',
-    icon: HiOutlineRefresh,
-  },
-  {
-    title: 'Insured Free Delivery',
-    subtitle: 'Tamper-proof insured shipping across India',
-    icon: HiOutlineTruck,
-  },
-  {
-    title: 'Crafted Bespoke Design',
-    subtitle: 'Tailored pieces with lifetime buyback promise',
-    icon: HiOutlineSparkles,
-  },
-];
 
 export default function HomeShowcaseSections({
   featuredItems = [],
@@ -48,7 +21,7 @@ export default function HomeShowcaseSections({
   const [activeProductTab, setActiveProductTab] = useState('all');
 
   const celebrateList = useMemo(
-    () => featuredItems.filter((f) => String(f.display?.type || 'Celebrate') === 'Celebrate'),
+    () => featuredItems.filter((f) => f.display?.type === 'Celebrate'),
     [featuredItems]
   );
   const giftsList = useMemo(
@@ -77,13 +50,6 @@ export default function HomeShowcaseSections({
 
   const currentTab =
     availableTabs.find((t) => t.key === activeProductTab) || availableTabs[0] || { items: [] };
-
-  const trustBadges = useMemo(() => {
-    const custom = Array.isArray(storeSettings?.trustBadges)
-      ? storeSettings.trustBadges.filter((b) => b?.title)
-      : [];
-    return custom.length > 0 ? custom : null;
-  }, [storeSettings?.trustBadges]);
 
   return (
     <div className="space-y-12 sm:space-y-16 pb-12">
@@ -244,29 +210,7 @@ export default function HomeShowcaseSections({
             </div>
           </div>
 
-          {trustBadges ? (
-            <ShopWithConfidenceCard storeSettings={storeSettings} />
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-              {DEFAULT_TRUST_PILLARS.map((pillar) => {
-                const Icon = pillar.icon;
-                return (
-                  <div
-                    key={pillar.title}
-                    className="flex items-start gap-3 rounded-2xl border border-[#e3dff7] bg-white p-4 shadow-2xs"
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eae8ff] text-[#241b52]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-semibold text-[#241b52]">{pillar.title}</h3>
-                      <p className="mt-0.5 text-[11px] text-[#5a527a] leading-snug">{pillar.subtitle}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <ShopWithConfidenceCard storeSettings={storeSettings} />
         </div>
       </section>
       </RevealSection>

@@ -10,6 +10,7 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { productsAPI, couponsAPI, reviewsAPI, getCachedProductBySku } from '../../../../shared/api/services';
+import { buildVariantAttributeIdsPayload } from '../../../../shared/utils/resolveSelectedVariantAttributes';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useWishlist } from '../../contexts/WishlistContext';
@@ -763,6 +764,29 @@ export default function ProductDetail() {
   const sizeChart = product?.sizeChart || null;
   const hasCategorySizeChart = Boolean(sizeChart?.url);
 
+  const selectedSizeObjForAttrs = useMemo(
+    () => (Array.isArray(sizes) ? sizes : []).find((s) => String(s._id || s.id || s.name || s) === String(selectedSize)) || null,
+    [sizes, selectedSize]
+  );
+
+  const currentVariantAttrs = useMemo(
+    () =>
+      buildVariantAttributeIdsPayload({
+        product,
+        selectedPurity,
+        selectedColor,
+        selectedCarat,
+        selectedQuality,
+        selectedSizeObj: selectedSizeObjForAttrs,
+      }),
+    [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, selectedSizeObjForAttrs]
+  );
+
+  const currentVariantReqKey = useMemo(() => {
+    if (!product) return '';
+    return `${product._id || product.basicInfo?.slug || identifier}:${JSON.stringify(currentVariantAttrs)}`;
+  }, [product, identifier, currentVariantAttrs]);
+
   // Multi-dimensional variant resolution
   const selectedVariant = useMemo(() => {
     const raw = Array.isArray(product?.variants) ? product.variants : [];
@@ -799,11 +823,16 @@ export default function ProductDetail() {
       return false;
     };
 
+    if (currentVariantReqKey) {
+      const fetchedExact = raw.find((v) => v._fetchedAttrsKey === currentVariantReqKey);
+      if (fetchedExact) return fetchedExact;
+    }
+
     // 1. Exact match across all active dimensions
     let match = raw.find((v) => {
       const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
       const c = referenceName(v.metalColorId) || referenceName(v.metalColor) || '';
-      const ct = Number(v.centerDiamondWeight || v.caratWeight || 0);
+      const ct = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
 
       const matchP =
         !selectedPurity ||
@@ -846,7 +875,7 @@ export default function ProductDetail() {
     });
 
     return match || raw[0] || null;
-  }, [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, isCenterDriven, isColorStone]);
+  }, [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, sideDiamondQualities.length, currentVariantReqKey, isCenterDriven, isColorStone]);
 
   const resolveVtoDataByColor = useCallback((colorName) => {
     const entry = resolveColorImageEntry(colorName);
@@ -1313,70 +1342,81 @@ export default function ProductDetail() {
     };
   }, [identifier, navigate, location.state]);
 
-  // Fetch the single matching variant from /products/sku/:code when user changes attributes
+  const lastFetchedVariantReqRef = useRef('');
+
+  // Fetch the single matching variant from POST /products/:id/variant using attribute IDs
   useEffect(() => {
     if (!product || !isGold) return;
     if (!selectedPurity && !selectedColor && !selectedCarat && !selectedQuality) return;
 
     const currentVariants = Array.isArray(product.variants) ? product.variants : [];
-    // If all variants are already loaded (> 1), no re-fetch needed
-    if (currentVariants.length > 1) return;
+    if (currentVariantReqKey && currentVariants.some((v) => v._fetchedAttrsKey === currentVariantReqKey)) {
+      return;
+    }
 
-    const v = currentVariants[0];
-    if (v) {
-      const normP = (s) => String(s || '').toLowerCase().replace(/kt\b/gi, 'k').replace(/\s*gold/gi, '').trim();
-      const normQ = (s) => String(s || '').toLowerCase().replace(/\s*·\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    const normP = (s) => String(s || '').toLowerCase().replace(/kt\b/gi, 'k').replace(/\s*gold/gi, '').trim();
+    const normQ = (s) => String(s || '').toLowerCase().replace(/\s*·\s*/g, ' ').replace(/\s+/g, ' ').trim();
+
+    const hasMatchingVariant = currentVariants.some((v) => {
       const vP = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
       const vC = referenceName(v.metalColorId) || referenceName(v.metalColor) || '';
-      const vCt = Number(v.centerDiamondWeight || v.caratWeight || 0);
+      const vCt = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
       const vQ = [
         referenceName(v.diamondColor || v.diamondColorId) || v.diamondColor || '',
         referenceName(v.diamondClarity || v.diamondClarityId) || v.diamondClarity || '',
-      ].filter(Boolean).join(' · ');
+      ]
+        .filter(Boolean)
+        .join(' · ');
 
       const pOk = !selectedPurity || normP(vP) === normP(selectedPurity);
       const cOk = !selectedColor || !vC || vC.toLowerCase() === selectedColor.toLowerCase();
       const ctOk = !isCenterDriven || !selectedCarat || vCt === Number(selectedCarat);
-      const qOk =
-        (isColorStone && sideDiamondQualities.length <= 1) ||
-        !selectedQuality ||
-        normQ(vQ) === normQ(selectedQuality);
-      if (pOk && cOk && ctOk && qOk) return;
-    }
+      let qOk = (isColorStone && sideDiamondQualities.length <= 1) || !selectedQuality;
+      if (!qOk) {
+        if (vQ) {
+          qOk = normQ(vQ) === normQ(selectedQuality);
+        } else if (v.combination) {
+          const parts = selectedQuality.split(/\s*·\s*/).map((t) => t.trim().toLowerCase());
+          qOk = parts.every((pt) => v.combination.toLowerCase().includes(pt));
+        }
+      }
+      return pOk && cOk && ctOk && qOk;
+    });
+    if (hasMatchingVariant) return;
+    if (lastFetchedVariantReqRef.current === currentVariantReqKey) return;
+    lastFetchedVariantReqRef.current = currentVariantReqKey;
 
     let active = true;
-    const attrs = {};
-    if (selectedPurity) attrs.metalPurity = selectedPurity;
-    if (selectedColor) attrs.metalColor = selectedColor;
-    if (selectedCarat) attrs.caratWeight = selectedCarat;
-    if (selectedQuality) attrs.diamondQuality = selectedQuality;
-
-    const code = product.basicInfo?.slug || identifier;
+    const targetId = product._id || product.basicInfo?.slug || identifier;
     productsAPI
-      .getBySku(code, { selectedAttributes: JSON.stringify(attrs) })
+      .getVariant(targetId, currentVariantAttrs)
       .then((res) => {
         if (!active) return;
         const nextData = res.data?.data || res.data;
-        if (nextData && Array.isArray(nextData.variants)) {
+        if (nextData && Array.isArray(nextData.variants) && nextData.variants.length > 0) {
+          const stamped = nextData.variants.map((v, idx) =>
+            idx === 0 ? { ...v, _fetchedAttrsKey: currentVariantReqKey } : v
+          );
           setProduct((prev) => {
             if (!prev) return prev;
             const prevVariants = Array.isArray(prev.variants) ? prev.variants : [];
             if (prevVariants.length === 0) {
-              return { ...prev, variants: nextData.variants };
+              return { ...prev, variants: stamped };
             }
             const getKey = (v) =>
               String(
-                v?._id ||
+                v?._fetchedAttrsKey ||
+                  v?._id ||
                   v?.sku ||
                   [
                     referenceName(v?.metalPurity || v?.metalPurityId),
                     referenceName(v?.metalColorId || v?.metalColor),
-                    v?.centerDiamondWeight || v?.caratWeight || '',
+                    v?.centerDiamondWeight || v?.colorStoneWeight || v?.caratWeight || '',
                     referenceName(v?.diamondColor || v?.diamondColorId),
                     referenceName(v?.diamondClarity || v?.diamondClarityId),
                   ].join('|')
               );
-            const nextByKey = new Map(nextData.variants.map((v) => [getKey(v), v]));
+            const nextByKey = new Map(stamped.map((v) => [getKey(v), v]));
             const seen = new Set();
             const merged = prevVariants.map((v) => {
               const key = getKey(v);
@@ -1386,7 +1426,7 @@ export default function ProductDetail() {
               }
               return v;
             });
-            nextData.variants.forEach((v) => {
+            stamped.forEach((v) => {
               const key = getKey(v);
               if (!seen.has(key)) {
                 merged.push(v);
@@ -1401,7 +1441,7 @@ export default function ProductDetail() {
     return () => {
       active = false;
     };
-  }, [product, isGold, isCenterDriven, isColorStone, selectedPurity, selectedColor, selectedCarat, selectedQuality, identifier]);
+  }, [product, isGold, isCenterDriven, isColorStone, selectedPurity, selectedColor, selectedCarat, selectedQuality, sideDiamondQualities.length, currentVariantAttrs, currentVariantReqKey, identifier]);
 
   // Format INR Currency
     // Price Breakup specific formatting matching screenshot

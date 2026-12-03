@@ -26,15 +26,7 @@ FallbackBadgeIcon.propTypes = {
 };
 
 function getBadgeSubtext(badge) {
-  if (badge?.subtitle?.trim()) return badge.subtitle.trim();
-  const lower = String(badge?.title || '').toLowerCase();
-  if (lower.includes('hallmark')) return 'Govt. certified purity';
-  if (lower.includes('exchange') || lower.includes('buyback')) return 'Lifetime value guarantee';
-  if (lower.includes('return')) return 'Hassle-free doorstep pickup';
-  if (lower.includes('certificate') || lower.includes('authentic')) return 'Lab-verified stones';
-  if (lower.includes('rated') || lower.includes('review')) return 'Verified client stories';
-  if (lower.includes('ship') || lower.includes('deliver')) return 'Insured signature transit';
-  return '';
+  return badge?.subtitle?.trim() || '';
 }
 
 function getDesktopGridCols(count) {

@@ -22,7 +22,7 @@ import WishlistHeartButton from './WishlistHeartButton';
 const similarCache = new Map();
 const inFlightRequests = new Map();
 
-export async function prefetchSimilarProducts(targetId) {
+async function prefetchSimilarProducts(targetId) {
   if (!targetId) return [];
   if (similarCache.has(targetId)) {
     return similarCache.get(targetId);

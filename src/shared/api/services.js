@@ -272,6 +272,10 @@ export const productsAPI = {
     }
     return fetchProductBySkuCached(code);
   },
+  getVariant: (idOrCode, selectedAttributes = {}) =>
+    api.post(`/products/${encodeURIComponent(String(idOrCode || '').trim())}/variant`, {
+      selectedAttributes: selectedAttributes || {},
+    }),
   getSimilar: (id, params) => api.get(`/products/${id}/similar`, { params: { forweb: true, ...params } }),
 };
 
