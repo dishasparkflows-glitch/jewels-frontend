@@ -39,6 +39,10 @@ export default function PhoneInput({
   };
   const containerVariant = variantStyles[variant] || variantStyles.default;
 
+  const isLavender = variant === 'lavender';
+  const resolvedAccentColor =
+    accentColor || (isLavender ? 'var(--fb-aurora-secondary, #6f57d2)' : undefined);
+
   const cleanPhone = (val, code) => {
     if (!val) return '';
     const s = String(val).trim();
@@ -55,6 +59,14 @@ export default function PhoneInput({
     const clean = cleanPhone(raw, countryCode);
     if (onChange) onChange(clean);
   };
+
+  const defaultButtonClass = isLavender
+    ? `flex h-full items-center gap-1.5 ${
+        size === 'sm' ? 'px-2 text-xs' : 'px-3 text-xs sm:text-sm'
+      } rounded-l-xl text-[#241b52] transition hover:bg-[#eae8ff]/50 border-r border-[#dcd7f3] outline-none cursor-pointer select-none`
+    : `flex h-full items-center gap-1.5 ${
+        size === 'sm' ? 'px-2 text-xs' : 'px-3 text-xs sm:text-sm'
+      } rounded-l-xl text-stone-800 transition hover:bg-stone-50 border-r border-stone-200 outline-none cursor-pointer select-none`;
 
   return (
     <div
@@ -78,14 +90,9 @@ export default function PhoneInput({
         disabled={disabled}
         size={size}
         direction={direction}
-        accentColor={accentColor}
+        accentColor={resolvedAccentColor}
         className="h-full shrink-0"
-        buttonClassName={
-          buttonClassName ||
-          `flex h-full items-center gap-1.5 ${
-            size === 'sm' ? 'px-2 text-xs' : 'px-3 text-xs sm:text-sm'
-          } rounded-l-xl text-stone-800 transition hover:bg-stone-50 border-r border-stone-200 outline-none cursor-pointer select-none`
-        }
+        buttonClassName={buttonClassName || defaultButtonClass}
         menuClassName={menuClassName}
       />
 

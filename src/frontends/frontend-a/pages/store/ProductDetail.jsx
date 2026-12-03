@@ -22,23 +22,13 @@ import Dropdown from '../../components/common/Dropdown';
 import SimilarProductsButton from '../../components/store/SimilarProductsButton';
 import { formatPriceWithDecimals as formatPrice } from '../../utils/currency';
 import {
-  calculateSizeAdjustedMetalWeight,
+  referenceName,
   sortSizesNumerically,
   getCategorySizeLabel,
-} from '../../utils/sizePriceCalculator';
+  computeProductPriceBreakup,
+} from '../../../../shared/utils/productPricing';
 import { getMetallicColorStyle } from '../../utils/productCard';
 import { cleanAttribute } from '../../utils/metalColors';
-
-const referenceName = (value) => {
-  if (!value) return '';
-  if (typeof value === 'object') return value.name || value.title || '';
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (/^[a-f0-9]{24}$/i.test(trimmed)) return '';
-    return trimmed;
-  }
-  return '';
-};
 
 /**
  * Checks if a given media item or URL is a video
@@ -903,16 +893,6 @@ export default function ProductDetail() {
     return product?.basicInfo?.sku || '';
   }, [product]);
 
-  // isGold and isSilver are declared above
-  // Derive base metal weight before size adjustment
-  const rawBaseMetalWeight = useMemo(() => {
-    return Number(
-      selectedVariant?.metalWeight ||
-      product?.specifications?.metalWeight ||
-      0
-    );
-  }, [selectedVariant, product?.specifications?.metalWeight]);
-
   // Numerically sorted sizes (e.g. 4 -> 4.5 -> 5 -> 5.5 -> 6 -> 10)
   const sortedSizes = useMemo(() => {
     return sortSizesNumerically(sizes);
@@ -923,228 +903,44 @@ export default function ProductDetail() {
     return getCategorySizeLabel(product?.categoryIds || categoryName);
   }, [product?.categoryIds, categoryName]);
 
-  // Size-adjusted metal weight dynamically computed from category steps
-  const sizeAdjustedMetalWeight = useMemo(() => {
-    return calculateSizeAdjustedMetalWeight({
-      baseMetalWeight: rawBaseMetalWeight,
-      selectedSize,
-      sizeList: sortedSizes,
-      category: product?.categoryIds || categoryName,
-    });
-  }, [rawBaseMetalWeight, selectedSize, sortedSizes, product?.categoryIds, categoryName]);
-
   // Base price of variant before size adjustment
   const rawBaseVariantPrice = Number(
     selectedVariant?.price ||
     product?.pricing?.salePrice ||
+    product?.pricing?.mrp ||
     0
   );
 
-  // Dynamic price recalculated from size-adjusted metal weight
-  const currentPrice = useMemo(() => {
-    if (!rawBaseVariantPrice || rawBaseVariantPrice <= 0) return 0;
-    if (
-      !isGold ||
-      !rawBaseMetalWeight ||
-      rawBaseMetalWeight <= 0 ||
-      !sizeAdjustedMetalWeight ||
-      sizeAdjustedMetalWeight === rawBaseMetalWeight
-    ) {
-      return rawBaseVariantPrice;
-    }
-
-    const gstPct = Number(product?.pricing?.gstPercentage ?? 3) / 100;
-    const baseSubtotal = rawBaseVariantPrice / (1 + gstPct);
-
-    const certCharge = Number(selectedVariant?.certificateCharge || product?.pricing?.certificateCharge || 0);
-    const labCharge = Number(
-      selectedVariant?.labourCharge ||
-      product?.pricing?.baseLabourCharge ||
-      0
-    );
-    const sumOfPartsCost =
-      Number(selectedVariant?.centerDiamondCost || 0) +
-      Number(selectedVariant?.sideDiamondCost || 0) +
-      Number(selectedVariant?.colorStoneCost || 0) +
-      Number(selectedVariant?.sideColorStoneCost || 0);
-    let diaCost = Number(selectedVariant?.diamondCost || 0) || sumOfPartsCost;
-
-    if (!diaCost && Array.isArray(product?.sideDiamondRows) && product.sideDiamondRows.length > 0) {
-      const matchedSideRow = product.sideDiamondRows.find((r) => {
-        const colId = String(r.diamondColorId?._id || r.diamondColorId || '');
-        const claId = String(r.diamondClarityId?._id || r.diamondClarityId || '');
-        const vColId = String(selectedVariant?.diamondColorId?._id || selectedVariant?.diamondColorId || '');
-        const vClaId = String(selectedVariant?.diamondClarityId?._id || selectedVariant?.diamondClarityId || '');
-        return (vColId && colId === vColId) && (vClaId && claId === vClaId);
-      }) || product.sideDiamondRows[0];
-
-      if (matchedSideRow) {
-        const rate = Number(matchedSideRow.priceINR || 0);
-        const wt = Number(matchedSideRow.caratWeight || selectedVariant?.caratWeight || 0);
-        if (rate > 0 && wt > 0) {
-          diaCost = Math.round(rate * wt * 100) / 100;
-        }
-      }
-    }
-
-    const baseMetalCost = Math.max(0, baseSubtotal - (diaCost + labCharge + certCharge));
-    const goldRate = (selectedVariant?.metalRate && Number(selectedVariant.metalRate) > 0)
-      ? Number(selectedVariant.metalRate)
-      : (rawBaseMetalWeight > 0 ? (baseMetalCost / rawBaseMetalWeight) : 0);
-
-    const adjustedMetalCost = sizeAdjustedMetalWeight * goldRate;
-    const weightMultiplier = rawBaseMetalWeight > 0 ? (sizeAdjustedMetalWeight / rawBaseMetalWeight) : 1;
-    const adjustedLabour = labCharge * weightMultiplier;
-
-    const newSubtotal = adjustedMetalCost + diaCost + adjustedLabour + certCharge;
-    const newGst = newSubtotal * gstPct;
-    return Math.round((newSubtotal + newGst + Number.EPSILON) * 100) / 100;
-  }, [rawBaseVariantPrice, isGold, rawBaseMetalWeight, sizeAdjustedMetalWeight, product?.pricing, product?.sideDiamondRows, selectedVariant]);
-
-  const mrpPrice =
-    Number(selectedVariant?.otherAmount || 0) > 0
-      ? Number(selectedVariant.otherAmount)
-      : (Number(product?.pricing?.mrp || 0) || currentPrice);
-
-  // Itemized Transparent Price Breakdown (Matches Screenshot)
+  // Itemized Transparent Price Breakdown & Current Price (shared across frontends)
   const breakdown = useMemo(() => {
     if (!isGold) return null;
-    const v = selectedVariant || {};
-    const finalPrice = Number(
-      currentPrice ||
-      v.price ||
-      product?.pricing?.salePrice ||
-      0
-    );
-
-    if (!finalPrice || finalPrice <= 0) return null;
-
-    const gstPct = Number(product?.pricing?.gstPercentage || 3) / 100;
-    const computedSubtotal = Math.round((finalPrice / (1 + gstPct)) * 100) / 100;
-
-    const certificateCharge = Number(v.certificateCharge || product?.pricing?.certificateCharge || 0);
-
-    const baseLabourCharge = Number(
-      v.labourCharge ||
-      product?.pricing?.baseLabourCharge ||
-      0
-    );
-
-    const metalRate = Number(v.metalRate || product?.pricing?.metalRate || 0);
-    const metalWeight = sizeAdjustedMetalWeight > 0 ? sizeAdjustedMetalWeight : rawBaseMetalWeight;
-    const weightMultiplier = rawBaseMetalWeight > 0 ? (metalWeight / rawBaseMetalWeight) : 1;
-    const labourCharge = Math.round(baseLabourCharge * weightMultiplier * 100) / 100;
-
-    const colorStoneCost = Number(v.colorStoneCost || 0);
-    const colorStoneWeight = Number(
-      v.colorStoneWeight || (isColorStone ? (v.caratWeight || selectedCarat || 0) : 0)
-    );
-    const colorStoneRate = Number(v.colorStoneRate || 3000);
-
-    const sideColorStoneCost = Number(v.sideColorStoneCost || 0);
-    const sideColorStoneWeight = Number(v.sideColorStoneWeight || 0);
-    const sideColorStoneRate = Number(v.sideColorStoneRate || 3000);
-
-    const hasCenterColor = Boolean(isColorStone || colorStoneCost > 0 || colorStoneWeight > 0);
-    const hasSideColor = Boolean(hasSideColorStone || sideColorStoneCost > 0 || sideColorStoneWeight > 0);
-
-    const diamondQuality = selectedQuality || (v.diamondColor && v.diamondClarity ? `${referenceName(v.diamondColor)} / ${referenceName(v.diamondClarity)}` : '');
-    const diamondCarat = isColorStone
-      ? Number(v.sideDiamondWeight || 0)
-      : Number(
-          (Number(v.centerDiamondWeight || 0) + Number(v.sideDiamondWeight || 0)) ||
-          v.sideDiamondWeight ||
-          v.centerDiamondWeight ||
-          v.caratWeight ||
-          selectedCarat ||
-          0
-        );
-
-    const hasSplitDiamondCosts =
-      v.centerDiamondCost !== undefined || v.sideDiamondCost !== undefined;
-    let diamondCost = isColorStone
-      ? Number(v.sideDiamondCost || 0)
-      : Number(
-          (hasSplitDiamondCosts
-            ? Number(v.centerDiamondCost || 0) + Number(v.sideDiamondCost || 0)
-            : v.diamondCost) ||
-          v.sideDiamondCost ||
-          v.centerDiamondCost ||
-          0
-        );
-
-    if (!isColorStone && !diamondCost && Array.isArray(product?.sideDiamondRows) && product.sideDiamondRows.length > 0) {
-      const matchedSideRow = product.sideDiamondRows.find((r) => {
-        const colId = String(r.diamondColorId?._id || r.diamondColorId || '');
-        const claId = String(r.diamondClarityId?._id || r.diamondClarityId || '');
-        const vColId = String(v.diamondColorId?._id || v.diamondColorId || '');
-        const vClaId = String(v.diamondClarityId?._id || v.diamondClarityId || '');
-        return (vColId && colId === vColId) && (vClaId && claId === vClaId);
-      }) || product.sideDiamondRows[0];
-
-      if (matchedSideRow) {
-        const rate = Number(matchedSideRow.priceINR || 0);
-        const wt = Number(matchedSideRow.caratWeight || diamondCarat || 0);
-        if (rate > 0 && wt > 0) {
-          diamondCost = Math.round(rate * wt * 100) / 100;
-        }
-      }
-    }
-
-    const totalStonesCost = isColorStone
-      ? (diamondCost + colorStoneCost + sideColorStoneCost)
-      : (diamondCost + sideColorStoneCost);
-
-    const baseMetalCost = Math.max(0, computedSubtotal - (totalStonesCost + labourCharge + certificateCharge));
-    const effectiveMetalRate = metalRate > 0 ? metalRate : (rawBaseMetalWeight > 0 ? (baseMetalCost / rawBaseMetalWeight) : 0);
-
-    let metalCost = Number(v.metalCost || product?.ornate?.goldAmt || 0);
-    if (!metalCost || (sizeAdjustedMetalWeight && sizeAdjustedMetalWeight !== rawBaseMetalWeight)) {
-      metalCost = Math.round(metalWeight * effectiveMetalRate * 100) / 100;
-    }
-
-    const calculatedSubtotal = Math.round((metalCost + totalStonesCost + labourCharge + certificateCharge) * 100) / 100;
-    const finalSubtotal = calculatedSubtotal > 0 ? calculatedSubtotal : computedSubtotal;
-    const finalGst = Math.round((finalSubtotal * gstPct) * 100) / 100;
-    const finalGrandTotal = Math.round((finalSubtotal + finalGst) * 100) / 100;
-
-    return {
+    return computeProductPriceBreakup({
+      product,
+      selectedVariant,
+      selectedSize,
+      sizeList: sortedSizes,
+      selectedPurity,
+      selectedQuality,
+      selectedCarat,
       metalName: metalDisplayName || selectedPurity || '',
-      metalRate: effectiveMetalRate,
-      metalWeight,
-      metalCost,
-      diamondLabel: diamondQuality ? `Diamond (${diamondQuality})` : (isColorStone ? 'Side Diamond' : 'Diamond'),
-      diamondCarat,
-      diamondCost,
-      hasDiamond: Boolean(diamondCost > 0 || diamondCarat > 0),
-      hasColorStone: hasCenterColor,
-      colorStoneCost,
-      colorStoneWeight,
-      colorStoneRate,
-      hasSideColorStone: hasSideColor,
-      sideColorStoneCost,
-      sideColorStoneWeight,
-      sideColorStoneRate,
-      labourCharge,
-      certificateCharge,
-      subtotal: finalSubtotal,
-      gstAmount: finalGst,
-      finalPrice: finalGrandTotal,
-    };
+      isColorStone,
+      hasSideColorStone,
+    });
   }, [
     isGold,
-    selectedVariant,
-    currentPrice,
     product,
+    selectedVariant,
+    selectedSize,
+    sortedSizes,
     selectedPurity,
     selectedQuality,
     selectedCarat,
-    rawBaseMetalWeight,
-    sizeAdjustedMetalWeight,
     metalDisplayName,
     isColorStone,
     hasSideColorStone,
   ]);
+
+  const currentPrice = breakdown?.finalPrice || rawBaseVariantPrice || 0;
 
   // Product specifications key-value pairs (Care & Specs + Dynamic Metal & Stone Specs)
   const productSpecs = useMemo(() => {
@@ -1849,11 +1645,6 @@ export default function ProductDetail() {
                   <span className="text-2xl sm:text-[28px] font-bold text-stone-900 tracking-tight font-sans tabular-nums">
                     {formatPrice(currentPrice)}
                   </span>
-                  {Number(mrpPrice) > Number(currentPrice) && (
-                    <span className="text-sm sm:text-base text-stone-400 line-through tabular-nums">
-                      {formatPrice(mrpPrice)}
-                    </span>
-                  )}
                 </div>
                 <span className="text-[11px] text-stone-500 font-normal whitespace-nowrap">
                   (MRP Incl. of all taxes)

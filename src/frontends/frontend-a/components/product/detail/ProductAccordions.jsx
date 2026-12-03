@@ -3,26 +3,11 @@ import PropTypes from 'prop-types';
 import { HiOutlineStar } from 'react-icons/hi';
 import { useStoreSettings } from '../../../contexts/StoreSettingsContext';
 import FormattedContent from './FormattedContent';
-
-const formatBreakdownCurrency = (val) => {
-  if (val === undefined || val === null || val === '' || isNaN(val)) return null;
-  const num = Number(val);
-  if (num === 0) return null;
-  return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-const formatBreakdownValue = (val) => formatBreakdownCurrency(val) || '-';
-
-const formatBreakdownRate = (val, unit = 'g') => {
-  const formatted = formatBreakdownCurrency(val);
-  return formatted ? `${formatted}/${unit}` : '-';
-};
-
-const formatBreakdownWeight = (val, unit = 'g') => {
-  if (!val || isNaN(val) || Number(val) === 0) return '-';
-  const num = Number(val);
-  return `${num.toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${unit}`;
-};
+import {
+  formatBreakdownValue,
+  formatBreakdownRate,
+  formatBreakdownWeight,
+} from '../../../../../shared/utils/productPricing';
 
 /**
  * Collapsible Accordions for Product Description, Specifications, Price Break Up, and Dynamic Care/Maintenance Guides
@@ -268,7 +253,7 @@ export default function ProductAccordions({
                           <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">{formatBreakdownValue(breakdown.subtotal)}</td>
                         </tr>
                         <tr>
-                          <td className="py-2 px-1.5 font-normal text-stone-800">GST (3%)</td>
+                          <td className="py-2 px-1.5 font-normal text-stone-800">GST ({breakdown.gstPercentage ?? 3}%)</td>
                           <td className="py-2 px-1.5 text-center text-stone-400">-</td>
                           <td className="py-2 px-1.5 text-center text-stone-400">-</td>
                           <td className="py-2 px-1.5 text-right font-normal text-stone-900 whitespace-nowrap">{formatBreakdownValue(breakdown.gstAmount)}</td>
