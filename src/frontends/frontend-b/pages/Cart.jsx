@@ -76,20 +76,14 @@ function extractCartItemSpecs(item) {
   const isDiamond = Boolean(
     item?.itemType === 'diamond' || item?.productType === 'diamond'
   );
-  const prod = item?.product && typeof item.product === 'object' ? item.product : null;
   const isSilver =
     !isDiamond &&
-    (item?.productType === 'silver' ||
-      prod?.productType === 'silver' ||
-      Boolean(item?.isOrnate || prod?.isOrnate));
+    (item?.productType === 'silver' || Boolean(item?.isOrnate));
   const attrs = item?.selectedAttributes || {};
 
   const diamondType = isSilver
     ? ''
-    : cleanAttr(attrs.diamondType) ||
-      cleanAttr(item?.diamondType) ||
-      cleanAttr(prod?.dynamicOptions?.diamondTypes?.[0]) ||
-      cleanAttr(prod?.variantOptions?.diamondType);
+    : cleanAttr(attrs.diamondType) || cleanAttr(item?.diamondType);
 
   const rawSelectedMetal = cleanAttr(item?.selectedMetal);
   let metalPurity = cleanAttr(attrs.metalPurity) || (isSilver ? 'Silver' : '');
@@ -142,17 +136,14 @@ function extractCartItemSpecs(item) {
 
   const title =
     item?.basicInfo?.title ||
-    prod?.basicInfo?.title ||
     item?.title ||
     item?.name ||
     '';
 
   const slugOrCode =
     item?.basicInfo?.slug ||
-    prod?.basicInfo?.slug ||
     item?.slug ||
     item?.sku ||
-    prod?.basicInfo?.sku ||
     refId;
 
   const productLink = isDiamond
@@ -163,12 +154,10 @@ function extractCartItemSpecs(item) {
 
   const image =
     item?.image ||
-    getProductPrimaryImage(prod || item) ||
+    getProductPrimaryImage(item) ||
     '';
 
-  const categoryLabel =
-    formatCategoryLabel(item?.category) ||
-    formatCategoryLabel(prod?.categoryIds?.[0]);
+  const categoryLabel = formatCategoryLabel(item?.category);
 
   return {
     refId,
@@ -185,7 +174,7 @@ function extractCartItemSpecs(item) {
     caratDisplay,
     diamondShape,
     sizeDisplay,
-    sku: item?.selectedVariantSku || item?.sku || prod?.basicInfo?.sku || '',
+    sku: item?.selectedVariantSku || item?.sku || '',
   };
 }
 

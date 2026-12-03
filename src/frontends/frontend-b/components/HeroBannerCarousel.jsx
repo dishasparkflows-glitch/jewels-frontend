@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
 
 function getBannerLink(banner) {
-  if (banner?.link) return banner.link;
   const cat = banner?.display?.categoryId;
   const catKey = cat?.slug || cat?._id || '';
   return catKey ? `/shop?category=${encodeURIComponent(catKey)}` : '/shop';

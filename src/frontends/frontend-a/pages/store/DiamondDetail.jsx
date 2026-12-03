@@ -228,7 +228,7 @@ export default function DiamondDetail() {
   const ratePerCarat = Number(diamond?.rate || 0) || (caratWeight > 0 && currentPrice > 0 ? Math.round(currentPrice / caratWeight) : 0);
 
   const galleryImages = useMemo(() => {
-    const imgUrl = diamond?.image?.url || (typeof diamond?.image === 'string' ? diamond.image : '');
+    const imgUrl = diamond?.image?.url || '';
     return imgUrl ? [imgUrl] : [];
   }, [diamond?.image]);
 
@@ -405,7 +405,7 @@ export default function DiamondDetail() {
   const seoDescription =
     diamond.basicInfo?.description ||
     `Certified ${caratWeight || ''} CT ${diamondShapeName || ''} diamond with ${diamondColorName || ''} color and ${diamondClarityName || ''} clarity. Hand-selected for brilliance and certified authenticity.`;
-  const seoPrice = currentPrice || diamond?.price || diamond?.priceINR || 0;
+  const seoPrice = currentPrice || diamond?.price || 0;
   const canonicalUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/diamond/${diamond.basicInfo?.slug || diamond.basicInfo?.sku || identifier}`
@@ -415,7 +415,7 @@ export default function DiamondDetail() {
     '@context': 'https://schema.org/',
     '@type': 'Product',
     name: diamond.basicInfo?.title || seoTitle,
-    image: galleryImages?.map((img) => img.url).filter(Boolean) || [],
+    image: galleryImages?.filter(Boolean) || [],
     description: seoDescription,
     sku: diamond.basicInfo?.sku || identifier,
     brand: {

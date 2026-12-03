@@ -91,12 +91,12 @@ const Home = () => {
   const displayReviews = useMemo(() => {
     if (!Array.isArray(bootstrapReviews)) return [];
     return bootstrapReviews.slice(0, 4).map((r) => ({
-      id: r._id || r.id,
-      clientName: r.customer?.name || r.clientName || 'Client',
-      rating: Number(r.review?.rating ?? r.rating) || 5,
-      title: r.review?.title || r.title || '',
-      comment: r.review?.comment || r.comment || '',
-      image: r.image?.url || (typeof r.image === 'string' ? r.image : '') || '',
+      id: r._id,
+      clientName: r.customer?.name || 'Client',
+      rating: Number(r.review?.rating) || 5,
+      title: r.review?.title || '',
+      comment: r.review?.comment || '',
+      image: r.image?.url || '',
     }));
   }, [bootstrapReviews]);
 
@@ -159,7 +159,7 @@ const Home = () => {
             return {
               _id: banner._id,
               title: banner.content?.title || '',
-              link: banner.link || banner.appStoreUrl || '',
+              link: banner.appStoreUrl || '',
               image: !isVid ? url : '',
               video: isVid ? url : '',
               mediaType: isVid ? 'video' : 'image',
@@ -183,11 +183,11 @@ const Home = () => {
                 return {
                   url: img.url || '',
                   categoryName: cat?.name || '',
-                  link: catKey ? `/shop?category=${encodeURIComponent(catKey)}` : banner.link || '/shop',
+                  link: catKey ? `/shop?category=${encodeURIComponent(catKey)}` : '/shop',
                   order: img.order ?? idx + 1,
                 };
               }).filter((img) => img.url),
-              link: banner.link || '/shop',
+              link: '/shop',
             }))
             .filter((collection) =>
               collection.layout === 'editorial_split'
@@ -206,8 +206,7 @@ const Home = () => {
                 title: customData.content?.title || '',
                 image: customData.image.url,
                 mobileImage: customData.mobileImage?.url || '',
-                buttonText: customData.content?.buttonText || '',
-                link: customData.link || '/custom-jewellery',
+                link: '/custom-jewellery',
               }
             : null
         );
@@ -220,7 +219,6 @@ const Home = () => {
                 title: mobileData.content?.title || '',
                 image: mobileData.image.url,
                 mobileImage: mobileData.mobileImage?.url || mobileData.image.url,
-                link: mobileData.link || '',
                 appStoreUrl: mobileData.appStoreUrl || '',
                 googlePlayUrl: mobileData.googlePlayUrl || '',
               }
@@ -235,8 +233,6 @@ const Home = () => {
                 title: appointData.content?.title || '',
                 image: appointData.image.url,
                 mobileImage: appointData.mobileImage?.url || '',
-                buttonText: appointData.content?.buttonText || '',
-                link: appointData.link || '',
               }
             : null
         );
@@ -795,7 +791,7 @@ const Home = () => {
 
         {/* Dynamic Curated Home Sections */}
         {homeSections.map((sec) => (
-          <div key={sec._id || sec.sectionKey}>
+          <div key={sec._id}>
             <SectionHeading title={sec.title} titleClass="capitalize" />
 
             <div
@@ -814,10 +810,10 @@ const Home = () => {
 
             <div className="flex justify-center mt-6 sm:mt-8">
               <Link
-                to={sec.buttonLink || (sec.sectionKey ? `/shop?section=${encodeURIComponent(sec.sectionKey)}` : '/shop')}
+                to={sec.slug ? `/shop?section=${encodeURIComponent(sec.slug)}` : '/shop'}
                 className="px-12 py-2.5 border border-gray-800 rounded text-[13px] uppercase hover:bg-black hover:text-white transition-all font-medium"
               >
-                {sec.buttonText || 'DISCOVER'}
+                DISCOVER
               </Link>
             </div>
           </div>
@@ -883,61 +879,31 @@ const Home = () => {
         <section style={sectionStyle('customBanner')} className="pt-6 sm:pt-10 relative overflow-hidden">
           {/* Desktop view */}
           <div className="hidden md:block relative w-full">
-            {customBanner.link?.startsWith('http') ? (
-              <a
-                href={customBanner.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block w-full h-full cursor-pointer"
-              >
-                <img
-                  src={getMediaUrl(customBanner.image)}
-                  alt={customBanner.title || 'Custom Jewellery Journey'}
-                  className="w-full h-auto block"
-                />
-              </a>
-            ) : (
-              <Link
-                to={customBanner.link}
-                className="block w-full h-full cursor-pointer"
-              >
-                <img
-                  src={getMediaUrl(customBanner.image)}
-                  alt={customBanner.title || 'Custom Jewellery Journey'}
-                  className="w-full h-auto block"
-                />
-              </Link>
-            )}
+            <Link
+              to={customBanner.link}
+              className="block w-full h-full cursor-pointer"
+            >
+              <img
+                src={getMediaUrl(customBanner.image)}
+                alt={customBanner.title || 'Custom Jewellery Journey'}
+                className="w-full h-auto block"
+              />
+            </Link>
           </div>
 
           {/* Mobile view */}
           <div className="block md:hidden px-3 sm:px-4">
             <div className="relative w-full rounded-[20px] sm:rounded-[24px] overflow-hidden border border-[#E8E0D8]/80 shadow-md bg-[#FAF6F0]">
-              {customBanner.link?.startsWith('http') ? (
-                <a
-                  href={customBanner.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full h-full cursor-pointer"
-                >
-                  <img
-                    src={getMediaUrl(customBanner.mobileImage || customBanner.image)}
-                    alt={customBanner.title || 'Custom Jewellery Journey'}
-                    className="w-full h-auto object-cover"
-                  />
-                </a>
-              ) : (
-                <Link
-                  to={customBanner.link}
-                  className="block w-full h-full cursor-pointer"
-                >
-                  <img
-                    src={getMediaUrl(customBanner.mobileImage || customBanner.image)}
-                    alt={customBanner.title || 'Custom Jewellery Journey'}
-                    className="w-full h-auto object-cover"
-                  />
-                </Link>
-              )}
+              <Link
+                to={customBanner.link}
+                className="block w-full h-full cursor-pointer"
+              >
+                <img
+                  src={getMediaUrl(customBanner.mobileImage || customBanner.image)}
+                  alt={customBanner.title || 'Custom Jewellery Journey'}
+                  className="w-full h-auto object-cover"
+                />
+              </Link>
             </div>
           </div>
         </section>
@@ -1021,26 +987,11 @@ const Home = () => {
           <div className="w-full max-w-[95%] 2xl:max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
             {/* Desktop view */}
             <div className="hidden md:block relative w-full aspect-[1440/420] rounded-[24px] lg:rounded-[30px] overflow-hidden shadow-sm border border-[#F0E6D8]/80 bg-[#FBF3EB]">
-              {mobileAppBanner.link ? (
-                <a
-                  href={mobileAppBanner.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full h-full cursor-pointer"
-                >
-                  <img
-                    src={getMediaUrl(mobileAppBanner.image)}
-                    alt={`${brandName} Mobile App`}
-                    className="w-full h-full object-cover object-left lg:object-center select-none"
-                  />
-                </a>
-              ) : (
-                <img
-                  src={getMediaUrl(mobileAppBanner.image)}
-                  alt={`${brandName} Mobile App`}
-                  className="w-full h-full object-cover object-left lg:object-center select-none"
-                />
-              )}
+              <img
+                src={getMediaUrl(mobileAppBanner.image)}
+                alt={`${brandName} Mobile App`}
+                className="w-full h-full object-cover object-left lg:object-center select-none"
+              />
 
               {/* Clickable hotspots for Google Play and App Store buttons in banner artwork */}
               {((mobileAppBanner.googlePlayUrl || storeSettings?.googlePlayUrl) || (mobileAppBanner.appStoreUrl || storeSettings?.appStoreUrl)) && (
@@ -1071,26 +1022,11 @@ const Home = () => {
 
             {/* Mobile view */}
             <div className="block md:hidden relative w-full rounded-[20px] overflow-hidden bg-[#FBF3EB] border border-[#EADAC8]/70 shadow-sm">
-              {mobileAppBanner.link ? (
-                <a
-                  href={mobileAppBanner.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full h-full cursor-pointer"
-                >
-                  <img
-                    src={getMediaUrl(mobileAppBanner.mobileImage || mobileAppBanner.image)}
-                    alt={`${brandName} Mobile App`}
-                    className="w-full h-auto object-cover"
-                  />
-                </a>
-              ) : (
-                <img
-                  src={getMediaUrl(mobileAppBanner.mobileImage || mobileAppBanner.image)}
-                  alt={`${brandName} Mobile App`}
-                  className="w-full h-auto object-cover"
-                />
-              )}
+              <img
+                src={getMediaUrl(mobileAppBanner.mobileImage || mobileAppBanner.image)}
+                alt={`${brandName} Mobile App`}
+                className="w-full h-auto object-cover"
+              />
             </div>
           </div>
         </section>
@@ -1155,87 +1091,31 @@ const Home = () => {
         <section style={sectionStyle('appointment')} className="pt-10 sm:pt-16 relative overflow-hidden">
           {/* Desktop view */}
           <div className="hidden md:block relative w-full aspect-[2400/720]">
-            {bookAppointBanner.link ? (
-              bookAppointBanner.link.startsWith('http') ? (
-                <a
-                  href={bookAppointBanner.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full h-full cursor-pointer"
-                >
-                  <img
-                    src={getMediaUrl(bookAppointBanner.image)}
-                    alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
-                    className="w-full h-full object-cover"
-                  />
-                </a>
-              ) : (
-                <Link
-                  to={bookAppointBanner.link}
-                  className="block w-full h-full cursor-pointer"
-                >
-                  <img
-                    src={getMediaUrl(bookAppointBanner.image)}
-                    alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
-                    className="w-full h-full object-cover"
-                  />
-                </Link>
-              )
-            ) : (
-              <div
-                onClick={openAppointmentModal}
-                className="w-full h-full cursor-pointer"
-              >
-                <img
-                  src={getMediaUrl(bookAppointBanner.image)}
-                  alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
+            <div
+              onClick={openAppointmentModal}
+              className="w-full h-full cursor-pointer"
+            >
+              <img
+                src={getMediaUrl(bookAppointBanner.image)}
+                alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
 
           {/* Mobile view */}
           <div className="block md:hidden px-3 sm:px-4">
             <div className="relative w-full rounded-[20px] sm:rounded-[24px] overflow-hidden border border-[#E8E0D8]/80 shadow-md bg-[#FAF6F0]">
-              {bookAppointBanner.link ? (
-                bookAppointBanner.link.startsWith('http') ? (
-                  <a
-                    href={bookAppointBanner.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block w-full h-full cursor-pointer"
-                  >
-                    <img
-                      src={getMediaUrl(bookAppointBanner.mobileImage || bookAppointBanner.image)}
-                      alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
-                      className="w-full h-auto object-cover"
-                    />
-                  </a>
-                ) : (
-                  <Link
-                    to={bookAppointBanner.link}
-                    className="block w-full h-full cursor-pointer"
-                  >
-                    <img
-                      src={getMediaUrl(bookAppointBanner.mobileImage || bookAppointBanner.image)}
-                      alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
-                      className="w-full h-auto object-cover"
-                    />
-                  </Link>
-                )
-              ) : (
-                <div
-                  onClick={openAppointmentModal}
-                  className="w-full h-full cursor-pointer"
-                >
-                  <img
-                    src={getMediaUrl(bookAppointBanner.mobileImage || bookAppointBanner.image)}
-                    alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
-                    className="w-full h-auto object-cover"
-                  />
-                </div>
-              )}
+              <div
+                onClick={openAppointmentModal}
+                className="w-full h-full cursor-pointer"
+              >
+                <img
+                  src={getMediaUrl(bookAppointBanner.mobileImage || bookAppointBanner.image)}
+                  alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
+                  className="w-full h-auto object-cover"
+                />
+              </div>
             </div>
           </div>
         </section>

@@ -38,7 +38,7 @@ function MenuContents({ category, onNavigate, mobile = false }) {
             </h4>
             <ul className="space-y-2.5">
               {section.menuItems.map((item) => {
-                const itemIconUrl = getMediaUrl(item.icon?.url || item.icon || item.iconUrl);
+                const itemIconUrl = getMediaUrl(item.icon?.url);
                 return (
                   <li key={item._id}>
                     <Link
@@ -118,7 +118,7 @@ function MenuContents({ category, onNavigate, mobile = false }) {
               </h3>
               <ul className="space-y-3">
                 {section.menuItems.map((item) => {
-                  const itemIconUrl = getMediaUrl(item.icon?.url || item.icon || item.iconUrl);
+                  const itemIconUrl = getMediaUrl(item.icon?.url);
                   return (
                     <li key={item._id}>
                       <Link

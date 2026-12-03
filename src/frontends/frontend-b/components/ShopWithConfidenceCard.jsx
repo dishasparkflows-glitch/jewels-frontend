@@ -25,10 +25,6 @@ FallbackBadgeIcon.propTypes = {
   title: PropTypes.string,
 };
 
-function getBadgeSubtext(badge) {
-  return badge?.subtitle?.trim() || '';
-}
-
 function getDesktopGridCols(count) {
   if (count <= 2) return 'lg:grid-cols-2';
   if (count === 3) return 'lg:grid-cols-3';
@@ -63,7 +59,7 @@ export default function ShopWithConfidenceCard({
       >
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2.5">
           {badges.map((badge, idx) => {
-            const key = badge._id || `${badge.title}-${idx}`;
+            const key = `${badge.title}-${idx}`;
             const imgUrl = badge.image?.url?.trim();
             const showImg = Boolean(imgUrl && !brokenImages[key]);
 
@@ -119,10 +115,9 @@ export default function ShopWithConfidenceCard({
         className={`grid grid-cols-2 sm:grid-cols-3 ${getDesktopGridCols(badges.length)} gap-y-5 sm:gap-y-6 lg:gap-y-0 lg:divide-x lg:divide-[#ebe7f7]`}
       >
         {badges.map((badge, idx) => {
-          const key = badge._id || `${badge.title}-${idx}`;
+          const key = `${badge.title}-${idx}`;
           const imgUrl = badge.image?.url?.trim();
           const showImg = Boolean(imgUrl && !brokenImages[key]);
-          const subtext = getBadgeSubtext(badge);
 
           return (
             <div
@@ -149,12 +144,6 @@ export default function ShopWithConfidenceCard({
               <h3 className="mt-3 text-xs sm:text-[13px] font-semibold tracking-[0.01em] text-[#241b52] leading-snug break-words">
                 {badge.title}
               </h3>
-
-              {subtext && (
-                <p className="mt-1 text-[10.5px] sm:text-[11px] text-[#6d6491] leading-tight max-w-[155px]">
-                  {subtext}
-                </p>
-              )}
             </div>
           );
         })}

@@ -310,19 +310,19 @@ export default function ProductAccordions({
       )}
 
       {/* Dynamic Accordions: Care & Specs Sections (e.g. How to Care, Key Benefits, How to Maintain) */}
-      {Array.isArray(product.descriptionSections || product.careSections) &&
-        (product.descriptionSections || product.careSections)
+      {Array.isArray(product.descriptionSections) &&
+        product.descriptionSections
           .filter(
             (sec) =>
               sec &&
               sec.showOnProductPage !== false &&
-              Boolean((sec.title || sec.heading || '').trim()) &&
-              Boolean((sec.content || sec.body || '').trim())
+              Boolean((sec.header || '').trim()) &&
+              Boolean((sec.description || '').trim())
           )
           .map((sec, secIdx) => {
             const secKey = `dynamic_${sec._id || secIdx}`;
-            const secTitle = sec.title || sec.heading;
-            const secContent = sec.content || sec.body;
+            const secTitle = sec.header;
+            const secContent = sec.description;
 
             return (
               <div key={secKey}>

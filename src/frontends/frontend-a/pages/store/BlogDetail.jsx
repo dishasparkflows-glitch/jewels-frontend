@@ -64,7 +64,7 @@ export default function BlogDetail() {
         const items = res.data?.data || [];
         setRecentBlogs(
           items
-            .filter((b) => (b.basicInfo?.slug || b.slug) !== slug)
+            .filter((b) => b.basicInfo?.slug !== slug)
             .slice(0, 3)
         );
       })
@@ -92,7 +92,7 @@ export default function BlogDetail() {
   }, []);
 
   const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
-  const shareTitle = blog?.basicInfo?.title || blog?.title || '';
+  const shareTitle = blog?.basicInfo?.title || '';
 
   const handleShareFacebook = () => {
     window.open(
@@ -189,22 +189,19 @@ export default function BlogDetail() {
   const categoryName = blog.blogCategory?.name || 'Editorial';
   const categoryFilterKey =
     blog.blogCategory?._id || blog.blogCategory?.slug || categoryName || '';
-  const imageUrl = blog.image?.url || (typeof blog.image === 'string' ? blog.image : '');
-  const title = blog.basicInfo?.title || blog.title || '';
-  const description = blog.basicInfo?.description || blog.description || '';
-  const shortDescription = blog.basicInfo?.shortDescription || blog.shortDescription || '';
-  const authorName = blog.basicInfo?.author || blog.author || `${brandName} Editorial`;
-  const readTime = blog.basicInfo?.readTime || blog.readTime || '3 min read';
-  const publishDate =
-    blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta?.createdAt
-      ? new Date(
-          blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta.createdAt
-        ).toLocaleDateString('en-GB', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-        })
-      : '';
+  const imageUrl = blog.image?.url || '';
+  const title = blog.basicInfo?.title || '';
+  const description = blog.basicInfo?.description || '';
+  const shortDescription = blog.basicInfo?.shortDescription || '';
+  const authorName = blog.basicInfo?.author || `${brandName} Editorial`;
+  const readTime = blog.basicInfo?.readTime || '3 min read';
+  const publishDate = blog.basicInfo?.publishDate
+    ? new Date(blog.basicInfo.publishDate).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : '';
 
   const seoTitle = blog.seo?.metaTitle || title || 'Jewellery Journal';
   const seoDescription =
@@ -218,7 +215,7 @@ export default function BlogDetail() {
     '';
   const canonicalUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/blog/${blog.basicInfo?.slug || blog.slug || slug}`
+      ? `${window.location.origin}/blog/${blog.basicInfo?.slug || slug}`
       : undefined;
 
   const blogSchema = {
@@ -227,9 +224,8 @@ export default function BlogDetail() {
     headline: seoTitle,
     description: seoDescription,
     image: imageUrl ? [imageUrl] : undefined,
-    datePublished:
-      blog.basicInfo?.publishDate || blog.publishDate || blog.createdAt || blog.meta?.createdAt,
-    dateModified: blog.updatedAt || blog.meta?.updatedAt,
+    datePublished: blog.basicInfo?.publishDate,
+    dateModified: blog.basicInfo?.publishDate,
     author: {
       '@type': 'Person',
       name: authorName,

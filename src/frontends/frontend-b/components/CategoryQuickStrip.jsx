@@ -11,7 +11,6 @@ function resolveCategoryImage(cat) {
     cat?.icon?.url ||
     cat?.banner?.url ||
     cat?.promoBanners?.[0]?.image?.url ||
-    cat?.image?.url ||
     ''
   );
 }

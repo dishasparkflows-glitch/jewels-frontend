@@ -17,9 +17,9 @@ const CurrencyContext = createContext(defaultContextValue);
 
 function normalizeCurrency(doc) {
   if (!doc) return null;
-  const code = String(doc.currencyInfo?.code || doc.code || '').trim().toUpperCase();
+  const code = String(doc.currencyInfo?.code || '').trim().toUpperCase();
   if (!code) return null;
-  const isBase = Boolean(doc.settings?.isBaseCurrency ?? doc.isBaseCurrency) || code === 'INR';
+  const isBase = Boolean(doc.settings?.isBaseCurrency) || code === 'INR';
   const rawInrRate = Number(doc.exchangeRate?.inrRate);
   const rawRate = Number(doc.exchangeRate?.rate);
   const effectiveRate = isBase
@@ -33,9 +33,9 @@ function normalizeCurrency(doc) {
   return {
     _id: doc._id,
     code,
-    name: doc.currencyInfo?.name || doc.name || code,
-    symbol: doc.currencyInfo?.symbol || doc.symbol || code,
-    countryCode: doc.currencyInfo?.countryCode || doc.countryCode || '',
+    name: doc.currencyInfo?.name || code,
+    symbol: doc.currencyInfo?.symbol || code,
+    countryCode: doc.currencyInfo?.countryCode || '',
     rate: effectiveRate,
     inrRate: Number.isFinite(rawInrRate) && rawInrRate > 0 ? rawInrRate : 1,
     isBaseCurrency: isBase,

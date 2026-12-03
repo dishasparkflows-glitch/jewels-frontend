@@ -353,7 +353,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
           : Array.isArray(fullCat?.promoBanners)
             ? fullCat.promoBanners
             : []
-      ).filter((b) => b?.image?.url || b?.media?.url);
+      ).filter((b) => b?.image?.url);
 
       dynamicItems.push({
         id: String(cat._id || cat.slug || idx),
@@ -704,11 +704,11 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                       </h3>
                       <ul className="space-y-2.5">
                         {section.menuItems.map((sub) => {
-                          const iconUrl = sub.icon?.url || (typeof sub.icon === 'string' ? sub.icon : '');
+                          const iconUrl = sub.icon?.url || '';
                           return (
                             <li key={sub._id || sub.name}>
                               <Link
-                                to={`${activeMegaItem.to}&menuItem=${encodeURIComponent(sub._id || sub.slug || sub.name)}`}
+                                to={`${activeMegaItem.to}&menuItem=${encodeURIComponent(sub._id || sub.name)}`}
                                 onClick={handleNavLinkClick}
                                 className="group/sub flex items-center gap-2.5 text-[13px] font-normal text-[#241b52]/85 hover:text-[#6f57d2] transition"
                               >
@@ -763,11 +763,8 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               {activeMegaItem.promoBanners?.length > 0 && (
                 <aside className="flex items-center gap-4 shrink-0 pl-2">
                   {activeMegaItem.promoBanners.slice(0, 2).map((promo, pIdx) => {
-                    const imgUrl = promo.image?.url || promo.media?.url;
-                    const promoLink =
-                      promo.link && /^(https?:\/\/|\/(?!\/))/i.test(promo.link)
-                        ? promo.link
-                        : `${activeMegaItem.to}&promoBanner=${encodeURIComponent(promo._id || promo.id || pIdx)}`;
+                    const imgUrl = promo.image?.url || '';
+                    const promoLink = `${activeMegaItem.to}&promoBanner=${encodeURIComponent(promo._id || pIdx)}`;
                     return (
                       <Link
                         key={promo._id || pIdx}

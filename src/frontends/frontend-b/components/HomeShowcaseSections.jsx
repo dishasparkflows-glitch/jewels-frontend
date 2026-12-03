@@ -230,7 +230,7 @@ export default function HomeShowcaseSections({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {reviews.slice(0, 4).map((rev, idx) => {
-              const rating = Math.min(5, Math.max(1, Number(rev.review?.rating || rev.rating || 5)));
+              const rating = Math.min(5, Math.max(1, Number(rev.review?.rating || 5)));
               return (
                 <article
                   key={rev._id || idx}
@@ -242,17 +242,17 @@ export default function HomeShowcaseSections({
                         <HiStar key={sIdx} className="h-4 w-4" />
                       ))}
                     </div>
-                    {(rev.review?.title || rev.title) && (
+                    {rev.review?.title && (
                       <h3 className="text-xs font-semibold text-[#241b52]">
-                        {rev.review?.title || rev.title}
+                        {rev.review.title}
                       </h3>
                     )}
                     <p className="text-xs text-[#5a527a] leading-relaxed line-clamp-3">
-                      &ldquo;{rev.review?.comment || rev.comment}&rdquo;
+                      &ldquo;{rev.review?.comment}&rdquo;
                     </p>
                   </div>
                   <p className="text-[11px] font-semibold text-[#241b52]">
-                    — {rev.customer?.name || rev.clientName || 'Verified Client'}
+                    — {rev.customer?.name || 'Verified Client'}
                   </p>
                 </article>
               );
@@ -288,26 +288,11 @@ export default function HomeShowcaseSections({
           <div className="flex flex-row overflow-x-auto lg:grid lg:grid-cols-4 gap-5 justify-start lg:justify-items-center pb-2 snap-x snap-mandatory no-scrollbar">
             {instagramPosts.slice(0, 4).map((post, idx) => (
               <div key={post._id || idx} className="snap-center shrink-0 flex justify-center w-auto lg:w-full">
-                {post.thumbnail?.url || post.image?.url ? (
-                  <a
-                    href={post.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="fb-shine-card group relative h-[330px] w-[245px] sm:h-[380px] sm:w-[280px] overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#f7f6fd] shadow-2xs hover:shadow-md transition"
-                  >
-                    <img
-                      src={post.thumbnail?.url || post.image?.url}
-                      alt={post.title || 'Instagram reel'}
-                      className="h-full w-full object-cover group-hover:scale-105 transition duration-500"
-                    />
-                  </a>
-                ) : (
-                  <div className="h-[380px] w-[280px] relative overflow-hidden rounded-2xl border border-[#eceaf6] bg-white shadow-2xs hover:shadow-md transition">
-                    <div className="h-[445px] w-[329px] scale-[0.85] origin-top-left">
-                      <InstagramEmbed url={post.url} captioned={false} />
-                    </div>
+                <div className="h-[380px] w-[280px] relative overflow-hidden rounded-2xl border border-[#eceaf6] bg-white shadow-2xs hover:shadow-md transition">
+                  <div className="h-[445px] w-[329px] scale-[0.85] origin-top-left">
+                    <InstagramEmbed url={post.url} captioned={false} />
                   </div>
-                )}
+                </div>
               </div>
             ))}
           </div>

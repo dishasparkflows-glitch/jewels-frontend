@@ -10,7 +10,6 @@ function SafeBannerImage({ src, alt, className = '' }) {
 }
 
 function resolveBannerLink(banner, fallback = '/shop') {
-  if (banner?.link) return banner.link;
   const cat = banner?.display?.categoryId;
   const catKey = cat?.slug || cat?._id || '';
   return catKey ? `/shop?category=${encodeURIComponent(catKey)}` : fallback;

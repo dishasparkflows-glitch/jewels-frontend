@@ -112,7 +112,7 @@ export default function BirthstonesSection({ style }) {
           className="flex items-center overflow-x-auto scroll-smooth snap-x snap-mandatory py-4 px-1 sm:px-2 no-scrollbar scrollbar-none [&::-webkit-scrollbar]:hidden justify-start gap-6 sm:gap-7 md:gap-8 lg:gap-9 xl:gap-8 2xl:gap-10"
         >
           {birthstones.map((item) => {
-            const imageUrl = item.image?.url || item.imageUrl;
+            const imageUrl = item.image?.url || '';
             const targetMonth = encodeURIComponent(item.month || '');
 
             return (

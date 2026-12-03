@@ -71,13 +71,9 @@ export default function StaticPageView() {
 
   const faqGroups = useMemo(() => groupFaqsByTitle(page?.faqs), [page?.faqs]);
   const documentsList = useMemo(() => {
-    const raw = Array.isArray(page?.certificates) && page.certificates.length > 0
-      ? page.certificates
-      : Array.isArray(page?.documents)
-      ? page.documents
-      : [];
+    const raw = Array.isArray(page?.certificates) ? page.certificates : [];
     return raw.filter((doc) => doc && String(doc.url || '').trim());
-  }, [page?.certificates, page?.documents]);
+  }, [page?.certificates]);
 
   const policyLinks = useMemo(() => {
     const rawPolicies = settings?.footerLinks?.policies;
@@ -397,9 +393,9 @@ export default function StaticPageView() {
   return (
     <div className="min-h-screen bg-[#fbfaf8] text-[#1c1917] pb-20 sm:pb-24">
       <SEO
-        title={page.seo?.metaTitle || page.seoTitle || page.title}
-        description={page.seo?.metaDescription || page.metaDescription}
-        keywords={page.seo?.keywords || page.keywords}
+        title={page.seo?.metaTitle || page.title}
+        description={page.seo?.metaDescription}
+        keywords={page.seo?.keywords}
         type="article"
       />
 

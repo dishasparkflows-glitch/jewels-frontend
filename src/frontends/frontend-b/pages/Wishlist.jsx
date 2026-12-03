@@ -28,10 +28,7 @@ function normalizeCardItem(item) {
     if (url && !collectedImages.includes(url)) collectedImages.push(url);
   };
 
-  if (Array.isArray(item?.images)) item.images.forEach(pushImg);
   pushImg(item?.image);
-  pushImg(item?.media?.thumbnail);
-  pushImg(item?.thumbnail);
   if (collectedImages.length === 0 && metalColors[0]?.firstPhoto) {
     pushImg(metalColors[0].firstPhoto);
   }

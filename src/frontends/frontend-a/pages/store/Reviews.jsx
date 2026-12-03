@@ -191,7 +191,7 @@ export default function Reviews() {
               const reviewerName = String(item?.customer?.name || 'Verified Customer').trim();
               const reviewTitle = String(item?.review?.title || '').trim();
               const reviewComment = String(item?.review?.comment || '').trim();
-              const rawDate = item?.review?.reviewDate || item?.meta?.createdAt;
+              const rawDate = item?.review?.reviewDate;
               const formattedDate = rawDate
                 ? new Date(rawDate).toLocaleDateString('en-IN', {
                     day: 'numeric',

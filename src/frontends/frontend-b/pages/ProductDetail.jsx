@@ -18,6 +18,7 @@ import {
 } from 'react-icons/hi';
 import {
   cartAPI,
+  couponsAPI,
   productsAPI,
   reviewsAPI,
   wishlistAPI,
@@ -48,6 +49,7 @@ import SimilarProductsButton from '../components/SimilarProductsButton';
 import FeaturedInSection from '../components/FeaturedInSection';
 import ShopWithConfidenceCard from '../components/ShopWithConfidenceCard';
 import VtoGalleryCard from '../components/VtoGalleryCard';
+import ProductOffersSection from '../components/ProductOffersSection';
 
 const referenceName = (val) => {
   if (!val) return '';
@@ -69,6 +71,25 @@ const normQuality = (s) =>
     .replace(/\s*·\s*/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+const formatBreakdownCurrency = (val) => {
+  if (val === undefined || val === null || val === '' || Number.isNaN(Number(val))) return null;
+  const num = Number(val);
+  if (num === 0) return null;
+  return `₹${num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+
+const formatBreakdownValue = (val) => formatBreakdownCurrency(val) || '-';
+
+const formatBreakdownRate = (val, unit = 'g') => {
+  const formatted = formatBreakdownCurrency(val);
+  return formatted ? `${formatted}/${unit}` : '-';
+};
+
+const formatBreakdownWeight = (val, unit = 'g') => {
+  if (!val || Number.isNaN(Number(val)) || Number(val) === 0) return '-';
+  return `${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${unit}`;
+};
 
 function sortSizesNumerically(list = []) {
   return [...list].sort((a, b) => {
@@ -185,6 +206,24 @@ export default function ProductDetail({ storeSettings }) {
   const [wishlisted, setWishlisted] = useState(false);
   const [addingToCart, setAddingToCart] = useState(false);
   const [similarProducts, setSimilarProducts] = useState([]);
+  const [coupons, setCoupons] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    couponsAPI
+      .getLookup()
+      .then(({ data }) => {
+        if (!active) return;
+        const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+        setCoupons(list);
+      })
+      .catch(() => {
+        if (active) setCoupons([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Reviews + Write Review state
   const [reviews, setReviews] = useState([]);
@@ -343,7 +382,7 @@ export default function ProductDetail({ storeSettings }) {
     if (Array.isArray(product?.colorImages)) {
       product.colorImages.forEach((ci) => {
         if (!ci || ci.status === 'inactive') return;
-        pushColor(ci.metalColorId, ci.colorName || ci.name || '');
+        pushColor(ci.metalColorId);
       });
     }
 
@@ -404,10 +443,10 @@ export default function ProductDetail({ storeSettings }) {
     // 2. Append any missing options discovered only inside variants without reordering existing keys
     const rawVariants = Array.isArray(product?.variants) ? product.variants : [];
     rawVariants.forEach((v) => {
-      const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const p = referenceName(v.metalPurity || v.metalPurityId) || '';
       if (p) pSet.add(p);
 
-      pushColor(v.metalColorId || v.metalColor, v.color || '');
+      pushColor(v.metalColorId || v.metalColor);
 
       const ct = isCenterDriven
         ? Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0)
@@ -542,8 +581,8 @@ export default function ProductDetail({ storeSettings }) {
     if (hasExactFetched) return;
 
     const hasMatchingVariant = currentVariants.some((v) => {
-      const vP = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
-      const vC = referenceName(v.metalColorId || v.metalColor) || v.color || '';
+      const vP = referenceName(v.metalPurity || v.metalPurityId) || '';
+      const vC = referenceName(v.metalColorId || v.metalColor) || '';
       const vCt = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
       const vQ = [
         referenceName(v.diamondColor || v.diamondColorId) || '',
@@ -664,8 +703,8 @@ export default function ProductDetail({ storeSettings }) {
     };
 
     const exact = raw.find((v) => {
-      const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
-      const c = referenceName(v.metalColorId || v.metalColor) || v.color || '';
+      const p = referenceName(v.metalPurity || v.metalPurityId) || '';
+      const c = referenceName(v.metalColorId || v.metalColor) || '';
       const ct = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
       return (
         (!selectedPurity || normPurity(p) === normPurity(selectedPurity)) &&
@@ -684,7 +723,7 @@ export default function ProductDetail({ storeSettings }) {
       return (
         product.colorImages.find((ci) => {
           if (!ci || ci.status === 'inactive') return false;
-          const cName = String(ci.metalColorId?.name || ci.colorName || ci.name || '').trim();
+          const cName = String(ci.metalColorId?.name || '').trim();
           if (cName && cName.toLowerCase() === target) return true;
           const ciId = String(ci.metalColorId?._id || ci.metalColorId || '');
           const matchedFromList = colors.find((c) => c._id && String(c._id) === ciId);
@@ -696,32 +735,19 @@ export default function ProductDetail({ storeSettings }) {
   );
 
   const vtoData = useMemo(() => {
-    const entry = resolveColorImageEntry(selectedColor);
-    const vtoObj = entry?.vto || {};
-    const vtoImageUrl = entry?.vtoImage?.url || vtoObj?.vtoImage?.url || '';
-    const vtoConfig = entry?.vtoConfig || vtoObj?.vtoConfig || {};
-    const rawCat = entry?.vtoCategory || vtoObj?.vtoCategory || null;
-    const vtoCat = rawCat && typeof rawCat === 'object' ? rawCat : null;
+    const vto = resolveColorImageEntry(selectedColor)?.vto;
+    const vtoImageUrl = vto?.vtoImage?.url || '';
+    const vtoCat = vto?.vtoCategory;
 
-    const fallbackVariant = !entry ? selectedVariant : null;
-    const finalImgUrl = vtoImageUrl || fallbackVariant?.vtoImage?.url || '';
-    const finalCat =
-      vtoCat ||
-      (fallbackVariant?.vtoCategory && typeof fallbackVariant.vtoCategory === 'object'
-        ? fallbackVariant.vtoCategory
-        : null);
-    const finalConfig =
-      Object.keys(vtoConfig).length > 0 ? vtoConfig : fallbackVariant?.vtoConfig || {};
-
-    if (!finalImgUrl || !finalCat?.lightImage?.url) return null;
+    if (!vtoImageUrl || !vtoCat?.lightImage?.url) return null;
     return {
-      lightImageUrl: finalCat.lightImage.url,
-      darkImageUrl: finalCat.darkImage?.url || '',
-      vtoImageUrl: finalImgUrl,
-      vtoConfig: finalConfig,
-      categoryLabel: finalCat.name || 'Try-On',
+      lightImageUrl: vtoCat.lightImage.url,
+      darkImageUrl: vtoCat.darkImage?.url || '',
+      vtoImageUrl,
+      vtoConfig: vto.vtoConfig || {},
+      categoryLabel: vtoCat.name || 'Try-On',
     };
-  }, [resolveColorImageEntry, selectedColor, selectedVariant]);
+  }, [resolveColorImageEntry, selectedColor]);
 
   const mediaList = useMemo(
     () => getProductMediaList(product, selectedColor),
@@ -825,12 +851,12 @@ export default function ProductDetail({ storeSettings }) {
     if (!baseFinal) return null;
 
     const gstPct = Number(product?.pricing?.gstPercentage ?? 3) / 100;
-    const baseSubtotal = baseFinal / (1 + gstPct);
+    const baseSubtotal = Math.round((baseFinal / (1 + gstPct)) * 100) / 100;
     const rawMetalWeight = Number(v.metalWeight || product?.specifications?.metalWeight || 0);
     const adjMetalWeight = computeSizeAdjustedMetalWeight(rawMetalWeight, selectedSizeObj, product);
     const weightMult = rawMetalWeight > 0 ? adjMetalWeight / rawMetalWeight : 1;
 
-    const baseLabour = Number(v.labourCharge || v.computedMakingCharge || product?.pricing?.baseLabourCharge || 0);
+    const baseLabour = Number(v.labourCharge || product?.pricing?.baseLabourCharge || 0);
     const labourCharge = Math.round(baseLabour * weightMult * 100) / 100;
     const certificateCharge = Number(v.certificateCharge || product?.pricing?.certificateCharge || 0);
 
@@ -900,11 +926,13 @@ export default function ProductDetail({ storeSettings }) {
     const colorStoneWeight = Number(
       v.colorStoneWeight || (isColorStone ? v.caratWeight || selectedCarat || matchedColorStoneRow?.caratWeight || 0 : 0)
     );
+    const colorStoneRate = Number(v.colorStoneRate || matchedColorStoneRow?.pricePerCarat || 0);
     const colorStoneShape = referenceName(matchedColorStoneRow?.diamondShapeId || matchedColorStoneRow?.diamondShape);
 
     const sideColorStoneWeight = Number(
       v.sideColorStoneWeight || product?.sideColorStoneRows?.[0]?.caratWeight || 0
     );
+    const sideColorStoneRate = Number(v.sideColorStoneRate || product?.sideColorStoneRows?.[0]?.pricePerCarat || 0);
     const sideDiamondPieces = Number(matchedSideRow?.pieces || 0);
     const sideDiamondShape = referenceName(matchedSideRow?.diamondShapeId || matchedSideRow?.diamondShape);
     const sideDiamondQuality = [
@@ -923,10 +951,14 @@ export default function ProductDetail({ storeSettings }) {
       sideDiamondPieces,
       sideDiamondShape,
       sideDiamondQuality,
+      hasColorStone: Boolean(isColorStone || colorStoneCost > 0 || colorStoneWeight > 0),
       colorStoneWeight,
+      colorStoneRate,
       colorStoneShape,
       colorStoneCost,
+      hasSideColorStone: Boolean(hasSideColorStone || sideColorStoneCost > 0 || sideColorStoneWeight > 0),
       sideColorStoneWeight,
+      sideColorStoneRate,
       sideColorStoneCost,
       labourCharge,
       certificateCharge,
@@ -935,7 +967,7 @@ export default function ProductDetail({ storeSettings }) {
       gstAmount,
       finalPrice: finalPrice > 0 ? finalPrice : baseFinal,
     };
-  }, [selectedVariant, product, selectedSizeObj, isColorStone, selectedCarat, selectedQuality]);
+  }, [selectedVariant, product, selectedSizeObj, isColorStone, hasSideColorStone, selectedCarat, selectedQuality]);
 
   const currentPrice = priceBreakup?.finalPrice || getProductPrice(product) || 0;
   const mrpPrice = Number(product?.pricing?.mrp || 0);
@@ -1617,79 +1649,218 @@ export default function ProductDetail({ storeSettings }) {
 
                   {/* Expandable Price Breakup */}
                   {showBreakup && priceBreakup && (
-                    <div className="mt-3 rounded-2xl border border-[#eceaf6] bg-[#faf9ff] p-4 space-y-2 text-xs">
-                      <div className="flex justify-between text-[#5a527a]">
-                        <span>
-                          Metal ({[selectedPurity, selectedColor].filter(Boolean).join(' ') || 'Gold'} · {priceBreakup.metalWeight}g)
-                        </span>
-                        <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.metalCost)}</span>
-                      </div>
-                      {priceBreakup.diamondCost > 0 && (
-                        <div className="flex justify-between text-[#5a527a]">
-                          <span>
-                            {isColorStone ? 'Side Diamond' : 'Diamond'} ({priceBreakup.diamondCarat} Ct
-                            {isColorStone
-                              ? priceBreakup.sideDiamondQuality
-                                ? ` · ${priceBreakup.sideDiamondQuality}`
-                                : ''
-                              : selectedQuality
-                              ? ` · ${selectedQuality}`
-                              : ''}
-                            )
-                          </span>
-                          <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.diamondCost)}</span>
-                        </div>
-                      )}
-                      {priceBreakup.colorStoneCost > 0 && (
-                        <div className="flex justify-between text-[#5a527a]">
-                          <span>
-                            Color Gemstone{priceBreakup.colorStoneWeight > 0 ? ` (${priceBreakup.colorStoneWeight} Ct)` : ''}
-                          </span>
-                          <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.colorStoneCost)}</span>
-                        </div>
-                      )}
-                      {priceBreakup.sideColorStoneCost > 0 && (
-                        <div className="flex justify-between text-[#5a527a]">
-                          <span>
-                            Side Color Gemstone
-                            {priceBreakup.sideColorStoneWeight > 0 ? ` (${priceBreakup.sideColorStoneWeight} Ct)` : ''}
-                          </span>
-                          <span className="font-semibold text-[#241b52]">
-                            {formatInr(priceBreakup.sideColorStoneCost)}
-                          </span>
-                        </div>
-                      )}
-                      {priceBreakup.labourCharge > 0 && (
-                        <div className="flex justify-between text-[#5a527a]">
-                          <span>Craftsmanship &amp; Making</span>
-                          <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.labourCharge)}</span>
-                        </div>
-                      )}
-                      {priceBreakup.certificateCharge > 0 && (
-                        <div className="flex justify-between text-[#5a527a]">
-                          <span>Certification Charge</span>
-                          <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.certificateCharge)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between border-t border-[#eceaf6] pt-2 text-[#5a527a]">
-                        <span>GST ({priceBreakup.gstPercentage}%)</span>
-                        <span className="font-semibold text-[#241b52]">{formatInr(priceBreakup.gstAmount)}</span>
-                      </div>
-                      <div className="flex justify-between border-t border-[#dcd7f3] pt-2 text-xs font-bold text-[#241b52]">
-                        <span>Grand Total</span>
-                        <span>{formatInr(priceBreakup.finalPrice)}</span>
-                      </div>
+                    <div className="mt-3 rounded-2xl border border-[#eceaf6] bg-white px-4 py-3.5 shadow-2xs overflow-x-auto">
+                      {(() => {
+                        const metalLabel =
+                          [selectedPurity, selectedColor].filter(Boolean).join(' ') ||
+                          (isSilver ? 'Silver' : 'Metal');
+                        const rawDiamondQ = (
+                          isColorStone ? priceBreakup.sideDiamondQuality : selectedQuality
+                        )
+                          .replace(/\s*·\s*/g, ' / ')
+                          .trim();
+                        const diamondLabel = rawDiamondQ
+                          ? `Diamond (${rawDiamondQ})`
+                          : isColorStone
+                          ? 'Side Diamond'
+                          : 'Diamond';
+
+                        return (
+                          <table className="w-full text-left border-collapse lining-nums tabular-nums">
+                            <thead>
+                              <tr className="border-b border-[#eceaf6] text-[10px] sm:text-[10.5px] font-medium text-[#8b84a8] uppercase tracking-wider">
+                                <th className="pb-2.5 px-1.5 font-medium text-left">COMPONENT</th>
+                                <th className="pb-2.5 px-1.5 font-medium text-center">RATE</th>
+                                <th className="pb-2.5 px-1.5 font-medium text-center">WEIGHT</th>
+                                <th className="pb-2.5 px-1.5 font-medium text-right">VALUE</th>
+                              </tr>
+                            </thead>
+                            <tbody className="text-xs sm:text-[13px]">
+                              {/* METALS */}
+                              <tr>
+                                <td
+                                  colSpan={4}
+                                  className="pt-3.5 pb-1 px-1.5 text-[10.5px] font-bold tracking-wider text-[#241b52] uppercase"
+                                >
+                                  METALS
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="py-1.5 px-1.5 text-[#3a315e]">{metalLabel}</td>
+                                <td className="py-1.5 px-1.5 text-center text-[#5a527a] whitespace-nowrap">
+                                  {formatBreakdownRate(priceBreakup.metalRate, 'g')}
+                                </td>
+                                <td className="py-1.5 px-1.5 text-center text-[#5a527a] whitespace-nowrap">
+                                  {formatBreakdownWeight(priceBreakup.metalWeight, 'g')}
+                                </td>
+                                <td className="py-1.5 px-1.5 text-right text-[#241b52] whitespace-nowrap">
+                                  {formatBreakdownValue(priceBreakup.metalCost)}
+                                </td>
+                              </tr>
+
+                              {/* GEMSTONES */}
+                              {(priceBreakup.hasColorStone || priceBreakup.hasSideColorStone) && (
+                                <>
+                                  <tr>
+                                    <td
+                                      colSpan={4}
+                                      className="pt-3.5 pb-1 px-1.5 text-[10.5px] font-bold tracking-wider text-[#241b52] uppercase"
+                                    >
+                                      GEMSTONES
+                                    </td>
+                                  </tr>
+                                  {priceBreakup.hasColorStone && (
+                                    <tr>
+                                      <td className="py-1.5 px-1.5 text-[#3a315e]">
+                                        {priceBreakup.hasSideColorStone
+                                          ? 'Center Labgrown Gemstone'
+                                          : 'Labgrown Gemstone'}
+                                      </td>
+                                      <td className="py-1.5 px-1.5 text-center text-[#5a527a] whitespace-nowrap">
+                                        {formatBreakdownRate(priceBreakup.colorStoneRate, 'ct')}
+                                      </td>
+                                      <td className="py-1.5 px-1.5 text-center text-[#5a527a] whitespace-nowrap">
+                                        {formatBreakdownWeight(priceBreakup.colorStoneWeight, 'cts')}
+                                      </td>
+                                      <td className="py-1.5 px-1.5 text-right text-[#241b52] whitespace-nowrap">
+                                        {formatBreakdownValue(priceBreakup.colorStoneCost)}
+                                      </td>
+                                    </tr>
+                                  )}
+                                  {priceBreakup.hasSideColorStone && (
+                                    <tr>
+                                      <td className="py-1.5 px-1.5 text-[#3a315e]">
+                                        Side Labgrown Gemstone
+                                      </td>
+                                      <td className="py-1.5 px-1.5 text-center text-[#5a527a] whitespace-nowrap">
+                                        {formatBreakdownRate(priceBreakup.sideColorStoneRate, 'ct')}
+                                      </td>
+                                      <td className="py-1.5 px-1.5 text-center text-[#5a527a] whitespace-nowrap">
+                                        {formatBreakdownWeight(priceBreakup.sideColorStoneWeight, 'cts')}
+                                      </td>
+                                      <td className="py-1.5 px-1.5 text-right text-[#241b52] whitespace-nowrap">
+                                        {formatBreakdownValue(priceBreakup.sideColorStoneCost)}
+                                      </td>
+                                    </tr>
+                                  )}
+                                </>
+                              )}
+
+                              {/* DIAMONDS */}
+                              {(!isColorStone ||
+                                priceBreakup.diamondCarat > 0 ||
+                                priceBreakup.diamondCost > 0) && (
+                                <>
+                                  <tr>
+                                    <td
+                                      colSpan={4}
+                                      className="pt-3.5 pb-1 px-1.5 text-[10.5px] font-bold tracking-wider text-[#241b52] uppercase"
+                                    >
+                                      DIAMONDS
+                                    </td>
+                                  </tr>
+                                  <tr>
+                                    <td className="py-1.5 px-1.5 text-[#3a315e]">{diamondLabel}</td>
+                                    <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                    <td className="py-1.5 px-1.5 text-center text-[#5a527a] whitespace-nowrap">
+                                      {formatBreakdownWeight(priceBreakup.diamondCarat, 'cts')}
+                                    </td>
+                                    <td className="py-1.5 px-1.5 text-right text-[#241b52] whitespace-nowrap">
+                                      {formatBreakdownValue(priceBreakup.diamondCost)}
+                                    </td>
+                                  </tr>
+                                </>
+                              )}
+
+                              {/* MAKING CHARGES */}
+                              <tr>
+                                <td
+                                  colSpan={4}
+                                  className="pt-3.5 pb-1 px-1.5 text-[10.5px] font-bold tracking-wider text-[#241b52] uppercase"
+                                >
+                                  MAKING CHARGES
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="py-1.5 px-1.5 text-[#3a315e]">Making Charge</td>
+                                <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="py-1.5 px-1.5 text-right text-[#241b52] whitespace-nowrap">
+                                  {formatBreakdownValue(priceBreakup.labourCharge)}
+                                </td>
+                              </tr>
+
+                              {/* OTHER CHARGES */}
+                              <tr>
+                                <td
+                                  colSpan={4}
+                                  className="pt-3.5 pb-1 px-1.5 text-[10.5px] font-bold tracking-wider text-[#241b52] uppercase"
+                                >
+                                  OTHER CHARGES
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="py-1.5 px-1.5 text-[#3a315e]">Certificate Charge</td>
+                                <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="py-1.5 px-1.5 text-right text-[#241b52] whitespace-nowrap">
+                                  {formatBreakdownValue(priceBreakup.certificateCharge)}
+                                </td>
+                              </tr>
+
+                              {/* SUMMARY */}
+                              <tr>
+                                <td
+                                  colSpan={4}
+                                  className="pt-3.5 pb-1 px-1.5 text-[10.5px] font-bold tracking-wider text-[#241b52] uppercase"
+                                >
+                                  SUMMARY
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="py-1.5 px-1.5 text-[#3a315e]">Subtotal</td>
+                                <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="py-1.5 px-1.5 text-right text-[#241b52] whitespace-nowrap">
+                                  {formatBreakdownValue(priceBreakup.subtotal)}
+                                </td>
+                              </tr>
+                              <tr>
+                                <td className="py-1.5 px-1.5 text-[#3a315e]">
+                                  GST ({priceBreakup.gstPercentage}%)
+                                </td>
+                                <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="py-1.5 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="py-1.5 px-1.5 text-right text-[#241b52] whitespace-nowrap">
+                                  {formatBreakdownValue(priceBreakup.gstAmount)}
+                                </td>
+                              </tr>
+                              <tr className="border-t border-[#eceaf6]">
+                                <td className="pt-3 pb-1 px-1.5 font-bold text-[#241b52] text-[13px] sm:text-sm">
+                                  Grand Total
+                                </td>
+                                <td className="pt-3 pb-1 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="pt-3 pb-1 px-1.5 text-center text-[#8b84a8]">-</td>
+                                <td className="pt-3 pb-1 px-1.5 text-right font-bold text-[#241b52] text-[13px] sm:text-sm whitespace-nowrap">
+                                  {formatBreakdownValue(priceBreakup.finalPrice)}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>
               </div>
+
+              <ProductOffersSection coupons={coupons} />
 
               {/* Unified Configuration Card */}
               {(colors.length > 0 ||
                 (isGold && purities.length > 0) ||
                 (!isColorStone && qualities.length > 0) ||
                 (isColorStone && sideDiamondQualities.length > 0) ||
-                (Array.isArray(product?.sideDiamondRows) && product.sideDiamondRows.length > 0) ||
                 (isCenterDriven && carats.length > 0) ||
                 sortedSizes.length > 0) && (
                 <div className="rounded-2xl border border-[#eceaf6] bg-[#fcfbfe] px-4 sm:px-5 divide-y divide-[#efedf7]">
@@ -1784,66 +1955,40 @@ export default function ProductDetail({ storeSettings }) {
                     </div>
                   )}
 
-                  {!isColorStone && qualities.length > 0 && (
-                    <div className="py-3.5">
-                      <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
-                          {diamondType || 'Diamond'} Quality
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {qualities.map((q) => {
-                          const active = normQuality(selectedQuality) === normQuality(q);
-                          return (
-                            <button
-                              key={q}
-                              type="button"
-                              onClick={() => setSelectedQuality(q)}
-                              className={`rounded-lg border px-3 py-1.5 text-[11.5px] transition cursor-pointer ${
-                                active
-                                  ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
-                                  : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
-                              }`}
-                            >
-                              {q}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {Array.isArray(product?.sideDiamondRows) && product.sideDiamondRows.length > 0 && (
-                    <div className="py-3.5">
-                      <div className="flex items-center justify-between text-xs mb-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
-                          {isColorStone ? 'Side Diamond Quality' : 'Side Diamonds'}
-                        </span>
-                        {(() => {
-                          const sideDetails = [
-                            priceBreakup?.diamondCarat > 0 ? `${priceBreakup.diamondCarat} Ct` : '',
-                            priceBreakup?.sideDiamondPieces > 0 ? `${priceBreakup.sideDiamondPieces} Pcs` : '',
-                            priceBreakup?.sideDiamondShape || '',
-                          ].filter(Boolean);
-                          if (sideDetails.length === 0) return null;
-                          return (
+                  {(() => {
+                    const activeQualityList = !isColorStone ? qualities : sideDiamondQualities;
+                    if (activeQualityList.length === 0) return null;
+                    const sideDetails = isColorStone
+                      ? [
+                          priceBreakup?.diamondCarat > 0 ? `${priceBreakup.diamondCarat} Ct` : '',
+                          priceBreakup?.sideDiamondPieces > 0 ? `${priceBreakup.sideDiamondPieces} Pcs` : '',
+                          priceBreakup?.sideDiamondShape || '',
+                        ].filter(Boolean)
+                      : [];
+                    return (
+                      <div className="py-3.5">
+                        <div className="flex items-center justify-between text-xs mb-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
+                            {isColorStone
+                              ? 'Side Diamond Quality'
+                              : `${diamondType || 'Diamond'} Quality`}
+                          </span>
+                          {sideDetails.length > 0 && (
                             <span className="text-[11px] font-medium text-[#6d658f]">
                               {sideDetails.join(' · ')}
                             </span>
-                          );
-                        })()}
-                      </div>
-                      {isColorStone && sideDiamondQualities.length > 0 ? (
+                          )}
+                        </div>
                         <div className="flex flex-wrap gap-1.5">
-                          {sideDiamondQualities.map((q) => {
+                          {activeQualityList.map((q) => {
                             const active = normQuality(selectedQuality) === normQuality(q);
-                            const label = q.replace(' · ', ' ');
+                            const label = isColorStone ? q.replace(' · ', ' ') : q;
                             return (
                               <button
                                 key={q}
                                 type="button"
                                 onClick={() => setSelectedQuality(q)}
-                                className={`rounded-lg border px-3.5 py-1.5 text-[11.5px] transition cursor-pointer ${
+                                className={`rounded-lg border px-3 py-1.5 text-[11.5px] transition cursor-pointer ${
                                   active
                                     ? 'border-[#241b52] bg-[#f3f0fc] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15'
                                     : 'border-[#e3e0ef] bg-white font-medium text-[#564e77] hover:border-[#b7afe0]'
@@ -1854,15 +1999,9 @@ export default function ProductDetail({ storeSettings }) {
                             );
                           })}
                         </div>
-                      ) : (
-                        priceBreakup?.sideDiamondQuality && (
-                          <span className="inline-flex items-center rounded-lg border border-[#241b52] bg-[#f3f0fc] px-3.5 py-1.5 text-[11.5px] font-semibold text-[#241b52] ring-1 ring-[#241b52]/15">
-                            {priceBreakup.sideDiamondQuality.replace(' · ', ' ')}
-                          </span>
-                        )
-                      )}
-                    </div>
-                  )}
+                      </div>
+                    );
+                  })()}
 
                   {sortedSizes.length > 0 && (
                     <div className="py-3.5">
@@ -1932,12 +2071,12 @@ export default function ProductDetail({ storeSettings }) {
               {/* Sober Collapsible Accordion Drawer Stack */}
               {(() => {
                 const descriptionText = (product.basicInfo?.description || '').trim();
-                const dynamicSections = (product.descriptionSections || product.careSections || []).filter(
+                const dynamicSections = (product.descriptionSections || []).filter(
                   (sec) =>
                     sec &&
                     sec.showOnProductPage !== false &&
-                    Boolean((sec.title || sec.heading || '').trim()) &&
-                    Boolean((sec.content || sec.body || '').trim())
+                    Boolean((sec.header || '').trim()) &&
+                    Boolean((sec.description || '').trim())
                 );
                 const manufacturer = (storeSettings?.businessDetails?.manufacturer || '').trim();
                 const countryOfOrigin = (storeSettings?.businessDetails?.countryOfOrigin || '').trim();
@@ -2021,8 +2160,8 @@ export default function ProductDetail({ storeSettings }) {
                     {/* Dynamic Care / Story Sections */}
                     {dynamicSections.map((sec, idx) => {
                       const secKey = `dyn_${sec._id || idx}`;
-                      const secTitle = sec.title || sec.heading;
-                      const secContent = sec.content || sec.body;
+                      const secTitle = sec.header;
+                      const secContent = sec.description;
                       const isOpen = Boolean(openAccordions[secKey]);
 
                       return (

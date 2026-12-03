@@ -342,7 +342,7 @@ export default function ProductDetail() {
     }
 
     raw.forEach((v) => {
-      const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const p = referenceName(v.metalPurity || v.metalPurityId) || '';
       if (p && !/^[a-f0-9]{24}$/i.test(p)) pSet.add(p);
 
       const cObj = v.metalColorId;
@@ -434,9 +434,6 @@ export default function ProductDetail() {
           } else if (!/^[a-f0-9]{24}$/i.test(cObj)) {
             cName = cObj;
           }
-        }
-        if (!cName) {
-          cName = ci.colorName || ci.name || '';
         }
 
         if (cName && typeof cName === 'string' && !/^[a-f0-9]{24}$/i.test(cName)) {
@@ -674,7 +671,7 @@ export default function ProductDetail() {
   const resolveColorImageEntry = useCallback((colorName) => {
     if (!product || !Array.isArray(product.colorImages) || !colorName) return null;
     return product.colorImages.find((ci) => {
-      const cName = ci.metalColorId?.name || ci.colorName || ci.name || '';
+      const cName = ci.metalColorId?.name || '';
       if (cName && cName.toLowerCase() === colorName.toLowerCase()) return true;
       const matchedFromList = colors.find(
         (c) => String(c.id || c._id) === String(ci.metalColorId?._id || ci.metalColorId)
@@ -724,7 +721,7 @@ export default function ProductDetail() {
       (Array.isArray(product?.colorImages) &&
         product.colorImages.some((ci) => {
           const cObj = ci.metalColorId;
-          return (typeof cObj === 'object' && cObj?.name) || ci.metalColorName || ci.colorName;
+          return typeof cObj === 'object' && Boolean(cObj?.name);
         }));
 
     if (!hasDynamicColors || !colors || colors.length === 0) {
@@ -830,7 +827,7 @@ export default function ProductDetail() {
 
     // 1. Exact match across all active dimensions
     let match = raw.find((v) => {
-      const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const p = referenceName(v.metalPurity || v.metalPurityId) || '';
       const c = referenceName(v.metalColorId) || referenceName(v.metalColor) || '';
       const ct = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
 
@@ -855,7 +852,7 @@ export default function ProductDetail() {
 
     // 2. Partial match: purity + carat + quality
     match = raw.find((v) => {
-      const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const p = referenceName(v.metalPurity || v.metalPurityId) || '';
       const ct = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
 
       const matchP = !selectedPurity || normPurity(p) === normPurity(selectedPurity);
@@ -870,7 +867,7 @@ export default function ProductDetail() {
 
     // 3. Fallback: purity only
     match = raw.find((v) => {
-      const p = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const p = referenceName(v.metalPurity || v.metalPurityId) || '';
       return !selectedPurity || normPurity(p) === normPurity(selectedPurity);
     });
 
@@ -878,29 +875,19 @@ export default function ProductDetail() {
   }, [product, selectedPurity, selectedColor, selectedCarat, selectedQuality, sideDiamondQualities.length, currentVariantReqKey, isCenterDriven, isColorStone]);
 
   const resolveVtoDataByColor = useCallback((colorName) => {
-    const entry = resolveColorImageEntry(colorName);
-    const vtoObj = entry?.vto || {};
-    const vtoImageUrl = entry?.vtoImage?.url || vtoObj?.vtoImage?.url || '';
-    const vtoConfig = entry?.vtoConfig || vtoObj?.vtoConfig || {};
-    const rawCat = entry?.vtoCategory || vtoObj?.vtoCategory || null;
-    const vtoCat = rawCat && typeof rawCat === 'object' ? rawCat : null;
+    const vto = resolveColorImageEntry(colorName)?.vto;
+    const vtoImageUrl = vto?.vtoImage?.url || '';
+    const vtoCat = vto?.vtoCategory;
 
-    const fallbackVariant = (!entry && (!colorName || colorName.toLowerCase() === String(selectedColor || '').toLowerCase()))
-      ? selectedVariant
-      : null;
-    const finalImgUrl = vtoImageUrl || fallbackVariant?.vtoImage?.url || '';
-    const finalCat = vtoCat || (fallbackVariant?.vtoCategory && typeof fallbackVariant.vtoCategory === 'object' ? fallbackVariant.vtoCategory : null);
-    const finalConfig = Object.keys(vtoConfig).length > 0 ? vtoConfig : (fallbackVariant?.vtoConfig || {});
-
-    if (!finalImgUrl || !finalCat?.lightImage?.url) return null;
+    if (!vtoImageUrl || !vtoCat?.lightImage?.url) return null;
     return {
-      lightImageUrl: finalCat.lightImage.url,
-      darkImageUrl: finalCat.darkImage?.url || '',
-      vtoImageUrl: finalImgUrl,
-      vtoConfig: finalConfig,
-      categoryLabel: finalCat.name || 'Try-On',
+      lightImageUrl: vtoCat.lightImage.url,
+      darkImageUrl: vtoCat.darkImage?.url || '',
+      vtoImageUrl,
+      vtoConfig: vto.vtoConfig || {},
+      categoryLabel: vtoCat.name || 'Try-On',
     };
-  }, [resolveColorImageEntry, selectedColor, selectedVariant]);
+  }, [resolveColorImageEntry]);
 
   const vtoData = useMemo(
     () => resolveVtoDataByColor(selectedColor),
@@ -921,7 +908,6 @@ export default function ProductDetail() {
   const rawBaseMetalWeight = useMemo(() => {
     return Number(
       selectedVariant?.metalWeight ||
-      selectedVariant?.weight ||
       product?.specifications?.metalWeight ||
       0
     );
@@ -973,7 +959,6 @@ export default function ProductDetail() {
     const certCharge = Number(selectedVariant?.certificateCharge || product?.pricing?.certificateCharge || 0);
     const labCharge = Number(
       selectedVariant?.labourCharge ||
-      selectedVariant?.computedMakingCharge ||
       product?.pricing?.baseLabourCharge ||
       0
     );
@@ -1041,7 +1026,6 @@ export default function ProductDetail() {
 
     const baseLabourCharge = Number(
       v.labourCharge ||
-      v.computedMakingCharge ||
       product?.pricing?.baseLabourCharge ||
       0
     );
@@ -1358,7 +1342,7 @@ export default function ProductDetail() {
     const normQ = (s) => String(s || '').toLowerCase().replace(/\s*·\s*/g, ' ').replace(/\s+/g, ' ').trim();
 
     const hasMatchingVariant = currentVariants.some((v) => {
-      const vP = referenceName(v.metalPurity || v.metalPurityId) || v.purity || '';
+      const vP = referenceName(v.metalPurity || v.metalPurityId) || '';
       const vC = referenceName(v.metalColorId) || referenceName(v.metalColor) || '';
       const vCt = Number(v.centerDiamondWeight || v.colorStoneWeight || v.caratWeight || 0);
       const vQ = [
@@ -1694,7 +1678,6 @@ export default function ProductDetail() {
     currentPrice ||
     product.pricing?.calculatedPrice ||
     product.pricing?.salePrice ||
-    product.pricing?.regularPrice ||
     0;
   const productSku = product.basicInfo?.sku || identifier;
   const canonicalUrl =

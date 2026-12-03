@@ -215,7 +215,7 @@ const Footer = () => {
                 </h4>
                 <ul className="space-y-2 sm:space-y-2.5">
                   {categories.map((cat) => {
-                    const nameLower = (cat.name || cat.title || '').toLowerCase();
+                    const nameLower = (cat.name || '').toLowerCase();
                     const isSilver = nameLower.includes('silver');
                     const isDiamond = nameLower.includes('diamond');
                     const isCustom = nameLower.includes('custom');
@@ -233,7 +233,7 @@ const Footer = () => {
                           onClick={scrollToTop}
                           className="text-[13px] sm:text-[14px] opacity-80 hover:opacity-100 hover:underline transition-all"
                         >
-                          {cat.name || cat.title}
+                          {cat.name}
                         </Link>
                       </li>
                     );

@@ -44,7 +44,7 @@ const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=900&q=80';
 
 function getBlogImage(blog) {
-  return blog?.image?.url || (typeof blog?.image === 'string' && blog.image) || FALLBACK_IMAGE;
+  return blog?.image?.url || FALLBACK_IMAGE;
 }
 
 function normalizePlainText(raw = '') {
@@ -59,22 +59,18 @@ function normalizePlainText(raw = '') {
 }
 
 function getBlogExcerpt(blog, maxLen = 140) {
-  const short = normalizePlainText(blog?.basicInfo?.shortDescription || blog?.shortDescription || '');
+  const short = normalizePlainText(blog?.basicInfo?.shortDescription || '');
   if (short) {
     return short.length > maxLen ? `${short.slice(0, maxLen).trimEnd()}...` : short;
   }
 
-  const plain = normalizePlainText(blog?.basicInfo?.description || blog?.description || '');
+  const plain = normalizePlainText(blog?.basicInfo?.description || '');
   if (!plain) return '';
   return plain.length > maxLen ? `${plain.slice(0, maxLen).trimEnd()}...` : plain;
 }
 
 function getBlogTimestamp(blog) {
-  const raw =
-    blog?.basicInfo?.publishDate ||
-    blog?.publishDate ||
-    blog?.createdAt ||
-    blog?.meta?.createdAt;
+  const raw = blog?.basicInfo?.publishDate;
   const ts = raw ? new Date(raw).getTime() : 0;
   return Number.isFinite(ts) ? ts : 0;
 }
@@ -200,9 +196,9 @@ export default function BlogList() {
       if (!matchesBlogCategory(blog, activeCategory)) return false;
       if (!q) return true;
 
-      const blogTitle = (blog.basicInfo?.title || blog.title || '').toLowerCase();
-      const blogDesc = (blog.basicInfo?.description || blog.description || '').toLowerCase();
-      const blogShortDesc = (blog.basicInfo?.shortDescription || blog.shortDescription || '').toLowerCase();
+      const blogTitle = (blog.basicInfo?.title || '').toLowerCase();
+      const blogDesc = (blog.basicInfo?.description || '').toLowerCase();
+      const blogShortDesc = (blog.basicInfo?.shortDescription || '').toLowerCase();
       const catName = (blog.blogCategory?.name || '').toLowerCase();
 
       return (
@@ -401,12 +397,12 @@ export default function BlogList() {
             {featuredBlog && (
               <article className="group bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 grid grid-cols-1 lg:grid-cols-12">
                 <Link
-                  to={`/blog/${featuredBlog.basicInfo?.slug || featuredBlog.slug || featuredBlog._id}`}
+                  to={`/blog/${featuredBlog.basicInfo?.slug || featuredBlog._id}`}
                   className="relative lg:col-span-7 h-[240px] sm:h-[300px] lg:h-[340px] overflow-hidden bg-[#f8f6f2] p-3 flex items-center justify-center"
                 >
                   <img
                     src={getBlogImage(featuredBlog)}
-                    alt={featuredBlog.basicInfo?.title || featuredBlog.title || 'Featured journal story'}
+                    alt={featuredBlog.basicInfo?.title || 'Featured journal story'}
                     className="w-full h-full object-contain rounded-xl group-hover:scale-[1.03] transition-transform duration-700"
                   />
                   <div className="absolute top-4 left-4 flex items-center gap-2">
@@ -430,7 +426,7 @@ export default function BlogList() {
                     <div className="flex items-center gap-2.5 text-xs text-stone-500 font-medium">
                       <span className="inline-flex items-center gap-1">
                         <HiOutlineClock className="w-3.5 h-3.5 text-stone-400" />
-                        {featuredBlog.basicInfo?.readTime || featuredBlog.readTime || '4 min read'}
+                        {featuredBlog.basicInfo?.readTime || '4 min read'}
                       </span>
                       {formatBlogDate(featuredBlog) && (
                         <>
@@ -442,9 +438,9 @@ export default function BlogList() {
 
                     <h2 className="font-serif text-2xl sm:text-3xl font-normal text-stone-900 group-hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors leading-snug">
                       <Link
-                        to={`/blog/${featuredBlog.basicInfo?.slug || featuredBlog.slug || featuredBlog._id}`}
+                        to={`/blog/${featuredBlog.basicInfo?.slug || featuredBlog._id}`}
                       >
-                        {featuredBlog.basicInfo?.title || featuredBlog.title}
+                        {featuredBlog.basicInfo?.title}
                       </Link>
                     </h2>
 
@@ -462,15 +458,15 @@ export default function BlogList() {
                         }}
                         className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold uppercase shrink-0"
                       >
-                        {(featuredBlog.basicInfo?.author || featuredBlog.author || brandName).charAt(0)}
+                        {(featuredBlog.basicInfo?.author || brandName).charAt(0)}
                       </span>
                       <span className="text-xs text-stone-600 font-medium truncate">
-                        {featuredBlog.basicInfo?.author || featuredBlog.author || brandName}
+                        {featuredBlog.basicInfo?.author || brandName}
                       </span>
                     </div>
 
                     <Link
-                      to={`/blog/${featuredBlog.basicInfo?.slug || featuredBlog.slug || featuredBlog._id}`}
+                      to={`/blog/${featuredBlog.basicInfo?.slug || featuredBlog._id}`}
                       style={{
                         backgroundColor: 'var(--btn-primary-bg, #1c1917)',
                         color: 'var(--btn-primary-text, #ffffff)',
@@ -489,8 +485,8 @@ export default function BlogList() {
             {gridBlogs.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
                 {gridBlogs.map((blog) => {
-                  const title = blog.basicInfo?.title || blog.title || '';
-                  const slug = blog.basicInfo?.slug || blog.slug || blog._id;
+                  const title = blog.basicInfo?.title || '';
+                  const slug = blog.basicInfo?.slug || blog._id;
                   const shortDesc = getBlogExcerpt(blog, 130);
                   const formattedDate = formatBlogDate(blog);
 
@@ -529,7 +525,7 @@ export default function BlogList() {
                           <div className="flex items-center gap-2 text-[11px] text-stone-500 font-medium">
                             <span className="flex items-center gap-1">
                               <HiOutlineClock className="w-3.5 h-3.5 text-stone-400" />
-                              {blog.basicInfo?.readTime || blog.readTime || '3 min read'}
+                              {blog.basicInfo?.readTime || '3 min read'}
                             </span>
                             {formattedDate && (
                               <>
