@@ -565,7 +565,7 @@ export default function Checkout() {
     }
 
     // Check if Order OTP verification is dynamically enabled by admin in settings
-    const isOrderOtpEnabled = settings?.otpSettings?.enableOrderOtp !== false;
+    const isOrderOtpEnabled = settings?.featureFlags?.enableOrderOtp !== false;
 
     if (!isOrderOtpEnabled) {
       // Direct order placement without OTP pop-up

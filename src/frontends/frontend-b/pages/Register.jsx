@@ -138,7 +138,7 @@ export default function Register({ storeSettings }) {
       return;
     }
 
-    const isOtpRequired = storeSettings?.otpSettings?.enableRegistrationOtp !== false;
+    const isOtpRequired = storeSettings?.featureFlags?.enableRegistrationOtp !== false;
 
     if (!isOtpRequired) {
       setLoading(true);

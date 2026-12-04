@@ -414,13 +414,29 @@ export default function CustomJewellery() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pb-20 pt-4">
         {isSubmitted ? (
           /* ─── Confirmation Success Screen ─── */
-          <div className="relative mt-8 rounded-3xl border border-[#efe7dd] bg-[#faf7f3]/60 px-6 pb-8 pt-12 sm:px-12 sm:pb-10 sm:pt-12 text-center space-y-5 shadow-sm animate-fadeIn">
-            <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full bg-[#f4ece3] border border-[#d9c4ad] ring-4 ring-white text-[#8b6f4e] flex items-center justify-center shadow-xs">
+          <div
+            style={{
+              borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 22%, #e7e5e4)',
+              backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 4%, #ffffff)',
+            }}
+            className="relative mt-8 rounded-3xl border px-6 pb-8 pt-12 sm:px-12 sm:pb-10 sm:pt-12 text-center space-y-5 shadow-sm animate-fadeIn"
+          >
+            <div
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 12%, #ffffff)',
+                borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 35%, #ffffff)',
+                color: 'var(--btn-primary-bg, #8b6f4e)',
+              }}
+              className="absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full border ring-4 ring-white flex items-center justify-center shadow-xs"
+            >
               <HiCheckCircle className="w-9 h-9" />
             </div>
 
             <div className="space-y-2 max-w-lg mx-auto">
-              <span className="text-[10px] uppercase font-bold tracking-[0.25em] text-[#8b6f4e]">
+              <span
+                style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                className="text-[10px] uppercase font-bold tracking-[0.25em]"
+              >
                 Inquiry Received
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl text-stone-900 font-normal">
@@ -429,7 +445,12 @@ export default function CustomJewellery() {
             </div>
 
             {/* Submission Summary Card */}
-            <div className="max-w-lg mx-auto rounded-xl bg-[#fcfaf7] border border-[#e6dccf] shadow-2xs text-left divide-y divide-[#eee6db] px-5">
+            <div
+              style={{
+                borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 20%, #e7e5e4)',
+              }}
+              className="max-w-lg mx-auto rounded-xl bg-white border shadow-2xs text-left divide-y divide-stone-100 px-5"
+            >
               {[
                 ...(submittedInquiryId ? [{ icon: FiLayers, label: 'Reference ID', value: String(submittedInquiryId).slice(-8).toUpperCase() }] : []),
                 { icon: HiOutlineUser, label: 'Client', value: formData.name },
@@ -447,7 +468,10 @@ export default function CustomJewellery() {
               ].map(({ icon: Icon, label, value }) => (
                 <div key={label} className="flex justify-between items-center gap-4 py-3.5">
                   <div className="flex items-center gap-3 text-stone-600 text-xs sm:text-[13px] shrink-0">
-                    <Icon className="w-[17px] h-[17px] text-[#8b6f4e] shrink-0" />
+                    <Icon
+                      style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                      className="w-[17px] h-[17px] shrink-0"
+                    />
                     <span>{label}</span>
                   </div>
                   <span className="font-semibold text-stone-900 text-xs sm:text-[13px] text-right">
@@ -482,8 +506,11 @@ export default function CustomJewellery() {
           <form onSubmit={handleSubmit} className="space-y-6 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 shadow-sm p-5 sm:p-8 md:p-10">
             {/* ── Section 1: Your Details ── */}
             <div className="space-y-4">
-              <div className="flex items-center gap-2 pb-1 text-[#8b6f4e]">
-                <HiOutlineUser className="w-5 h-5 text-[#8b6f4e]" />
+              <div
+                style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                className="flex items-center gap-2 pb-1"
+              >
+                <HiOutlineUser className="w-5 h-5" />
                 <h3 className="text-sm sm:text-base font-bold text-stone-900 tracking-tight">
                   Your Details
                 </h3>
@@ -500,7 +527,10 @@ export default function CustomJewellery() {
                     Name <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8b6f4e]">
+                    <div
+                      style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                      className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"
+                    >
                       <HiOutlineUser className="w-4 h-4" />
                     </div>
                     <input
@@ -510,7 +540,7 @@ export default function CustomJewellery() {
                       value={formData.name}
                       onChange={handleChange('name')}
                       placeholder="Enter your name"
-                      className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8b6f4e] focus:ring-1 focus:ring-[#8b6f4e]/20 transition-all shadow-2xs"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none input-theme-focus transition-all shadow-2xs"
                     />
                   </div>
                 </div>
@@ -524,7 +554,10 @@ export default function CustomJewellery() {
                     Email <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8b6f4e]">
+                    <div
+                      style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                      className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none"
+                    >
                       <HiOutlineMail className="w-4 h-4" />
                     </div>
                     <input
@@ -534,7 +567,7 @@ export default function CustomJewellery() {
                       value={formData.email}
                       onChange={handleChange('email')}
                       placeholder="Enter your email"
-                      className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8b6f4e] focus:ring-1 focus:ring-[#8b6f4e]/20 transition-all shadow-2xs"
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none input-theme-focus transition-all shadow-2xs"
                     />
                   </div>
                 </div>
@@ -577,10 +610,15 @@ export default function CustomJewellery() {
                     onChange={(val) => setFormData((prev) => ({ ...prev, stoneType: val }))}
                     options={stoneOptions}
                     placeholder="Select option"
-                    prefixIcon={<IoDiamondOutline className="w-4 h-4 text-[#8b6f4e]" />}
+                    prefixIcon={
+                      <IoDiamondOutline
+                        style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                        className="w-4 h-4"
+                      />
+                    }
                     size="md"
                     showDivider={false}
-                    buttonClassName="w-full flex items-center justify-between h-11 px-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 hover:border-stone-300 focus:outline-none focus:border-[#8b6f4e] focus:ring-1 focus:ring-[#8b6f4e]/20 transition-all cursor-pointer shadow-2xs"
+                    buttonClassName="w-full flex items-center justify-between h-11 px-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 hover:border-stone-300 focus:outline-none input-theme-focus transition-all cursor-pointer shadow-2xs"
                   />
                 </div>
               </div>
@@ -588,8 +626,11 @@ export default function CustomJewellery() {
 
             {/* ── Section 2: Design Preferences ── */}
             <div className="space-y-4 pt-2">
-              <div className="flex items-center gap-2 pb-1 text-[#8b6f4e]">
-                <IoDiamondOutline className="w-5 h-5 text-[#8b6f4e]" />
+              <div
+                style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                className="flex items-center gap-2 pb-1"
+              >
+                <IoDiamondOutline className="w-5 h-5" />
                 <h3 className="text-sm sm:text-base font-bold text-stone-900 tracking-tight">
                   Design Preferences
                 </h3>
@@ -606,9 +647,18 @@ export default function CustomJewellery() {
                     return (
                       <label
                         key={type}
-                        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-medium cursor-pointer select-none transition-all focus-within:ring-2 focus-within:ring-[#8b6f4e]/30 focus-within:border-[#8b6f4e] ${
+                        style={
                           isChecked
-                            ? 'border-[#8b6f4e] bg-[#FAF6F0] text-[#8b6f4e] shadow-2xs font-semibold'
+                            ? {
+                                borderColor: 'var(--btn-primary-bg, #8b6f4e)',
+                                backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 8%, #ffffff)',
+                                color: 'var(--btn-primary-bg, #8b6f4e)',
+                              }
+                            : undefined
+                        }
+                        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-medium cursor-pointer select-none transition-all input-theme-focus-within ${
+                          isChecked
+                            ? 'shadow-2xs font-semibold'
                             : 'border-stone-200/90 bg-white text-stone-700 hover:border-stone-300 shadow-2xs'
                         }`}
                       >
@@ -622,7 +672,8 @@ export default function CustomJewellery() {
                               toggleJewelleryType(type);
                             }
                           }}
-                          className="w-3.5 h-3.5 rounded border-stone-300 text-[#8b6f4e] accent-[#8b6f4e] focus:ring-[#8b6f4e] cursor-pointer"
+                          style={{ accentColor: 'var(--btn-primary-bg, #8b6f4e)' }}
+                          className="w-3.5 h-3.5 rounded border-stone-300 cursor-pointer"
                         />
                         <span>{type}</span>
                       </label>
@@ -647,10 +698,15 @@ export default function CustomJewellery() {
                     onChange={(val) => setFormData((prev) => ({ ...prev, metalType: val }))}
                     options={METAL_OPTIONS}
                     placeholder="Select metal type"
-                    prefixIcon={<FiLayers className="w-4 h-4 text-[#8b6f4e]" />}
+                    prefixIcon={
+                      <FiLayers
+                        style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                        className="w-4 h-4"
+                      />
+                    }
                     size="md"
                     showDivider={false}
-                    buttonClassName="w-full flex items-center justify-between h-11 px-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 hover:border-stone-300 focus:outline-none focus:border-[#8b6f4e] focus:ring-1 focus:ring-[#8b6f4e]/20 transition-all cursor-pointer shadow-2xs"
+                    buttonClassName="w-full flex items-center justify-between h-11 px-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 hover:border-stone-300 focus:outline-none input-theme-focus transition-all cursor-pointer shadow-2xs"
                   />
                 </div>
 
@@ -668,10 +724,15 @@ export default function CustomJewellery() {
                     onChange={(val) => setFormData((prev) => ({ ...prev, budget: val }))}
                     options={BUDGET_OPTIONS}
                     placeholder="Select budget"
-                    prefixIcon={<TbCurrencyRupee className="w-4 h-4 text-[#8b6f4e]" />}
+                    prefixIcon={
+                      <TbCurrencyRupee
+                        style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                        className="w-4 h-4"
+                      />
+                    }
                     size="md"
                     showDivider={false}
-                    buttonClassName="w-full flex items-center justify-between h-11 px-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 hover:border-stone-300 focus:outline-none focus:border-[#8b6f4e] focus:ring-1 focus:ring-[#8b6f4e]/20 transition-all cursor-pointer shadow-2xs"
+                    buttonClassName="w-full flex items-center justify-between h-11 px-3.5 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 hover:border-stone-300 focus:outline-none input-theme-focus transition-all cursor-pointer shadow-2xs"
                   />
                 </div>
               </div>
@@ -686,7 +747,10 @@ export default function CustomJewellery() {
                 Comments
               </label>
               <div className="relative">
-                <div className="absolute top-3.5 left-3.5 pointer-events-none text-[#8b6f4e]">
+                <div
+                  style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                  className="absolute top-3.5 left-3.5 pointer-events-none"
+                >
                   <IoChatbubbleEllipsesOutline className="w-4 h-4" />
                 </div>
                 <textarea
@@ -695,7 +759,7 @@ export default function CustomJewellery() {
                   value={formData.comments}
                   onChange={handleChange('comments')}
                   placeholder="Tell us more about your dream design (e.g. style, occasion, inspiration, etc.)"
-                  className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#8b6f4e] focus:ring-1 focus:ring-[#8b6f4e]/20 transition-all resize-y shadow-2xs"
+                  className="w-full pl-10 pr-3.5 py-3 rounded-xl border border-stone-200 bg-white text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none input-theme-focus transition-all resize-y shadow-2xs"
                 />
               </div>
             </div>
@@ -719,15 +783,25 @@ export default function CustomJewellery() {
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`w-full rounded-2xl border border-dashed transition-all duration-200 p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer select-none shadow-2xs ${
-                  isDragging
-                    ? 'border-[#8b6f4e] bg-[#fbf8f4]'
-                    : 'border-[#dfd5c6] bg-[#FAF8F5] hover:bg-[#f6f1ea] hover:border-[#8b6f4e]/60'
-                }`}
+                style={{
+                  borderColor: isDragging
+                    ? 'var(--btn-primary-bg, #8b6f4e)'
+                    : 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 30%, #e7e5e4)',
+                  backgroundColor: isDragging
+                    ? 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, #ffffff)'
+                    : 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 3%, #ffffff)',
+                }}
+                className="w-full rounded-2xl border border-dashed transition-all duration-200 p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer select-none shadow-2xs hover:opacity-95"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-white border border-[#e8dfd3] flex items-center justify-center text-[#8b6f4e] shrink-0 shadow-2xs">
-                    <HiOutlinePhotograph className="w-5 h-5 text-[#8b6f4e]" />
+                  <div
+                    style={{
+                      borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 22%, #e7e5e4)',
+                      color: 'var(--btn-primary-bg, #8b6f4e)',
+                    }}
+                    className="w-10 h-10 rounded-xl bg-white border flex items-center justify-center shrink-0 shadow-2xs"
+                  >
+                    <HiOutlinePhotograph className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <h4 className="text-xs sm:text-sm font-bold text-stone-900">
@@ -745,7 +819,11 @@ export default function CustomJewellery() {
                     e.stopPropagation();
                     fileInputRef.current?.click();
                   }}
-                  className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#f1e5d6] hover:bg-[#e7d5c0] text-stone-800 text-xs font-semibold tracking-wide transition-colors shrink-0 shadow-2xs cursor-pointer"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 12%, #ffffff)',
+                    color: 'var(--btn-primary-bg, #8b6f4e)',
+                  }}
+                  className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full hover:opacity-85 text-xs font-semibold tracking-wide transition-opacity shrink-0 shadow-2xs cursor-pointer"
                 >
                   Choose Files
                 </button>

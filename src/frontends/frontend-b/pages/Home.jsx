@@ -9,19 +9,11 @@ import Header from '../components/Header';
 import HeroBannerCarousel from '../components/HeroBannerCarousel';
 import CategoryQuickStrip from '../components/CategoryQuickStrip';
 import BannerSections from '../components/BannerSections';
+import OurCollectionsCoverflow from '../components/OurCollectionsCoverflow';
 import HomeShowcaseSections from '../components/HomeShowcaseSections';
 import FeaturedInSection from '../components/FeaturedInSection';
 import RevealSection from '../components/RevealSection';
 import Footer from '../components/Footer';
-
-const LUXURY_MARQUEE_ITEMS = [
-  'IGI Certified Diamonds',
-  'BIS Hallmarked Gold',
-  'Insured Pan-India Delivery',
-  '15-Day Money Back',
-  'Lifetime Exchange & Buyback',
-  'Handcrafted Bespoke Designs',
-];
 
 export default function Home({ storeSettings, bootstrapData }) {
   const [banners, setBanners] = useState([]);
@@ -97,29 +89,17 @@ export default function Home({ storeSettings, bootstrapData }) {
         {/* 1. Kisna-style Rounded Hero Banner Carousel (Banner API: herobanner) */}
         <HeroBannerCarousel banners={heroBanners} loading={loadingBanners} />
 
-        {/* 1b. Smooth Infinite Luxury Promise Ticker */}
-        <div className="fb-marquee-wrap mt-6 overflow-hidden border-y border-[#eceaf6] bg-[#faf9ff] py-2.5">
-          <div className="fb-marquee-track items-center gap-10 pr-10">
-            {[...LUXURY_MARQUEE_ITEMS, ...LUXURY_MARQUEE_ITEMS].map((text, idx) => (
-              <span
-                key={idx}
-                className="inline-flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.22em] text-[#241b52]/85 whitespace-nowrap"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#6f57d2]" />
-                {text}
-              </span>
-            ))}
-          </div>
-        </div>
-
         {/* 2. CaratLane-style Quick Category Discovery Strip (Categories API) */}
         <RevealSection>
           <CategoryQuickStrip categories={categories} loading={loadingCategories} />
         </RevealSection>
 
-        {/* 3. All Other Banner API Sections (offer, collection, category, customize, appointment, mobileapp) */}
+        {/* 3. All Other Banner API Sections (offer, collection, mobileapp) */}
+        <BannerSections allBanners={banners} />
+
+        {/* 3.5. Interactive 3D Stacked Coverflow ("Our Collections" - Order 2 Collection Banner) */}
         <RevealSection>
-          <BannerSections allBanners={banners} />
+          <OurCollectionsCoverflow banners={banners} />
         </RevealSection>
 
         {/* 4. Celebrate/Gifts, Best Sellers, Bespoke Craftsmanship, Trust Badges, Reviews & Social */}

@@ -45,10 +45,10 @@ function normalizeCurrency(doc) {
 
 export function CurrencyProvider({ children }) {
   const { settings, currencies: bootstrapCurrencies, loading: settingsLoading } = useStoreSettings();
-  const hasExplicitSetting = typeof settings?.currency?.showOnStorefront === 'boolean';
-  const shouldLoadCurrencies = settings?.currency?.showOnStorefront !== false;
+  const hasExplicitSetting = typeof settings?.featureFlags?.showCurrency === 'boolean';
+  const shouldLoadCurrencies = settings?.featureFlags?.showCurrency !== false;
   const showOnStorefront = hasExplicitSetting
-    ? settings.currency.showOnStorefront
+    ? settings.featureFlags.showCurrency
     : !settingsLoading;
   const [selectedCode, setSelectedCode] = useState(() => {
     try {

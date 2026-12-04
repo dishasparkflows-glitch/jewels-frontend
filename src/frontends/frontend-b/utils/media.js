@@ -1,3 +1,5 @@
+import { formatPrice } from './currency';
+
 const VIDEO_REGEX = /\.(mp4|webm|mov|m4v|ogg)(?:[?#]|$)/i;
 
 export function isVideoUrl(url) {
@@ -206,9 +208,7 @@ export function getProductDetailPath(item) {
 }
 
 export function formatInr(value) {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return '₹0';
-  return `₹${num.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  return formatPrice(value, 0, 2, formatPrice(0, 0, 0, '₹0'));
 }
 
 export function resolveWhatsAppNumber(storeSettings) {

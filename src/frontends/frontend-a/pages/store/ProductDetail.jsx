@@ -1615,9 +1615,14 @@ export default function ProductDetail() {
               {/* SKU Reference */}
               {displayedSku && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#faf7f2] border border-[#efe8dd] text-[11px] sm:text-xs text-stone-500 font-medium tracking-wide">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border surface-theme-soft text-[11px] sm:text-xs text-stone-600 font-medium tracking-wide">
                     <span>Product Code:</span>
-                    <span className="font-semibold text-stone-800 tracking-wider font-mono">{displayedSku}</span>
+                    <span
+                      className="font-semibold tracking-wider font-mono"
+                      style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                    >
+                      {displayedSku}
+                    </span>
                   </span>
                 </div>
               )}
@@ -2108,8 +2113,11 @@ export default function ProductDetail() {
               </button>
 
               {/* Delivery Estimate Bar */}
-              <div className="rounded-lg bg-[#faf7f2] border border-[#efe8dd] px-3.5 py-2 flex items-center justify-center gap-2 text-xs text-stone-600">
-                <HiOutlineTruck className="w-4 h-4 text-stone-500 shrink-0" />
+              <div className="rounded-lg border surface-theme-soft px-3.5 py-2 flex items-center justify-center gap-2 text-xs text-stone-600">
+                <HiOutlineTruck
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+                />
                 <span>
                   Order Now for estimated delivery by <strong className="text-stone-900 font-semibold">{deliveryDateString}</strong>
                 </span>

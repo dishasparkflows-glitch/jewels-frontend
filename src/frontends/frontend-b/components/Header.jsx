@@ -8,7 +8,9 @@ import {
   HiOutlineMenu,
   HiOutlineX,
   HiOutlineChevronDown,
+  HiOutlineChevronLeft,
   HiOutlineChevronRight,
+  HiOutlineCheck,
   HiOutlineCube,
   HiOutlineLogout,
   HiOutlineTrendingUp,
@@ -19,9 +21,10 @@ import { cartAPI, categoriesAPI, productsAPI, storesAPI } from '../../../shared/
 import HeaderSearch from './HeaderSearch';
 import VirtualAppointmentModal from './VirtualAppointmentModal';
 import { joinUserSocketRooms, onCartCountUpdate, onWishlistCountUpdate } from '../../../shared/services/socket';
-import { getProductDetailPath, getProductPrimaryImage, getProductPrice, getProductTitle } from '../utils/media';
+import { formatInr, getProductDetailPath, getProductPrimaryImage, getProductPrice, getProductTitle } from '../utils/media';
 import { useAuth } from '../contexts/AuthContext';
 import { useBootstrapData } from '../contexts/BootstrapContext';
+import { useCurrency } from '../contexts/CurrencyContext';
 import {
   prefetchCart,
   prefetchWishlist,
@@ -124,13 +127,22 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
   const [searchLoading, setSearchLoading] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
+  const [currencyDropdownOpen, setCurrencyDropdownOpen] = useState(false);
+  const {
+    currencies,
+    selectedCurrency,
+    selectCurrency,
+    showOnStorefront: showCurrencyOnStorefront,
+  } = useCurrency();
   const [hasStores, setHasStores] = useState(
     () => (cachedHasStores ?? readBooleanCache(HAS_STORES_CACHE_KEY)) === true
   );
-  const isStoresEnabled = storeSettings?.store?.showOnStorefront !== false;
+  const isStoresEnabled = storeSettings?.featureFlags?.showStoreLocator !== false;
   const showStoresOnStorefront = isStoresEnabled && hasStores;
   const [announcementIdx, setAnnouncementIdx] = useState(0);
+  const [announcementPaused, setAnnouncementPaused] = useState(false);
   const navCloseTimerRef = useRef(null);
+  const currencyDropdownRef = useRef(null);
   const isFetchingCountsRef = useRef(false);
   const [counts, setCounts] = useState(() => ({
     cartCount: isAuthenticated ? readCachedCart()?.items?.length || 0 : 0,
@@ -229,7 +241,26 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
   useEffect(() => {
     setActiveNavId(null);
     setMobileMenuOpen(false);
+    setCurrencyDropdownOpen(false);
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!currencyDropdownOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (currencyDropdownRef.current && !currencyDropdownRef.current.contains(e.target)) {
+        setCurrencyDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setCurrencyDropdownOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [currencyDropdownOpen]);
 
   useEffect(() => {
     const handleOpen = () => setAppointmentModalOpen(true);
@@ -279,18 +310,34 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
     const ann = storeSettings?.topAnnouncement;
     if (!ann?.isEnabled || !Array.isArray(ann.items)) return [];
     return ann.items
-      .map((item) => (typeof item === 'string' ? item : item?.text || item?.title || ''))
+      .map((item) => {
+        if (typeof item === 'string') {
+          const message = item.trim();
+          return message ? { id: message, message, link: '' } : null;
+        }
+        const message = String(item?.message || item?.text || item?.title || '').trim();
+        if (!message) return null;
+        return {
+          id: item?._id || message,
+          message,
+          link: String(item?.link || '').trim(),
+        };
+      })
       .filter(Boolean);
   }, [storeSettings?.topAnnouncement]);
 
   useEffect(() => {
-    if (announcements.length <= 1) return undefined;
+    if (announcements.length <= 1 || announcementPaused) return undefined;
     const ms = Number(storeSettings?.topAnnouncement?.autoplayInterval) || 4000;
     const timer = window.setInterval(() => {
       setAnnouncementIdx((prev) => (prev + 1) % announcements.length);
     }, Math.max(2500, ms));
     return () => window.clearInterval(timer);
-  }, [announcements.length, storeSettings?.topAnnouncement?.autoplayInterval]);
+  }, [announcements.length, announcementPaused, storeSettings?.topAnnouncement?.autoplayInterval]);
+
+  const activeAnnouncementIdx = announcements.length > 0 ? announcementIdx % announcements.length : 0;
+  const activeAnnouncement = announcements[activeAnnouncementIdx] || null;
+  const isVerticalAnnouncement = storeSettings?.topAnnouncement?.displayDirection === 'vertical';
 
   useEffect(() => {
     if (bootstrapCategories.length > 0) {
@@ -498,12 +545,78 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
 
   return (
     <header className="sticky top-0 z-40 w-full shadow-2xs">
-      {/* ─── Optional Top Announcement Strip (CaratLane / EloraLab style) ─── */}
-      {announcements.length > 0 && (
-        <div className="bg-[#241b52] px-4 py-1.5 text-center text-[11px] font-medium tracking-[0.08em] text-[#eae8ff]">
-          <span className="inline-block truncate max-w-full">
-            {announcements[announcementIdx % announcements.length]}
-          </span>
+      {/* ─── Optional Top Announcement Strip ─── */}
+      {activeAnnouncement && (
+        <div
+          className="border-b border-[#3a2f76]/50 bg-[#241b52] text-[#eae8ff]"
+          onMouseEnter={() => setAnnouncementPaused(true)}
+          onMouseLeave={() => setAnnouncementPaused(false)}
+        >
+          <div className="mx-auto flex h-8 sm:h-9 max-w-[1640px] items-center justify-between gap-2 px-3 sm:px-6">
+            <div className="flex w-7 shrink-0 items-center justify-start">
+              {announcements.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAnnouncementIdx((prev) => (prev - 1 + announcements.length) % announcements.length)
+                  }
+                  aria-label="Previous announcement"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#eae8ff]/70 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                >
+                  <HiOutlineChevronLeft className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1 overflow-hidden text-center">
+              <div
+                key={`${activeAnnouncement.id}-${activeAnnouncementIdx}-${isVerticalAnnouncement ? 'v' : 'h'}`}
+                className={`inline-flex max-w-full items-center justify-center text-[11px] sm:text-xs font-medium tracking-[0.06em] ${
+                  isVerticalAnnouncement ? 'fb-announcement-vertical' : 'fb-announcement-horizontal'
+                }`}
+              >
+                {activeAnnouncement.link ? (
+                  /^https?:\/\//i.test(activeAnnouncement.link) ? (
+                    <a
+                      href={activeAnnouncement.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={activeAnnouncement.message}
+                      className="inline-block max-w-full truncate hover:text-white hover:underline underline-offset-4 decoration-[#c89216]/80 transition-colors"
+                    >
+                      {activeAnnouncement.message}
+                    </a>
+                  ) : (
+                    <Link
+                      to={activeAnnouncement.link}
+                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                      title={activeAnnouncement.message}
+                      className="inline-block max-w-full truncate hover:text-white hover:underline underline-offset-4 decoration-[#c89216]/80 transition-colors"
+                    >
+                      {activeAnnouncement.message}
+                    </Link>
+                  )
+                ) : (
+                  <span className="inline-block max-w-full truncate" title={activeAnnouncement.message}>
+                    {activeAnnouncement.message}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex w-7 shrink-0 items-center justify-end">
+              {announcements.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setAnnouncementIdx((prev) => (prev + 1) % announcements.length)}
+                  aria-label="Next announcement"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#eae8ff]/70 hover:bg-white/10 hover:text-white transition cursor-pointer"
+                >
+                  <HiOutlineChevronRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
@@ -575,6 +688,80 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                   STORES
                 </span>
               </Link>
+            )}
+
+            {/* Currency Switcher */}
+            {showCurrencyOnStorefront && currencies.length > 0 && (
+              <div ref={currencyDropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setCurrencyDropdownOpen((prev) => !prev)}
+                  aria-label="Select currency"
+                  aria-expanded={currencyDropdownOpen}
+                  title="Select currency"
+                  className={`inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-full border text-xs font-medium transition-all cursor-pointer shrink-0 ${
+                    currencyDropdownOpen
+                      ? 'border-[#6f57d2] bg-white text-[#241b52] shadow-xs'
+                      : 'border-[#cfc9f2] bg-[#f7f6fd]/90 text-[#241b52] hover:border-[#6f57d2]/60 hover:bg-white'
+                  }`}
+                >
+                  <span className="font-bold text-[#6f57d2]">{selectedCurrency?.symbol || '₹'}</span>
+                  <span className="hidden sm:inline tracking-wide font-semibold">
+                    {selectedCurrency?.code || 'INR'}
+                  </span>
+                  <HiOutlineChevronDown
+                    className={`h-3.5 w-3.5 text-[#5a527a] transition-transform duration-200 ${
+                      currencyDropdownOpen ? 'rotate-180 text-[#6f57d2]' : ''
+                    }`}
+                  />
+                </button>
+
+                {currencyDropdownOpen && (
+                  <div className="absolute right-0 top-full mt-2.5 w-60 rounded-2xl border border-[#eceaf6] bg-white p-1.5 shadow-2xl z-50">
+                    <div className="absolute -top-[7px] right-4 h-3.5 w-3.5 rotate-45 rounded-tl-[2px] border-t border-l border-[#eceaf6] bg-white" />
+                    <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8b84a8]">
+                      Select Currency
+                    </div>
+                    <div className="max-h-64 overflow-y-auto space-y-0.5 pr-0.5">
+                      {currencies.map((cur) => {
+                        const isSelected = cur.code === selectedCurrency?.code;
+                        return (
+                          <button
+                            key={cur._id || cur.code}
+                            type="button"
+                            onClick={() => {
+                              selectCurrency(cur);
+                              setCurrencyDropdownOpen(false);
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-[#f4f2ff] text-[#241b52] font-semibold'
+                                : 'text-[#5a527a] hover:bg-[#faf9ff] hover:text-[#241b52]'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="min-w-[40px] h-7 px-2 rounded-full bg-[#eae8ff] text-[#6f57d2] text-[11px] font-bold leading-none whitespace-nowrap flex items-center justify-center shrink-0">
+                                {cur.symbol}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-[#241b52] leading-tight">
+                                  {cur.code}
+                                </div>
+                                <div className="text-[10.5px] text-[#7c749d] truncate">
+                                  {cur.name}
+                                </div>
+                              </div>
+                            </div>
+                            {isSelected && (
+                              <HiOutlineCheck className="w-4 h-4 shrink-0 text-[#6f57d2]" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             <Link
@@ -952,7 +1139,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                       <p className="truncate text-xs font-medium text-[#241b52]">{title}</p>
                       {price !== undefined && (
                         <p className="text-[11px] font-semibold text-[#6f57d2]">
-                          ₹{Number(price).toLocaleString('en-IN')}
+                          {formatInr(price)}
                         </p>
                       )}
                     </div>

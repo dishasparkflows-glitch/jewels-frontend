@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HiOutlineChevronRight } from 'react-icons/hi';
 import CollectionBannerLayout from '../../../shared/components/CollectionBannerLayout';
+import RevealSection from './RevealSection';
 
 function SafeBannerImage({ src, alt, className = '' }) {
   const [broken, setBroken] = useState(false);
@@ -16,20 +17,79 @@ function resolveBannerLink(banner, fallback = '/shop') {
 }
 
 export default function BannerSections({ allBanners = [] }) {
+  const activeTiltCardRef = useRef(null);
+
+  const resetTiltCard = useCallback((el) => {
+    if (!el) return;
+    el.style.transform = '';
+    el.style.removeProperty('--fb-mx');
+    el.style.removeProperty('--fb-my');
+  }, []);
+
+  const handleStagePointerMove = useCallback(
+    (e) => {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      const card = e.target?.closest?.('a');
+      if (!card || !e.currentTarget.contains(card)) return;
+
+      if (activeTiltCardRef.current && activeTiltCardRef.current !== card) {
+        resetTiltCard(activeTiltCardRef.current);
+      }
+      activeTiltCardRef.current = card;
+
+      const rect = card.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const relX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const relY = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+      const rotateY = (relX - 0.5) * 7;
+      const rotateX = (0.5 - relY) * 7;
+
+      card.style.setProperty('--fb-mx', `${(relX * 100).toFixed(1)}%`);
+      card.style.setProperty('--fb-my', `${(relY * 100).toFixed(1)}%`);
+      card.style.transform = `perspective(900px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-6px) scale(1.015)`;
+    },
+    [resetTiltCard]
+  );
+
+  const handleStagePointerOut = useCallback(
+    (e) => {
+      const card = e.target?.closest?.('a');
+      if (!card) return;
+      if (card.contains(e.relatedTarget)) return;
+      resetTiltCard(card);
+      if (activeTiltCardRef.current === card) {
+        activeTiltCardRef.current = null;
+      }
+    },
+    [resetTiltCard]
+  );
+
   const offerBanners = allBanners.filter((b) =>
     ['offerbanner', 'websitebanner'].includes(b.display?.type)
   );
-  const collectionBanners = allBanners.filter((b) => b.display?.type === 'collectionbanner');
-  const categoryBanners = allBanners.filter((b) => b.display?.type === 'categorybanner');
-  const experienceBanners = allBanners.filter((b) =>
-    ['customizebanner', 'bookappointbanner'].includes(b.display?.type)
-  );
+  const allCollectionBanners = allBanners.filter((b) => b.display?.type === 'collectionbanner');
+  const coverflowCollectionBanner =
+    allCollectionBanners.length > 1
+      ? allCollectionBanners.find((b) => Number(b.display?.order) === 2) || allCollectionBanners[1]
+      : null;
+  const collectionBanners = coverflowCollectionBanner
+    ? allCollectionBanners.filter((b) => b._id !== coverflowCollectionBanner._id)
+    : allCollectionBanners;
   const mobileAppBanners = allBanners.filter((b) => b.display?.type === 'mobileappbanner');
+
+  if (
+    offerBanners.length === 0 &&
+    collectionBanners.length === 0 &&
+    mobileAppBanners.length === 0
+  ) {
+    return null;
+  }
 
   return (
     <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-12">
       {/* ─── 1. Offer & Website Promotional Banners ─── */}
       {offerBanners.length > 0 && (
+        <RevealSection>
         <section className="space-y-4">
           <div className="relative text-center">
             <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
@@ -40,9 +100,10 @@ export default function BannerSections({ allBanners = [] }) {
             </h2>
             <Link
               to="/shop"
-              className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#241b52] hover:text-[#6f57d2] transition sm:mt-0 sm:absolute sm:right-0 sm:bottom-0.5"
+              className="group mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#241b52] hover:text-[#6f57d2] transition sm:mt-0 sm:absolute sm:right-0 sm:bottom-0.5"
             >
-              View All <HiOutlineChevronRight className="h-3.5 w-3.5" />
+              <span>View All</span>
+              <HiOutlineChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
           </div>
 
@@ -51,34 +112,41 @@ export default function BannerSections({ allBanners = [] }) {
               offerBanners.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
             }`}
           >
-            {offerBanners.map((banner) => (
-              <Link
+            {offerBanners.map((banner, idx) => (
+              <div
                 key={banner._id}
-                to={resolveBannerLink(banner)}
-                className="group relative overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#f7f6fd] shadow-2xs"
+                style={{ '--fb-stagger-delay': `${idx * 90}ms` }}
+                className="fb-stagger-child"
               >
-                {banner.image?.url && (
-                  <SafeBannerImage
-                    src={banner.image.url}
-                    alt={banner.content?.title || 'Offer Banner'}
-                    className="h-52 sm:h-64 w-full object-cover group-hover:scale-[1.02] transition duration-500"
-                  />
-                )}
-                {banner.content?.title && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1a133d]/80 via-[#1a133d]/35 to-transparent p-5 text-white">
-                    <p className="text-sm sm:text-base font-semibold tracking-wide">
-                      {banner.content.title}
-                    </p>
-                  </div>
-                )}
-              </Link>
+                <Link
+                  to={resolveBannerLink(banner)}
+                  className="fb-shine-card group relative block overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#f7f6fd] shadow-2xs hover:-translate-y-1 hover:shadow-lg transition-all duration-500"
+                >
+                  {banner.image?.url && (
+                    <SafeBannerImage
+                      src={banner.image.url}
+                      alt={banner.content?.title || 'Offer Banner'}
+                      className="h-52 sm:h-64 w-full object-cover group-hover:scale-[1.04] transition duration-700"
+                    />
+                  )}
+                  {banner.content?.title && (
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1a133d]/80 via-[#1a133d]/35 to-transparent p-5 text-white">
+                      <p className="text-sm sm:text-base font-semibold tracking-wide transition-transform duration-300 group-hover:translate-x-1">
+                        {banner.content.title}
+                      </p>
+                    </div>
+                  )}
+                </Link>
+              </div>
             ))}
           </div>
         </section>
+        </RevealSection>
       )}
 
       {/* ─── 2. Curated Collection Banners (Dynamic 5-Layout Renderer) ─── */}
       {collectionBanners.length > 0 && (
+        <RevealSection>
         <section className="space-y-6">
           <div className="text-center space-y-1">
             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#6f57d2]">
@@ -89,7 +157,11 @@ export default function BannerSections({ allBanners = [] }) {
             </h2>
           </div>
 
-          <div className="space-y-8">
+          <div
+            className="fb-collection-stage space-y-8"
+            onPointerMove={handleStagePointerMove}
+            onPointerOut={handleStagePointerOut}
+          >
             {collectionBanners.map((banner) => {
               const tiles = (banner.collectionImages || [])
                 .filter((img) => img?.url)
@@ -111,12 +183,12 @@ export default function BannerSections({ allBanners = [] }) {
                   <Link
                     key={banner._id}
                     to={resolveBannerLink(banner)}
-                    className="block overflow-hidden rounded-2xl border border-[#eceaf6] bg-white p-3 shadow-2xs"
+                    className="fb-shine-card block overflow-hidden rounded-2xl border border-[#eceaf6] bg-white p-3 shadow-2xs hover:shadow-lg transition-all duration-500"
                   >
                     <SafeBannerImage
                       src={banner.image.url}
                       alt={banner.content?.title || 'Collection Banner'}
-                      className="h-64 w-full rounded-xl object-cover hover:scale-[1.02] transition duration-500"
+                      className="h-64 w-full rounded-xl object-cover hover:scale-[1.03] transition duration-700"
                     />
                   </Link>
                 );
@@ -135,135 +207,59 @@ export default function BannerSections({ allBanners = [] }) {
             })}
           </div>
         </section>
+        </RevealSection>
       )}
 
-      {/* ─── 3. Category Banners ─── */}
-      {categoryBanners.length > 0 && (
-        <section className="space-y-4">
-          <div className="text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
-              Browse By Style
-            </p>
-            <h2 className="fb-brand-font text-xl sm:text-2xl font-medium text-[#241b52] mt-0.5">
-              Category Spotlights
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {categoryBanners.map((banner) => (
-              <Link
-                key={banner._id}
-                to={resolveBannerLink(banner)}
-                className="group relative overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#f7f6fd]"
-              >
-                {banner.image?.url && (
-                  <SafeBannerImage
-                    src={banner.image.url}
-                    alt={banner.content?.title || 'Category Banner'}
-                    className="h-52 w-full object-cover group-hover:scale-105 transition duration-500"
-                  />
-                )}
-                {banner.content?.title && (
-                  <div className="bg-white px-4 py-3 flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[#241b52]">
-                      {banner.content.title}
-                    </span>
-                    <HiOutlineChevronRight className="h-4 w-4 text-[#6f57d2]" />
-                  </div>
-                )}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ─── 4. Bespoke Customize & Book Appointment Banners ─── */}
-      {experienceBanners.length > 0 && (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {experienceBanners.map((banner) => {
-            const isAppointment = banner.display?.type === 'bookappointbanner';
-            const fallbackLink = isAppointment ? '/stores' : '/custom-design';
-            return (
-              <Link
-                key={banner._id}
-                to={resolveBannerLink(banner, fallbackLink)}
-                className="group relative overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#eae8ff]/40"
-              >
-                {banner.image?.url && (
-                  <SafeBannerImage
-                    src={banner.image.url}
-                    alt={banner.content?.title || (isAppointment ? 'Book Appointment' : 'Custom Jewellery')}
-                    className="h-60 sm:h-72 w-full object-cover group-hover:scale-[1.02] transition duration-500"
-                  />
-                )}
-                {banner.content?.title && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1a133d]/85 via-[#1a133d]/35 to-transparent p-5 text-white">
-                    <p className="text-xs uppercase tracking-[0.2em] text-[#e5dfff]">
-                      {isAppointment ? 'Personal Styling' : 'Bespoke Design'}
-                    </p>
-                    <h3 className="fb-brand-font text-lg font-medium mt-0.5">
-                      {banner.content.title}
-                    </h3>
-                  </div>
-                )}
-              </Link>
-            );
-          })}
-        </section>
-      )}
-
-      {/* ─── 5. Mobile App Banners ─── */}
+      {/* ─── 3. Mobile App Banners ─── */}
       {mobileAppBanners.length > 0 &&
-        mobileAppBanners.map((banner) => (
-          <section
-            key={banner._id}
-            className="overflow-hidden rounded-2xl border border-[#dcd8fa] bg-[#eae8ff]/50"
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-              {banner.image?.url && (
-                <div className="lg:col-span-8">
-                  <img
-                    src={banner.image.url}
-                    alt={banner.content?.title || 'Download Our App'}
-                    className="h-56 sm:h-72 w-full object-cover"
-                  />
-                </div>
+        mobileAppBanners.map((banner) => {
+          const desktopUrl = banner.image?.url;
+          const mobileUrl = banner.mobileImage?.url || desktopUrl;
+          if (!desktopUrl && !mobileUrl) return null;
+
+          const alt = banner.content?.title || 'Download Our App';
+          const appUrl = banner.appStoreUrl || banner.googlePlayUrl || '';
+          const mediaContent = (
+            <>
+              {desktopUrl && (
+                <SafeBannerImage
+                  src={desktopUrl}
+                  alt={alt}
+                  className="hidden md:block w-full h-auto max-h-[440px] object-cover select-none transition-transform duration-700 group-hover:scale-[1.02]"
+                />
               )}
-              <div className="lg:col-span-4 p-6 sm:p-8 space-y-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
-                  Shop On The Go
-                </p>
-                {banner.content?.title && (
-                  <h3 className="fb-brand-font text-xl font-medium text-[#241b52]">
-                    {banner.content.title}
-                  </h3>
-                )}
-                <div className="flex flex-wrap gap-2.5 pt-1">
-                  {banner.appStoreUrl && (
-                    <a
-                      href={banner.appStoreUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-full bg-[#241b52] px-4 py-2 text-[11px] font-semibold text-white hover:bg-[#352a75] transition"
-                    >
-                      App Store
-                    </a>
-                  )}
-                  {banner.googlePlayUrl && (
-                    <a
-                      href={banner.googlePlayUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-full border border-[#241b52] px-4 py-2 text-[11px] font-semibold text-[#241b52] hover:bg-[#241b52] hover:text-white transition"
-                    >
-                      Google Play
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
-        ))}
+              {mobileUrl && (
+                <SafeBannerImage
+                  src={mobileUrl}
+                  alt={alt}
+                  className="block md:hidden w-full h-auto object-cover select-none transition-transform duration-700 group-hover:scale-[1.02]"
+                />
+              )}
+            </>
+          );
+
+          return (
+            <RevealSection key={banner._id}>
+            <section
+              className="fb-shine-card group overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#faf9ff] shadow-2xs hover:-translate-y-1 hover:shadow-[0_20px_44px_-20px_rgba(36,27,82,0.22)] transition-all duration-500"
+            >
+              {appUrl ? (
+                <a
+                  href={appUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block"
+                  aria-label={alt}
+                >
+                  {mediaContent}
+                </a>
+              ) : (
+                mediaContent
+              )}
+            </section>
+            </RevealSection>
+          );
+        })}
     </div>
   );
 }

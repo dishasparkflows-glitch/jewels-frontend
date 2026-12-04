@@ -10,6 +10,7 @@ import {
 } from 'react-icons/hi';
 import api from '../../../shared/api/axios';
 import { categoriesAPI, productsAPI } from '../../../shared/api/services';
+import { useCurrency } from '../contexts/CurrencyContext';
 import {
   formatInr,
   getProductDetailPath,
@@ -55,6 +56,7 @@ function slugify(val = '') {
 }
 
 export default function Shop({ storeSettings }) {
+  useCurrency();
   const [params, setParams] = useSearchParams();
   const view = params.get('view') || '';
 
@@ -353,7 +355,7 @@ export default function Shop({ storeSettings }) {
   }
   if (minPrice || maxPrice) {
     activeChips.push({
-      label: `${minPrice ? formatInr(minPrice) : '₹0'} – ${maxPrice ? formatInr(maxPrice) : 'Any'}`,
+      label: `${minPrice ? formatInr(minPrice) : formatInr(0)} – ${maxPrice ? formatInr(maxPrice) : 'Any'}`,
       onRemove: () =>
         updateFilters({
           minPrice: '',
@@ -655,7 +657,7 @@ export default function Shop({ storeSettings }) {
                         state={{ previewProduct: item }}
                         className="fb-shine-card group block overflow-hidden rounded-2xl border border-[#eceaf6] bg-white hover:border-[#6f57d2]/40 hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
                       >
-                        <div className="relative aspect-square bg-[#f7f6fd] overflow-hidden">
+                        <div className="relative aspect-square bg-white overflow-hidden">
                           <WishlistHeartButton product={item} />
                           <ProductCardMedia item={item} title={title} />
                         </div>

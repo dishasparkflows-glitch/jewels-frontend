@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { HiOutlineShoppingBag } from 'react-icons/hi';
 import { formatInr } from '../../../utils/media';
+import { useCurrency } from '../../../contexts/CurrencyContext';
 
 /**
  * Sticky mobile footer bar showing current formatted price and Add to Bag button.
@@ -10,6 +11,7 @@ export default function ProductMobileBottomBar({
   addingToCart = false,
   onAddToCart,
 }) {
+  useCurrency();
   return (
     <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[#eceaf6] bg-white/95 px-3 py-2.5 backdrop-blur-md shadow-[0_-6px_24px_rgba(36,27,82,0.08)] flex items-center justify-between gap-3">
       <div className="min-w-0">

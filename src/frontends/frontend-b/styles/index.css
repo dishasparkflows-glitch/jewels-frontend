@@ -30,13 +30,31 @@
   scrollbar-width: none;
 }
 
-/* ─── Hero Ken Burns & Text Entrance ─── */
+/* ─── Hero Ken Burns, Slide Transitions & Progress ─── */
 @keyframes fbKenBurns {
   0% {
-    transform: scale(1.06);
+    transform: scale(1.07);
   }
   100% {
     transform: scale(1);
+  }
+}
+
+@keyframes fbHeroSlideFade {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fbSlideProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
   }
 }
 
@@ -51,47 +69,281 @@
   }
 }
 
+@keyframes fbTabEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fbFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
 .frontend-b .fb-hero-kenburns {
-  animation: fbKenBurns 7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fbKenBurns 6.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.frontend-b .fb-hero-slide {
+  animation: fbHeroSlideFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.frontend-b .fb-slide-progress-fill {
+  transform-origin: left center;
+  animation: fbSlideProgress 5.5s linear forwards;
 }
 
 .frontend-b .fb-fade-up {
   animation: fbFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── Luxury Infinite Marquee Strip ─── */
-@keyframes fbMarquee {
+.frontend-b .fb-tab-grid-enter > * {
+  animation: fbTabEnter 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.frontend-b .fb-float-slow {
+  animation: fbFloatSlow 4.5s ease-in-out infinite;
+}
+
+/* ─── Top Announcement Strip Transitions ─── */
+@keyframes fbAnnouncementHorizontal {
   0% {
-    transform: translateX(0%);
+    opacity: 0;
+    transform: translateX(-14px);
   }
   100% {
-    transform: translateX(-50%);
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
-.frontend-b .fb-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: fbMarquee 32s linear infinite;
+@keyframes fbAnnouncementVertical {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.frontend-b .fb-marquee-wrap:hover .fb-marquee-track {
-  animation-play-state: paused;
+.frontend-b .fb-announcement-horizontal {
+  animation: fbAnnouncementHorizontal 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ─── Scroll Reveal Transition ─── */
+.frontend-b .fb-announcement-vertical {
+  animation: fbAnnouncementVertical 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ─── Scroll Reveal & Staggered Cascade Transitions ─── */
 .frontend-b .fb-reveal {
   opacity: 0;
-  transform: translateY(24px);
+  transform: translateY(26px) scale(0.99);
   transition:
-    opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
 
 .frontend-b .fb-reveal.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
+}
+
+.frontend-b .fb-reveal .fb-stagger-child {
+  opacity: 0;
+}
+
+.frontend-b .fb-reveal.is-visible .fb-stagger-child {
+  animation: fbFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--fb-stagger-delay, 0ms) both;
+}
+
+/* ─── Signature Collections Interactive 3D Stage & Spotlight ─── */
+.frontend-b .fb-collection-stage a {
+  position: relative;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.35s ease;
+  will-change: transform;
+}
+
+.frontend-b .fb-collection-stage a:hover {
+  transition:
+    transform 0.12s ease-out,
+    filter 0.25s ease;
+}
+
+.frontend-b .fb-collection-stage a > div:first-of-type {
+  position: relative;
+}
+
+.frontend-b .fb-collection-stage a > div:first-of-type::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    240px circle at var(--fb-mx, 50%) var(--fb-my, 50%),
+    rgba(255, 255, 255, 0.38),
+    rgba(167, 152, 245, 0.16) 40%,
+    transparent 72%
+  );
+  transition: opacity 0.22s ease;
+}
+
+.frontend-b .fb-collection-stage a:hover > div:first-of-type::before {
+  opacity: 1;
+}
+
+.frontend-b .fb-collection-stage a span {
+  transition: color 0.28s ease, transform 0.28s ease;
+}
+
+.frontend-b .fb-collection-stage a:hover span {
+  color: #6f57d2;
+}
+
+/* ─── Our Collections 3D Stacked Coverflow Stage ─── */
+.frontend-b .fb-coverflow-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.55s ease,
+    filter 0.45s ease,
+    box-shadow 0.45s ease;
+  will-change: transform, opacity;
+}
+
+.frontend-b .fb-coverflow-card[data-slot='0'] {
+  transform: translate3d(-50%, -50%, 0) scale(1);
+  z-index: 30;
+  opacity: 1;
+  filter: brightness(1);
+}
+
+.frontend-b .fb-coverflow-card[data-slot='-1'] {
+  transform: translate3d(-86%, -50%, 0) scale(0.84);
+  z-index: 20;
+  opacity: 0.95;
+  filter: brightness(0.92);
+}
+
+.frontend-b .fb-coverflow-card[data-slot='1'] {
+  transform: translate3d(-14%, -50%, 0) scale(0.84);
+  z-index: 20;
+  opacity: 0.95;
+  filter: brightness(0.92);
+}
+
+.frontend-b .fb-coverflow-card[data-slot='-2'] {
+  transform: translate3d(-112%, -50%, 0) scale(0.7);
+  z-index: 10;
+  opacity: 0.84;
+  filter: brightness(0.84);
+}
+
+.frontend-b .fb-coverflow-card[data-slot='2'] {
+  transform: translate3d(12%, -50%, 0) scale(0.7);
+  z-index: 10;
+  opacity: 0.84;
+  filter: brightness(0.84);
+}
+
+.frontend-b .fb-coverflow-card[data-slot='hidden-left'] {
+  transform: translate3d(-138%, -50%, 0) scale(0.56);
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.frontend-b .fb-coverflow-card[data-slot='hidden-right'] {
+  transform: translate3d(38%, -50%, 0) scale(0.56);
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.frontend-b .fb-coverflow-card[data-slot='-1']:hover,
+.frontend-b .fb-coverflow-card[data-slot='1']:hover,
+.frontend-b .fb-coverflow-card[data-slot='-2']:hover,
+.frontend-b .fb-coverflow-card[data-slot='2']:hover {
+  filter: brightness(0.99);
+}
+
+@media (min-width: 640px) {
+  .frontend-b .fb-coverflow-card[data-slot='-1'] {
+    transform: translate3d(-94%, -50%, 0) scale(0.84);
+  }
+
+  .frontend-b .fb-coverflow-card[data-slot='1'] {
+    transform: translate3d(-6%, -50%, 0) scale(0.84);
+  }
+
+  .frontend-b .fb-coverflow-card[data-slot='-2'] {
+    transform: translate3d(-124%, -50%, 0) scale(0.7);
+  }
+
+  .frontend-b .fb-coverflow-card[data-slot='2'] {
+    transform: translate3d(24%, -50%, 0) scale(0.7);
+  }
+
+  .frontend-b .fb-coverflow-card[data-slot='hidden-left'] {
+    transform: translate3d(-150%, -50%, 0) scale(0.56);
+  }
+
+  .frontend-b .fb-coverflow-card[data-slot='hidden-right'] {
+    transform: translate3d(50%, -50%, 0) scale(0.56);
+  }
+}
+
+/* ─── Bespoke Showcase Subtle Aurora Glow & CTA Sheen ─── */
+.frontend-b .fb-bespoke-stage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.frontend-b .fb-bespoke-orb-1 {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  top: -120px;
+  right: -60px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(167, 152, 245, 0.42) 0%, transparent 70%);
+  filter: blur(28px);
+  animation: fbAuroraDriftOne 12s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.frontend-b .fb-bespoke-orb-2 {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  bottom: -110px;
+  left: 15%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(226, 200, 148, 0.28) 0%, transparent 70%);
+  filter: blur(30px);
+  animation: fbAuroraDriftTwo 15s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
 }
 
 /* ─── Card Subtle Shine Sweep on Hover ─── */
@@ -104,19 +356,20 @@
   content: '';
   position: absolute;
   inset: 0;
-  transform: translateX(-120%) skewX(-18deg);
+  transform: translateX(-125%) skewX(-18deg);
   background: linear-gradient(
-    90deg,
+    115deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.36) 50%,
     transparent 100%
   );
-  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.78s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
+  z-index: 20;
 }
 
 .frontend-b .fb-shine-card:hover::after {
-  transform: translateX(120%) skewX(-18deg);
+  transform: translateX(125%) skewX(-18deg);
 }
 
 /* ─── Tiffany-Inspired Animated Aurora Luxury Footer ─── */
@@ -246,10 +499,17 @@
 
 @media (prefers-reduced-motion: reduce) {
   .frontend-b .fb-hero-kenburns,
+  .frontend-b .fb-hero-slide,
+  .frontend-b .fb-slide-progress-fill,
   .frontend-b .fb-fade-up,
-  .frontend-b .fb-marquee-track,
+  .frontend-b .fb-tab-grid-enter > *,
+  .frontend-b .fb-float-slow,
+  .frontend-b .fb-announcement-horizontal,
+  .frontend-b .fb-announcement-vertical,
   .frontend-b .fb-aurora-beam-1,
   .frontend-b .fb-aurora-beam-2,
+  .frontend-b .fb-bespoke-orb-1,
+  .frontend-b .fb-bespoke-orb-2,
   .frontend-b .fb-botanical-float,
   .frontend-b .fb-star-twinkle,
   .frontend-b .fb-seasonal-fall,
@@ -257,7 +517,9 @@
     animation: none !important;
   }
 
-  .frontend-b .fb-reveal {
+  .frontend-b .fb-reveal,
+  .frontend-b .fb-reveal .fb-stagger-child {
+    animation: none !important;
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;

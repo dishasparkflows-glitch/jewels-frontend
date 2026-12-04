@@ -5,6 +5,7 @@ import {
   HiOutlineChevronDown,
   HiOutlineShoppingBag,
   HiOutlineSparkles,
+  HiOutlineTruck,
   HiStar,
 } from 'react-icons/hi';
 import {
@@ -23,6 +24,7 @@ import {
   computeProductPriceBreakup,
 } from '../../../shared/utils/productPricing';
 import { trackProductView } from '../../../shared/config/firebase';
+import { useLiveViewers } from '../../../shared/hooks/useLiveViewers';
 import {
   formatInr,
   getProductMediaList,
@@ -30,6 +32,7 @@ import {
   getProductTitle,
 } from '../utils/media';
 import { useAuth } from '../contexts/AuthContext';
+import { useCurrency } from '../contexts/CurrencyContext';
 import {
   invalidateWishlistCache,
   prefetchWishlist,
@@ -69,7 +72,8 @@ export default function ProductDetail({ storeSettings }) {
   const identifier = slug || id;
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
+  useCurrency();
 
   const [product, setProduct] = useState(() => location.state?.previewProduct || null);
   const [loading, setLoading] = useState(!location.state?.previewProduct);
@@ -92,6 +96,7 @@ export default function ProductDetail({ storeSettings }) {
   const [addingToCart, setAddingToCart] = useState(false);
   const [similarProducts, setSimilarProducts] = useState([]);
   const [coupons, setCoupons] = useState([]);
+  const { count: liveViewersCount, hasUpdated: liveViewersUpdated } = useLiveViewers(product?._id || identifier);
 
   useEffect(() => {
     let active = true;
@@ -147,17 +152,21 @@ export default function ProductDetail({ storeSettings }) {
           trackProductView(prod);
 
           productsAPI
-            .getMostLiked({ limit: 4, productId: prod._id })
+            .getMostLiked({ limit: 6, productId: prod._id })
             .then((relRes) => {
               if (!active) return;
               const items = relRes?.data?.data || [];
               if (Array.isArray(items) && items.length > 0) {
-                setSimilarProducts(items.slice(0, 4));
+                setSimilarProducts(items.slice(0, 6));
               } else if (Array.isArray(prod.relatedProducts)) {
-                setSimilarProducts(prod.relatedProducts.slice(0, 4));
+                setSimilarProducts(prod.relatedProducts.slice(0, 6));
               }
             })
-            .catch(() => {});
+            .catch(() => {
+              if (active && Array.isArray(prod.relatedProducts)) {
+                setSimilarProducts(prod.relatedProducts.slice(0, 6));
+              }
+            });
 
           const canonicalSlug = prod.basicInfo?.slug;
           if (canonicalSlug && identifier !== canonicalSlug) {
@@ -184,8 +193,16 @@ export default function ProductDetail({ storeSettings }) {
   const isDiamond = product?.productType === 'diamond';
   const isSilver = !isDiamond && (product?.productType === 'silver' || Boolean(product?.isOrnate));
   const isGold = !isDiamond && !isSilver;
+  const isGoldProductType = String(product?.productType || '').toLowerCase() === 'gold';
   const certificateUrl = product?.certificateImage?.url || storeSettings?.certificateImage?.url || '';
-  const showCertificate = (product?.productType === 'gold' || isDiamond) && !isSilver && Boolean(certificateUrl);
+  const showCertificate = (isGoldProductType || isDiamond) && !isSilver && Boolean(certificateUrl);
+
+  // Format estimated delivery date (7 days out)
+  const deliveryDateString = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 7);
+    return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  }, []);
   const isColorStone = useMemo(() => {
     if (product?.stoneConfigType === 'colorStone') return true;
     if (Array.isArray(product?.colorStoneRows) && product.colorStoneRows.length > 0) return true;
@@ -1050,7 +1067,7 @@ export default function ProductDetail({ storeSettings }) {
                     <p className="text-[11px] text-[#6d658f] sm:justify-self-start">
                       (MRP Incl. of all taxes)
                     </p>
-                    {priceBreakup && (
+                    {isGoldProductType && priceBreakup && (
                       <button
                         type="button"
                         onClick={() => setShowBreakup((p) => !p)}
@@ -1067,7 +1084,7 @@ export default function ProductDetail({ storeSettings }) {
                   </div>
 
                   {/* Expandable Price Breakup */}
-                  {showBreakup && (
+                  {isGoldProductType && showBreakup && (
                     <ProductPriceBreakup
                       priceBreakup={priceBreakup}
                       selectedPurity={selectedPurity}
@@ -1078,6 +1095,26 @@ export default function ProductDetail({ storeSettings }) {
                   )}
                 </div>
               </div>
+
+              {/* People Viewing Banner (Live Socket Real Viewer Count) */}
+              {liveViewersCount > 0 && (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-50/70 border border-rose-100/90 text-xs text-[#4b4372] select-none">
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+                  </span>
+                  <span className="text-[11.5px] font-medium text-[#4b4372] flex items-center gap-1">
+                    <strong
+                      className={`font-semibold text-[#241b52] transition-all duration-300 inline-block tabular-nums ${
+                        liveViewersUpdated ? 'scale-110 text-[#6f57d2]' : ''
+                      }`}
+                    >
+                      {liveViewersCount} {liveViewersCount === 1 ? 'person is' : 'people are'}
+                    </strong>{' '}
+                    viewing this right now
+                  </span>
+                </div>
+              )}
 
               <ProductOffersSection coupons={coupons} />
 
@@ -1165,13 +1202,24 @@ export default function ProductDetail({ storeSettings }) {
                   <HiOutlineShoppingBag className="h-4 w-4" />
                   <span>{addingToCart ? 'Adding…' : 'Add to Shopping Bag'}</span>
                 </button>
-                <Link
-                  to="/custom-design"
-                  className="inline-flex items-center justify-center gap-1.5 h-11 rounded-full border border-[#d9d4eb] bg-white px-5 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:border-[#241b52] hover:bg-[#faf9fe] transition"
-                >
-                  <HiOutlineSparkles className="h-4 w-4 text-[#6f57d2]" />
-                  <span>Customize</span>
-                </Link>
+                {isGoldProductType && (
+                  <Link
+                    to="/custom-design"
+                    className="inline-flex items-center justify-center gap-1.5 h-11 rounded-full border border-[#d9d4eb] bg-white px-5 text-xs font-semibold uppercase tracking-wider text-[#241b52] hover:border-[#241b52] hover:bg-[#faf9fe] transition"
+                  >
+                    <HiOutlineSparkles className="h-4 w-4 text-[#6f57d2]" />
+                    <span>Customize</span>
+                  </Link>
+                )}
+              </div>
+
+              {/* Delivery Estimate Bar */}
+              <div className="rounded-xl bg-[#faf9fe] border border-[#e3dff4] px-3.5 py-2.5 flex items-center justify-center gap-2 text-xs text-[#4b4372]">
+                <HiOutlineTruck className="h-4 w-4 text-[#6f57d2] shrink-0" />
+                <span>
+                  Order Now for estimated delivery by{' '}
+                  <strong className="text-[#241b52] font-semibold">{deliveryDateString}</strong>
+                </span>
               </div>
 
               {/* Shop With Confidence (Trust Badges & Gold Certificate Preview) */}
@@ -1194,10 +1242,8 @@ export default function ProductDetail({ storeSettings }) {
 
         {/* Below-the-Fold Patron Reviews */}
         <ProductReviewsSection
-          productId={product._id}
           reviews={reviews}
           reviewStats={reviewStats}
-          user={user}
         />
 
         {/* Similar / Curated Creations */}

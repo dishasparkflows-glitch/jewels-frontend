@@ -162,9 +162,6 @@ export default function ShopWithConfidenceCard({
         <h2 className="fb-brand-font text-lg sm:text-xl font-medium text-[#241b52]">
           Shop With Confidence
         </h2>
-        <p className="text-[11px] sm:text-xs text-[#675e8b]">
-          Every jewel is hallmarked, lab-certified, and delivered with insured care.
-        </p>
       </div>
 
       {/* Divided Luxury Trust Strip */}
@@ -179,15 +176,16 @@ export default function ShopWithConfidenceCard({
           return (
             <div
               key={key}
-              className="group flex flex-col items-center text-center px-2.5 sm:px-4"
+              style={{ '--fb-stagger-delay': `${idx * 75}ms` }}
+              className="fb-stagger-child group flex flex-col items-center text-center px-2.5 sm:px-4"
             >
-              <div className="relative flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full border border-[#e2dcf6] bg-gradient-to-b from-[#faf9ff] to-white p-1 shadow-2xs group-hover:border-[#6f57d2]/45 group-hover:-translate-y-0.5 group-hover:shadow-sm transition-all duration-300 shrink-0">
+              <div className="relative flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full border border-[#e2dcf6] bg-gradient-to-b from-[#faf9ff] to-white p-1 shadow-2xs group-hover:border-[#6f57d2]/55 group-hover:-translate-y-1 group-hover:scale-105 group-hover:shadow-md transition-all duration-300 shrink-0">
                 <div className="flex h-full w-full items-center justify-center rounded-full bg-white overflow-hidden">
                   {showImg ? (
                     <img
                       src={imgUrl}
                       alt={badge.title}
-                      className="h-7 w-7 sm:h-8 sm:w-8 object-contain transition-transform duration-300 group-hover:scale-105"
+                      className="h-7 w-7 sm:h-8 sm:w-8 object-contain transition-transform duration-300 group-hover:scale-110"
                       onError={() =>
                         setBrokenImages((prev) => ({ ...prev, [key]: true }))
                       }
@@ -198,7 +196,7 @@ export default function ShopWithConfidenceCard({
                 </div>
               </div>
 
-              <h3 className="mt-3 text-xs sm:text-[13px] font-semibold tracking-[0.01em] text-[#241b52] leading-snug break-words">
+              <h3 className="mt-3 text-xs sm:text-[13px] font-semibold tracking-[0.01em] text-[#241b52] group-hover:text-[#6f57d2] transition-colors leading-snug break-words">
                 {badge.title}
               </h3>
             </div>

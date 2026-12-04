@@ -1080,7 +1080,7 @@ const Home = () => {
       {/* ─────────────────────────────────────────────────────────────────
           9.5. MAKE BIRTHDAYS MORE COLOURFUL (Birthstones Carousel)
       ─────────────────────────────────────────────────────────────────── */}
-      {storeSettings?.birthstones?.showOnStorefront === true && (
+      {storeSettings?.featureFlags?.showBirthstones === true && (
         <BirthstonesSection style={sectionStyle('birthstones')} />
       )}
 

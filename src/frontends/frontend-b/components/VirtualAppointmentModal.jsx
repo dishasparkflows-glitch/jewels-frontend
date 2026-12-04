@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import {
   HiOutlineCalendar,
@@ -42,8 +42,10 @@ const parseSlotStartTime = (slot) => {
  * Virtual appointment scheduling modal styled for frontend-b using frontend-b DatePicker.
  */
 export default function VirtualAppointmentModal({ isOpen, onClose }) {
+  const timeInputId = useId();
   const [loading, setLoading] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
+  const [highlightedTimeIdx, setHighlightedTimeIdx] = useState(-1);
   const [countryCode, setCountryCode] = useState('+91');
   const [formData, setFormData] = useState({
     fullName: '',
@@ -53,6 +55,7 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
     preferredTime: '',
   });
   const timeBoxRef = useRef(null);
+  const timePointerInteractingRef = useRef(false);
 
   const availableTimeSlots = useMemo(() => {
     const now = new Date();
@@ -76,9 +79,17 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
   }, [availableTimeSlots, formData.preferredTime]);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
+    if (!isOpen) {
+      setTimeOpen(false);
+      setHighlightedTimeIdx(-1);
+      return undefined;
+    }
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && !timeOpen) {
+      if (e.key === 'Escape') {
+        if (timeOpen) {
+          setTimeOpen(false);
+          return;
+        }
         onClose();
       }
     };
@@ -96,6 +107,42 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [timeOpen]);
+
+  const openTimeMenu = () => {
+    const currentIdx = availableTimeSlots.indexOf(formData.preferredTime);
+    setHighlightedTimeIdx(currentIdx >= 0 ? currentIdx : availableTimeSlots.length > 0 ? 0 : -1);
+    setTimeOpen(true);
+  };
+
+  const handleTimeKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!timeOpen) {
+        openTimeMenu();
+        return;
+      }
+      if (availableTimeSlots.length > 0) {
+        setHighlightedTimeIdx((prev) => (prev + 1) % availableTimeSlots.length);
+      }
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!timeOpen) {
+        openTimeMenu();
+        return;
+      }
+      if (availableTimeSlots.length > 0) {
+        setHighlightedTimeIdx((prev) => (prev <= 0 ? availableTimeSlots.length - 1 : prev - 1));
+      }
+      return;
+    }
+    if (e.key === 'Enter' && timeOpen && highlightedTimeIdx >= 0 && availableTimeSlots[highlightedTimeIdx]) {
+      e.preventDefault();
+      setFormData((prev) => ({ ...prev, preferredTime: availableTimeSlots[highlightedTimeIdx] }));
+      setTimeOpen(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -261,17 +308,50 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
             />
 
             {/* Time Slot Selector */}
-            <div ref={timeBoxRef} className="relative">
-              <label className="block text-xs font-semibold text-[#241b52] mb-1.5">
+            <div
+              ref={timeBoxRef}
+              onBlur={(e) => {
+                if (timeBoxRef.current && !timeBoxRef.current.contains(e.relatedTarget)) {
+                  timePointerInteractingRef.current = false;
+                  setTimeOpen(false);
+                }
+              }}
+              className="relative"
+            >
+              <label
+                htmlFor={timeInputId}
+                onPointerDown={() => {
+                  timePointerInteractingRef.current = true;
+                }}
+                className="block text-xs font-semibold text-[#241b52] mb-1.5"
+              >
                 Time <span className="text-rose-500">*</span>
               </label>
               <button
+                id={timeInputId}
                 type="button"
-                onClick={() => setTimeOpen((prev) => !prev)}
-                className={`w-full h-11 px-3.5 rounded-xl border bg-white flex items-center justify-between gap-2 text-sm transition cursor-pointer ${
+                aria-expanded={timeOpen}
+                aria-haspopup="listbox"
+                onPointerDown={() => {
+                  timePointerInteractingRef.current = true;
+                }}
+                onFocus={() => {
+                  if (timePointerInteractingRef.current) return;
+                  openTimeMenu();
+                }}
+                onClick={() => {
+                  timePointerInteractingRef.current = false;
+                  if (timeOpen) {
+                    setTimeOpen(false);
+                  } else {
+                    openTimeMenu();
+                  }
+                }}
+                onKeyDown={handleTimeKeyDown}
+                className={`w-full h-11 px-3.5 rounded-xl border bg-white flex items-center justify-between gap-2 text-sm transition cursor-pointer focus:outline-none ${
                   timeOpen
                     ? 'border-[#6f57d2] ring-2 ring-[#6f57d2]/15'
-                    : 'border-[#dcd7f3] hover:border-[#b7adeb]'
+                    : 'border-[#dcd7f3] hover:border-[#b7adeb] focus-visible:border-[#6f57d2] focus-visible:ring-2 focus-visible:ring-[#6f57d2]/15'
                 }`}
               >
                 <span className="flex items-center gap-2 min-w-0">
@@ -292,18 +372,27 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
               </button>
 
               {timeOpen && (
-                <div className="absolute right-0 bottom-full mb-2 z-50 w-full min-w-[180px] max-h-56 overflow-y-auto rounded-2xl border border-[#eceaf6] bg-white p-1.5 shadow-2xl">
+                <div
+                  role="listbox"
+                  onMouseDown={(e) => e.preventDefault()}
+                  className="absolute right-0 bottom-full mb-2 z-50 w-full min-w-[180px] max-h-56 overflow-y-auto rounded-2xl border border-[#eceaf6] bg-white p-1.5 shadow-2xl"
+                >
                   {availableTimeSlots.length === 0 ? (
                     <p className="px-3 py-2.5 text-center text-xs text-[#5a527a]">
                       No slots left for this date
                     </p>
                   ) : (
-                    availableTimeSlots.map((slot) => {
+                    availableTimeSlots.map((slot, idx) => {
                       const active = formData.preferredTime === slot;
+                      const highlighted = highlightedTimeIdx === idx;
                       return (
                         <button
                           key={slot}
                           type="button"
+                          role="option"
+                          aria-selected={active}
+                          tabIndex={-1}
+                          onMouseEnter={() => setHighlightedTimeIdx(idx)}
                           onClick={() => {
                             setFormData((prev) => ({ ...prev, preferredTime: slot }));
                             setTimeOpen(false);
@@ -311,7 +400,9 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
                           className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
                             active
                               ? 'bg-[#eae8ff] text-[#241b52] font-semibold'
-                              : 'text-[#241b52] hover:bg-[#faf9ff]'
+                              : highlighted
+                                ? 'bg-[#f1efff] text-[#241b52]'
+                                : 'text-[#241b52] hover:bg-[#faf9ff]'
                           }`}
                         >
                           <span>{slot}</span>

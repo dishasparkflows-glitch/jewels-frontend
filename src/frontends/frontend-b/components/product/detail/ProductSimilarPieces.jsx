@@ -9,11 +9,13 @@ import {
 } from '../../../utils/media';
 import WishlistHeartButton from '../../WishlistHeartButton';
 import ProductCardMedia from '../../ProductCardMedia';
+import { useCurrency } from '../../../contexts/CurrencyContext';
 
 /**
- * 4-column Most Liked / Curated Creations product strip rendered below reviews.
+ * 6-column Most Liked / Curated Creations product strip rendered below reviews.
  */
 export default function ProductSimilarPieces({ similarProducts = [], categoryObj = null }) {
+  useCurrency();
   if (!Array.isArray(similarProducts) || similarProducts.length === 0) return null;
 
   return (
@@ -34,7 +36,7 @@ export default function ProductSimilarPieces({ similarProducts = [], categoryObj
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-3.5 md:gap-4">
           {similarProducts.map((rel) => {
             const relTitle = getProductTitle(rel);
             const relPrice = getProductPrice(rel);

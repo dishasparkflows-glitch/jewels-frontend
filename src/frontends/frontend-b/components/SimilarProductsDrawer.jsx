@@ -18,6 +18,7 @@ import {
 } from '../utils/media';
 import ProductCardMedia from './ProductCardMedia';
 import WishlistHeartButton from './WishlistHeartButton';
+import { useCurrency } from '../contexts/CurrencyContext';
 
 const similarCache = new Map();
 const inFlightRequests = new Map();
@@ -71,6 +72,7 @@ export default function SimilarProductsDrawer({
   productId,
   currentProduct,
 }) {
+  useCurrency();
   const targetId = productId || currentProduct?._id || currentProduct?.id;
   const [products, setProducts] = useState(() =>
     targetId && similarCache.has(targetId) ? similarCache.get(targetId) : []

@@ -6,6 +6,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ProductCardMedia from '../components/ProductCardMedia';
 import { useAuth } from '../contexts/AuthContext';
+import { useCurrency } from '../contexts/CurrencyContext';
 import { cartAPI, wishlistAPI } from '../../../shared/api/services';
 import { formatInr, getProductDetailPath, getProductPrice, getProductTitle } from '../utils/media';
 import {
@@ -49,6 +50,7 @@ function normalizeCardItem(item) {
 
 export default function Wishlist({ storeSettings }) {
   const { isAuthenticated } = useAuth();
+  useCurrency();
   const location = useLocation();
   const [items, setItems] = useState(() => (isAuthenticated ? readCachedWishlist() : []));
   const [loading, setLoading] = useState(

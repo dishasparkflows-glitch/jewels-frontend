@@ -132,6 +132,11 @@
   background-color: color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 8%, #ffffff) !important;
 }
 
+.surface-theme-soft {
+  background-color: color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, #ffffff);
+  border-color: color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 22%, #ffffff);
+}
+
 .pagination-theme-btn:hover:not(:disabled) {
   border-color: var(--btn-primary-bg, #8b6f4e) !important;
   color: var(--btn-primary-bg, #8b6f4e) !important;

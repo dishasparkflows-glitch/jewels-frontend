@@ -102,7 +102,7 @@ const formatStoreAddress = (loc = {}) => {
  */
 export default function Stores({ storeSettings }) {
   const brandName = (storeSettings?.businessDetails?.companyName || 'NEIRAH').trim();
-  const showStoresOnStorefront = storeSettings?.store?.showOnStorefront !== false;
+  const showStoresOnStorefront = storeSettings?.featureFlags?.showStoreLocator !== false;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [statesSummary, setStatesSummary] = useState({ totalStores: 0, totalStates: 0, states: [] });

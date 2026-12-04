@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import {
   HiChevronUp,
-  HiOutlineArrowRight,
   HiOutlineLocationMarker,
   HiOutlineMail,
   HiOutlinePhone,
@@ -18,7 +16,7 @@ import {
   FaYoutube,
 } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
-import { categoriesAPI, newsletterAPI } from '../../../shared/api/services';
+import { categoriesAPI } from '../../../shared/api/services';
 import { resolveWhatsAppNumber } from '../utils/media';
 
 const SOCIAL_ITEMS = [
@@ -30,62 +28,6 @@ const SOCIAL_ITEMS = [
   { key: 'linkedin', label: 'LinkedIn', icon: FaLinkedinIn },
   { key: 'whatsapp', label: 'WhatsApp', icon: FaWhatsapp },
 ];
-
-function BotanicalSparkleCorner({ className = '' }) {
-  return (
-    <svg
-      viewBox="0 0 180 140"
-      fill="none"
-      aria-hidden="true"
-      className={`pointer-events-none select-none ${className}`}
-    >
-      <path
-        d="M16 18C48 26 74 44 96 68C116 90 132 104 162 114"
-        stroke="rgba(255,255,255,0.48)"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M44 30C40 16 48 8 60 12C64 24 54 32 44 30Z"
-        stroke="rgba(255,255,255,0.5)"
-        strokeWidth="1.1"
-      />
-      <path
-        d="M74 48C86 34 98 34 102 46C92 56 80 56 74 48Z"
-        stroke="rgba(255,255,255,0.5)"
-        strokeWidth="1.1"
-      />
-      <path
-        d="M104 76C100 62 110 54 122 58C124 70 116 78 104 76Z"
-        stroke="rgba(255,255,255,0.45)"
-        strokeWidth="1.1"
-      />
-      <path
-        d="M128 96C140 84 152 84 156 96C144 106 134 104 128 96Z"
-        stroke="rgba(255,255,255,0.45)"
-        strokeWidth="1.1"
-      />
-      <g className="fb-star-twinkle">
-        <path
-          d="M132 22L135 30L143 33L135 36L132 44L129 36L121 33L129 30L132 22Z"
-          stroke="rgba(255,255,255,0.8)"
-          strokeWidth="1"
-          fill="rgba(255,255,255,0.2)"
-        />
-      </g>
-      <g className="fb-star-twinkle" style={{ animationDelay: '1.3s' }}>
-        <path
-          d="M28 74L30 79L35 81L30 83L28 88L26 83L21 81L26 79L28 74Z"
-          stroke="rgba(255,255,255,0.7)"
-          strokeWidth="1"
-          fill="rgba(255,255,255,0.16)"
-        />
-      </g>
-      <circle cx="92" cy="18" r="1.5" fill="rgba(255,255,255,0.6)" />
-      <circle cx="158" cy="58" r="1.5" fill="rgba(255,255,255,0.5)" />
-    </svg>
-  );
-}
 
 const EMPTY_OBJECT = {};
 const EMPTY_ARRAY = [];
@@ -106,8 +48,6 @@ export default function Footer({
 }) {
   const [fetchedCategories, setFetchedCategories] = useState([]);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [subscribing, setSubscribing] = useState(false);
 
   const hasProvidedCategories = Array.isArray(categories) && categories.length > 0;
 
@@ -138,24 +78,15 @@ export default function Footer({
 
   const business = storeSettings?.businessDetails || EMPTY_OBJECT;
   const footerConfig = storeSettings?.footerConfig || EMPTY_OBJECT;
-  const showStores = storeSettings?.store?.showOnStorefront !== false;
+  const showStores = storeSettings?.featureFlags?.showStoreLocator !== false;
 
   const showCategories = footerConfig.showCategories !== false;
   const showContactInfo = footerConfig.showContactInfo !== false;
   const showSocialLinks = footerConfig.showSocialLinks !== false;
-  const showNewsletter = footerConfig.showNewsletter !== false;
   const showAppLinks = footerConfig.showAppLinks !== false;
   const showPaymentBadges = footerConfig.showPaymentBadges !== false;
 
   const brandName = String(business.companyName || 'NEIRAH').trim();
-  const brandInitials =
-    brandName
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() || '')
-      .join('') || 'N';
-  const logoUrl = String(storeSettings?.logoImage?.url || '').trim();
   const phone = String(business.mobileNumber || '').trim();
   const email = String(business.emailAddress || '').trim();
   const storeAddress = String(business.storeAddress || '').trim();
@@ -171,8 +102,6 @@ export default function Footer({
           `Hello ${brandName} Concierge! I would like to inquire about your jewellery.`
         )}&type=phone_number&app_absent=0`
       : '';
-
-  const tagline = String(footerConfig.tagline || '').trim();
 
   const copyrightLabel =
     String(footerConfig.copyrightText || '').trim() ||
@@ -229,33 +158,43 @@ export default function Footer({
     return SOCIAL_ITEMS.reduce((acc, item) => {
       const rawUrl = sm[item.key];
       const url = typeof rawUrl === 'string' ? rawUrl.trim() : '';
-      if (url) {
-        acc.push({ ...item, url: normalizeExternalHref(url) });
+      if (!url) return acc;
+      const href =
+        item.key === 'whatsapp' && !/^https?:\/\//i.test(url) && whatsappUrl
+          ? whatsappUrl
+          : normalizeExternalHref(url);
+      if (href) {
+        acc.push({ ...item, url: href });
       }
       return acc;
     }, []);
-  }, [storeSettings?.socialMedia]);
+  }, [storeSettings?.socialMedia, whatsappUrl]);
 
   const hasAppButtons = showAppLinks && Boolean(playStoreUrl || appStoreUrl);
+  const hasSocialColumn = showSocialLinks && activeSocials.length > 0;
+  const hasContactColumn = Boolean(showContactInfo);
+  const extraLinkColumnsCount =
+    (brandLinks.length > 0 ? 1 : 0) +
+    (supportLinks.length > 0 ? 1 : 0) +
+    (policyLinks.length > 0 ? 1 : 0);
+  const activeColumnCount =
+    extraLinkColumnsCount +
+    (showCategories && categoryLinks.length > 0 ? 1 : 0) +
+    (hasContactColumn ? 1 : 0) +
+    (hasSocialColumn ? 1 : 0) +
+    (hasAppButtons ? 1 : 0);
 
-  const handleNewsletterSubmit = async (e) => {
-    e.preventDefault();
-    const cleaned = newsletterEmail.trim();
-    if (!cleaned || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
-      toast.error('Please enter a valid email address.');
-      return;
-    }
-    try {
-      setSubscribing(true);
-      await newsletterAPI.subscribe({ email: cleaned });
-      toast.success(`Subscribed! Welcome to ${brandName}.`);
-      setNewsletterEmail('');
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Could not subscribe right now.');
-    } finally {
-      setSubscribing(false);
-    }
-  };
+  const isFourColBalanced = activeColumnCount === 4 && extraLinkColumnsCount === 0;
+  const desktopGridClass = isFourColBalanced
+    ? 'lg:grid-cols-12 lg:gap-x-10 xl:gap-x-12'
+    : activeColumnCount > 0 && activeColumnCount <= 4
+      ? {
+          1: 'lg:grid-cols-1',
+          2: 'lg:grid-cols-2 lg:gap-x-16',
+          3: 'lg:grid-cols-3 lg:gap-x-14 xl:gap-x-20',
+          4: 'lg:grid-cols-4 lg:gap-x-10 xl:gap-x-12',
+        }[activeColumnCount]
+      : 'lg:grid-cols-12 lg:gap-x-8 xl:gap-x-10';
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -288,91 +227,18 @@ export default function Footer({
 
   return (
     <footer className="fb-aurora-footer text-white border-t border-white/10">
-      {/* Animated Silky Aurora Light Beams */}
+      {/* Animated Silky Aurora Light Beams + Subtle Gold Accent Hairline */}
+      <div className="h-px w-full bg-gradient-to-r from-transparent via-[#c89216]/45 to-transparent" />
       <div className="fb-aurora-beam-1" />
       <div className="fb-aurora-beam-2" />
 
-      {/* Top-Left & Bottom-Right Floating Botanical Illustrations */}
-      <BotanicalSparkleCorner className="fb-botanical-float absolute left-2 top-3 h-24 w-32 sm:h-32 sm:w-44 opacity-60" />
-      <BotanicalSparkleCorner className="fb-botanical-float absolute right-2 bottom-12 h-24 w-32 sm:h-32 sm:w-44 rotate-180 opacity-60" />
-
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 pt-12 sm:pt-14 pb-8">
-        {/* ─── Top Editorial Brand & Newsletter Banner ─── */}
-        <div className="rounded-2xl border border-white/12 bg-white/[0.04] backdrop-blur-md p-5 sm:p-7 mb-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="max-w-xl space-y-2.5">
-            <Link to="/" onClick={scrollToTop} className="inline-flex items-center gap-3">
-              {logoUrl ? (
-                <img
-                  src={logoUrl}
-                  alt={brandName}
-                  className="h-8 sm:h-9 w-auto object-contain brightness-0 invert"
-                />
-              ) : (
-                <span className="fb-brand-font text-2xl sm:text-[26px] tracking-[0.28em] font-semibold text-white">
-                  {brandName}
-                </span>
-              )}
-            </Link>
-            {tagline && (
-              <p className="text-xs sm:text-[13px] leading-relaxed text-white/75">
-                {tagline}
-              </p>
-            )}
-            {showSocialLinks && activeSocials.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {activeSocials.map(({ key, label, url, icon: Icon }) => (
-                  <a
-                    key={key}
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={label}
-                    title={label}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/[0.06] text-white/85 hover:border-white/55 hover:bg-white/15 hover:text-white transition"
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {showNewsletter && (
-            <div className="w-full lg:max-w-md">
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#d9d0ff]">
-                Join Our Inner Circle
-              </p>
-              <p className="mt-1 text-xs text-white/70">
-                Receive private previews, festive launches &amp; bespoke care notes.
-              </p>
-              <form onSubmit={handleNewsletterSubmit} className="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <input
-                  type="email"
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder="Enter your email address"
-                  aria-label="Email address for newsletter"
-                  className="h-10 flex-1 min-w-0 rounded-full border border-white/20 bg-white/[0.08] px-4 text-sm sm:text-xs text-white placeholder:text-white/50 focus:border-white/60 focus:bg-white/[0.12] focus:outline-none transition"
-                />
-                <button
-                  type="submit"
-                  disabled={subscribing}
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-5 text-xs font-semibold text-[#241b52] hover:bg-[#eae8ff] disabled:opacity-60 transition cursor-pointer"
-                >
-                  <span>{subscribing ? 'Joining…' : 'Subscribe'}</span>
-                  <HiOutlineArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </form>
-            </div>
-          )}
-        </div>
-
+      <div className="relative z-10 mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 pt-11 sm:pt-14 pb-8">
         {/* ─── Main Directory Columns ─── */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-12 gap-x-6 sm:gap-x-8 gap-y-8 sm:gap-y-9">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-9 ${desktopGridClass}`}>
           {/* Column 1: Explore / Brand Links */}
           {brandLinks.length > 0 && (
-            <div className="lg:col-span-2">
-              <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
+            <div className={isFourColBalanced || activeColumnCount <= 4 ? 'lg:col-span-1' : 'lg:col-span-2'}>
+              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
                 {footerConfig.brandTitle || 'Explore'}
               </h4>
               <ul className="space-y-2.5">{brandLinks.map(renderLinkItem)}</ul>
@@ -381,8 +247,8 @@ export default function Footer({
 
           {/* Column 2: Customer Care / Support */}
           {supportLinks.length > 0 && (
-            <div className="lg:col-span-2">
-              <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
+            <div className={isFourColBalanced || activeColumnCount <= 4 ? 'lg:col-span-1' : 'lg:col-span-2'}>
+              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
                 {footerConfig.supportTitle || 'Customer Care'}
               </h4>
               <ul className="space-y-2.5">{supportLinks.map(renderLinkItem)}</ul>
@@ -391,14 +257,22 @@ export default function Footer({
 
           {/* Column 3: Dynamic Categories from Category Lookup API */}
           {showCategories && categoryLinks.length > 0 && (
-            <div className="col-span-2 sm:col-span-3 md:col-span-2 lg:col-span-3">
-              <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
+            <div
+              className={
+                isFourColBalanced
+                  ? 'lg:col-span-3'
+                  : activeColumnCount <= 4
+                    ? 'lg:col-span-1'
+                    : 'lg:col-span-2'
+              }
+            >
+              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
                 {footerConfig.categoriesTitle || 'Categories'}
               </h4>
               <ul
                 className={
-                  categoryLinks.length > 6
-                    ? 'grid grid-cols-2 gap-x-5 gap-y-2.5'
+                  categoryLinks.length > 8
+                    ? 'inline-grid grid-cols-2 gap-x-8 gap-y-2.5'
                     : 'space-y-2.5'
                 }
               >
@@ -407,7 +281,7 @@ export default function Footer({
                     <Link
                       to={cat.path}
                       onClick={scrollToTop}
-                      className="fb-footer-link text-[12px] text-white/75 hover:text-white transition truncate max-w-full"
+                      className="fb-footer-link text-[13px] text-white/80 hover:text-white transition truncate max-w-full"
                     >
                       {cat.name}
                     </Link>
@@ -419,113 +293,195 @@ export default function Footer({
 
           {/* Column 4: Policies & Legal */}
           {policyLinks.length > 0 && (
-            <div className="col-span-2 sm:col-span-1 lg:col-span-2">
-              <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
+            <div className={isFourColBalanced || activeColumnCount <= 4 ? 'lg:col-span-1' : 'lg:col-span-2'}>
+              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
                 {footerConfig.policiesTitle || 'Our Policies'}
               </h4>
               <ul className="space-y-2.5">{policyLinks.map(renderLinkItem)}</ul>
             </div>
           )}
 
-          {/* Column 5: Concierge Contact + Mobile Apps */}
-          {(showContactInfo || hasAppButtons) && (
-            <div className="col-span-2 sm:col-span-2 md:col-span-2 lg:col-span-3">
-              <h4 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white mb-4">
+          {/* Column 5: Concierge & Store */}
+          {hasContactColumn && (
+            <div
+              className={`sm:col-span-2 md:col-span-2 ${
+                isFourColBalanced
+                  ? 'lg:col-span-4'
+                  : activeColumnCount <= 4
+                    ? 'lg:col-span-1'
+                    : 'lg:col-span-3'
+              }`}
+            >
+              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
                 Concierge &amp; Store
               </h4>
 
-              {showContactInfo && (
-                <div className="space-y-2.5 text-[12px] text-white/80">
-                  {phone && (
-                    <a
-                      href={`tel:${phone}`}
-                      className="flex items-center gap-2.5 hover:text-white transition"
+              <div className="max-w-[340px] space-y-3 text-[13px] text-white/80">
+                {phone && (
+                  <a
+                    href={`tel:${phone}`}
+                    className="group flex items-center gap-3 hover:text-white transition"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-[#d9d0ff] group-hover:border-white/35 group-hover:bg-white/15 transition">
+                      <HiOutlinePhone className="h-3.5 w-3.5" />
+                    </span>
+                    <span>{phone}</span>
+                  </a>
+                )}
+                {email && (
+                  <a
+                    href={`mailto:${email}`}
+                    className="group flex items-center gap-3 hover:text-white transition break-all"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-[#d9d0ff] group-hover:border-white/35 group-hover:bg-white/15 transition">
+                      <HiOutlineMail className="h-3.5 w-3.5" />
+                    </span>
+                    <span>{email}</span>
+                  </a>
+                )}
+                {storeAddress && (
+                  <div className="flex items-start gap-3 leading-relaxed text-white/75">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-[#d9d0ff]">
+                      <HiOutlineLocationMarker className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="text-xs leading-relaxed whitespace-pre-line">{storeAddress}</span>
+                  </div>
+                )}
+
+                <div className="pt-2 space-y-2.5 border-t border-white/10">
+                  <p className="text-[11.5px] leading-snug text-white/60">
+                    Bespoke guidance on carat, cut &amp; sizing from our jewellery specialists.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to="/contact-us"
+                      onClick={scrollToTop}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white hover:text-[#241b52] transition"
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.06]">
-                        <HiOutlinePhone className="h-3.5 w-3.5" />
-                      </span>
-                      <span>{phone}</span>
-                    </a>
-                  )}
-                  {email && (
-                    <a
-                      href={`mailto:${email}`}
-                      className="flex items-center gap-2.5 hover:text-white transition break-all"
-                    >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.06]">
-                        <HiOutlineMail className="h-3.5 w-3.5" />
-                      </span>
-                      <span>{email}</span>
-                    </a>
-                  )}
-                  {storeAddress && (
-                    <div className="flex items-start gap-2.5 leading-relaxed text-white/75">
-                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.06]">
-                        <HiOutlineLocationMarker className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="whitespace-pre-line">{storeAddress}</span>
-                    </div>
-                  )}
-                  <div className="rounded-xl border border-white/12 bg-white/[0.04] p-3.5 text-[11.5px] text-white/80 space-y-2.5">
-                    <p className="leading-snug text-white/75">
-                      Need help choosing carat, cut, or sizing? Reach our concierge directly.
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      <Link
-                        to="/contact-us"
-                        onClick={scrollToTop}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-white hover:text-[#241b52] transition"
+                      <HiOutlineMail className="h-3.5 w-3.5" />
+                      <span>Contact Us</span>
+                    </Link>
+                    {whatsappUrl && (
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/30 hover:text-white transition"
                       >
-                        <HiOutlineMail className="h-3.5 w-3.5" />
-                        <span>Contact Us</span>
-                      </Link>
-                      {whatsappUrl && (
-                        <a
-                          href={whatsappUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/30 hover:text-white transition"
-                        >
-                          <FaWhatsapp className="h-3.5 w-3.5" />
-                          <span>WhatsApp</span>
-                        </a>
-                      )}
-                    </div>
+                        <FaWhatsapp className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                    )}
                   </div>
                 </div>
-              )}
+              </div>
+            </div>
+          )}
 
-              {hasAppButtons && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {playStoreUrl && (
+          {/* Column 6: Follow Us (Social Media Links) */}
+          {hasSocialColumn && (
+            <div
+              className={
+                isFourColBalanced
+                  ? 'lg:col-span-2'
+                  : activeColumnCount <= 4
+                    ? 'lg:col-span-1'
+                    : 'lg:col-span-2'
+              }
+            >
+              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
+                Follow Us
+              </h4>
+              <ul className="space-y-2.5">
+                {activeSocials.map(({ key, label, url, icon: Icon }) => (
+                  <li key={key}>
                     <a
-                      href={normalizeExternalHref(playStoreUrl)}
+                      href={url}
                       target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-semibold text-white hover:border-white/50 transition"
+                      rel="noopener noreferrer"
+                      aria-label={label}
+                      className="group inline-flex items-center gap-2.5 text-[13px] text-white/80 hover:text-white transition"
                     >
-                      Google Play
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-[#d9d0ff] group-hover:border-[#d9d0ff]/60 group-hover:bg-white/15 group-hover:text-white transition">
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="fb-footer-link">{label}</span>
                     </a>
-                  )}
-                  {appStoreUrl && (
-                    <a
-                      href={normalizeExternalHref(appStoreUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/40 px-3 py-1.5 text-[11px] font-semibold text-white hover:border-white/50 transition"
-                    >
-                      App Store
-                    </a>
-                  )}
-                </div>
-              )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Column 7: Download Our Mobile App */}
+          {hasAppButtons && (
+            <div
+              className={
+                isFourColBalanced
+                  ? 'lg:col-span-3'
+                  : activeColumnCount <= 4
+                    ? 'lg:col-span-1'
+                    : 'lg:col-span-3'
+              }
+            >
+              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
+                Shop On The Go
+              </h4>
+              <p className="text-xs leading-relaxed text-white/65 mb-3.5 max-w-[240px]">
+                Discover new launches, manage your wishlist &amp; track orders anytime on our mobile app.
+              </p>
+              <div className="flex flex-col gap-2.5">
+                {playStoreUrl && (
+                  <a
+                    href={normalizeExternalHref(playStoreUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-3 rounded-xl border border-white/20 bg-black/35 px-3.5 py-2 hover:border-white/50 hover:bg-black/55 transition w-fit min-w-[162px]"
+                  >
+                    <svg className="h-[19px] w-[19px] shrink-0" viewBox="0 0 512 512" aria-hidden="true">
+                      <path fill="#410593" d="M92.1 40.7L276.8 225.5 92.1 410.3c-4.4-4.8-7.1-11.2-7.1-18.4V60.1c0-7.2 2.7-13.6 7.1-19.4z" />
+                      <path fill="#00e5ff" d="M366.1 176.2L120.2 34.2c-7.9-4.5-17.3-4.3-24.9.4l181.5 181.5 89.3-40z" />
+                      <path fill="#ff1053" d="M95.3 477.4c7.6 4.7 17 .4 24.9-4.1l245.9-142-89.3-39.9L95.3 477.4z" />
+                      <path fill="#ffc200" d="M428.4 235.1l-62.3-36-79.3 56.9 79.3 56.9 62.3-36c11.6-6.7 18.6-18.8 18.6-32s-7-25.2-18.6-31.8z" />
+                    </svg>
+                    <div className="flex flex-col text-left">
+                      <span className="text-[8px] font-medium uppercase tracking-wider text-white/65 leading-tight">
+                        GET IT ON
+                      </span>
+                      <span className="text-xs font-semibold text-white leading-tight">
+                        Google Play
+                      </span>
+                    </div>
+                  </a>
+                )}
+                {appStoreUrl && (
+                  <a
+                    href={normalizeExternalHref(appStoreUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-3 rounded-xl border border-white/20 bg-black/35 px-3.5 py-2 hover:border-white/50 hover:bg-black/55 transition w-fit min-w-[162px]"
+                  >
+                    <svg className="h-[19px] w-[19px] shrink-0 fill-current text-white" viewBox="0 0 384 512" aria-hidden="true">
+                      <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 52.3-13.7 69.5-34.3z" />
+                    </svg>
+                    <div className="flex flex-col text-left">
+                      <span className="text-[8px] font-medium uppercase tracking-wider text-white/65 leading-tight">
+                        DOWNLOAD ON THE
+                      </span>
+                      <span className="text-xs font-semibold text-white leading-tight">
+                        App Store
+                      </span>
+                    </div>
+                  </a>
+                )}
+              </div>
             </div>
           )}
         </div>
 
-        {/* ─── Bottom Rule + Copyright / Centered Monogram / Assurance & Payment Chips ─── */}
-        <div className="mt-10 border-t border-white/15 pt-6 flex flex-col lg:flex-row items-center justify-between gap-4 text-[11px] text-white/75">
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
+        {/* ─── Bottom Rule + Copyright / Brand Wordmark / Assurance & Payment Chips ─── */}
+        <div className="mt-11 border-t border-white/10 pt-6 flex flex-col lg:grid lg:grid-cols-[1fr_auto_1fr] items-center gap-4 text-[11px] text-white/65">
+          <div className="flex flex-wrap items-center justify-center lg:justify-start lg:justify-self-start gap-2.5">
             <span>{copyrightLabel}</span>
           </div>
 
@@ -533,13 +489,17 @@ export default function Footer({
             to="/"
             onClick={scrollToTop}
             aria-label={brandName}
-            className="fb-brand-font flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/35 bg-white/[0.06] text-sm font-semibold tracking-wider text-white hover:border-white hover:bg-white/15 transition"
+            className="inline-flex items-center justify-self-center gap-3 text-white/90 hover:text-white transition"
           >
-            {brandInitials}
+            <span className="hidden sm:block h-px w-6 bg-white/25" />
+            <span className="fb-brand-font text-sm sm:text-base font-medium tracking-[0.32em] uppercase">
+              {brandName}
+            </span>
+            <span className="hidden sm:block h-px w-6 bg-white/25" />
           </Link>
 
           {showPaymentBadges ? (
-            <div className="flex flex-wrap items-center justify-center lg:justify-end gap-1.5">
+            <div className="flex flex-wrap items-center justify-center lg:justify-end lg:justify-self-end gap-1.5">
               {[
                 { label: 'IGI Certified', icon: true },
                 { label: 'BIS Hallmarked' },
@@ -549,15 +509,15 @@ export default function Footer({
               ].map((badge) => (
                 <span
                   key={badge.label}
-                  className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold tracking-wider text-white/85"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium tracking-wider text-white/75"
                 >
-                  {badge.icon && <HiOutlineShieldCheck className="h-3 w-3 text-[#d9d0ff]" />}
+                  {badge.icon && <HiOutlineShieldCheck className="h-3 w-3 text-[#cfc7ff]" />}
                   {badge.label}
                 </span>
               ))}
             </div>
           ) : (
-            <div className="hidden lg:block w-32" />
+            <div className="hidden lg:block" />
           )}
         </div>
       </div>

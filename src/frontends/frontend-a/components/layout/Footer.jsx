@@ -113,7 +113,7 @@ const Footer = () => {
     const rawFooterLinks = settings?.footerLinks;
     if (!rawFooterLinks || typeof rawFooterLinks !== 'object') return [];
 
-    const showStoresOnStorefront = settings?.store?.showOnStorefront !== false;
+    const showStoresOnStorefront = settings?.featureFlags?.showStoreLocator !== false;
 
     const normalizeActiveLinks = (items = []) =>
       (Array.isArray(items) ? items : []).filter(
@@ -137,7 +137,7 @@ const Footer = () => {
         links: normalizeActiveLinks(rawFooterLinks.policies),
       },
     ].filter((col) => col.links.length > 0);
-  }, [settings?.footerLinks, settings?.store?.showOnStorefront, brandName]);
+  }, [settings?.footerLinks, settings?.featureFlags?.showStoreLocator, brandName]);
 
   const renderFooterLink = (item) => {
     const rawPath = String(item.path || '').trim();

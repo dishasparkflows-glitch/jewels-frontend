@@ -23,17 +23,17 @@ export default function ProductCardMedia({ item, title }) {
         loop
         muted
         playsInline
-        className="h-full w-full object-cover pointer-events-none"
+        className="h-full w-full object-contain bg-white pointer-events-none"
       />
     );
   }
 
   return (
-    <>
+    <div className="h-full w-full bg-white flex items-center justify-center">
       <img
         src={img}
         alt={title}
-        className={`h-full w-full object-cover transition duration-500 ${
+        className={`h-full w-full object-contain transition duration-500 ${
           hasHoverMedia ? 'group-hover:opacity-0' : 'group-hover:scale-105'
         }`}
       />
@@ -44,17 +44,17 @@ export default function ProductCardMedia({ item, title }) {
           loop
           muted
           playsInline
-          className="absolute inset-0 h-full w-full object-cover opacity-0 group-hover:opacity-100 transition duration-500 pointer-events-none"
+          className="absolute inset-0 h-full w-full object-contain bg-white opacity-0 group-hover:opacity-100 transition duration-500 pointer-events-none"
         />
       ) : (
         hoverImg && (
           <img
             src={hoverImg}
             alt={title}
-            className="absolute inset-0 h-full w-full object-cover opacity-0 group-hover:opacity-100 group-hover:scale-105 transition duration-500"
+            className="absolute inset-0 h-full w-full object-contain bg-white opacity-0 group-hover:opacity-100 group-hover:scale-105 transition duration-500"
           />
         )
       )}
-    </>
+    </div>
   );
 }

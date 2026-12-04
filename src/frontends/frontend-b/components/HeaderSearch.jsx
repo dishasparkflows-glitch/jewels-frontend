@@ -10,6 +10,7 @@ import {
   HiOutlineX,
 } from 'react-icons/hi';
 import { productsAPI } from '../../../shared/api/services';
+import { useCurrency } from '../contexts/CurrencyContext';
 import {
   formatInr,
   getProductDetailPath,
@@ -90,6 +91,7 @@ export default function HeaderSearch({
   searchCategoryPills = [],
   onSubmit,
 }) {
+  useCurrency();
   const [searchOpen, setSearchOpen] = useState(false);
   const [curatedProducts, setCuratedProducts] = useState(() => cachedCuratedProducts || []);
   const overlayInputRef = useRef(null);
@@ -223,7 +225,7 @@ export default function HeaderSearch({
             {trimmedQuery || 'Search rings, diamonds...'}
           </span>
         </button>
-        {trimmedQuery ? (
+        {trimmedQuery && (
           <button
             type="button"
             aria-label="Clear search query"
@@ -232,10 +234,6 @@ export default function HeaderSearch({
           >
             <HiOutlineX className="h-3.5 w-3.5" />
           </button>
-        ) : (
-          <kbd className="hidden xl:inline-flex items-center rounded border border-[#e7e4f5] bg-[#faf9ff] px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-[#7e75a3] shrink-0 pointer-events-none">
-            Ctrl K
-          </kbd>
         )}
       </div>
 

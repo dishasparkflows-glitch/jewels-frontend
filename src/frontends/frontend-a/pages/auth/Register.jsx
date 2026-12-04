@@ -99,7 +99,7 @@ const Register = () => {
     }
 
     // Check if Registration OTP verification is dynamically enabled by admin in settings
-    const isRegistrationOtpEnabled = settings?.otpSettings?.enableRegistrationOtp !== false;
+    const isRegistrationOtpEnabled = settings?.featureFlags?.enableRegistrationOtp !== false;
 
     if (!isRegistrationOtpEnabled) {
       // Direct registration without OTP pop-up

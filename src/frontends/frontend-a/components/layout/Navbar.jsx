@@ -176,7 +176,7 @@ const Navbar = () => {
   const [navigationRevision, setNavigationRevision] = useState(0);
   const { settings: storeSettings, theme: themeConfig, categories: bootstrapNavigation } = useStoreSettings();
   const topAnnouncement = storeSettings?.topAnnouncement || { isEnabled: false, displayDirection: 'horizontal', autoplayInterval: 4000, items: [] };
-  const showStoresOnStorefront = storeSettings?.store?.showOnStorefront !== false;
+  const showStoresOnStorefront = storeSettings?.featureFlags?.showStoreLocator !== false;
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const brandLogo = {
     desktop: getImageUrl(storeSettings.logoImage?.url),

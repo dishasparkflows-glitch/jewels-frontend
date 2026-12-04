@@ -7,11 +7,14 @@ import {
   HiOutlineTag,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
+import { formatInr } from '../utils/media';
+import { useCurrency } from '../contexts/CurrencyContext';
 
 /**
  * Ticket-styled Available Offers accordion with one-click coupon copy for frontend-b.
  */
 export default function ProductOffersSection({ coupons = [], defaultOpen = true }) {
+  useCurrency();
   const [offersOpen, setOffersOpen] = useState(defaultOpen);
   const [copiedCode, setCopiedCode] = useState('');
   const copyTimerRef = useRef(null);
@@ -81,11 +84,11 @@ export default function ProductOffersSection({ coupons = [], defaultOpen = true 
             const discountVal = Number(c.discount?.value || 0);
             const discountText = isPercentage
               ? `${discountVal}% Off`
-              : `₹${discountVal.toLocaleString('en-IN')} Off`;
+              : `${formatInr(discountVal)} Off`;
             const minOrder = Number(c.discount?.minimumOrderAmount || 0);
             const subLabel =
               minOrder > 0
-                ? `Min. order ₹${minOrder.toLocaleString('en-IN')}`
+                ? `Min. order ${formatInr(minOrder)}`
                 : c.description || '';
             const isCopied = copiedCode === code;
 

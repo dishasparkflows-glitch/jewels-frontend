@@ -8,7 +8,7 @@ import LuxuryDivider from '../common/LuxuryDivider';
 export default function BirthstonesSection({ style }) {
   const { settings: storeSettings } = useStoreSettings();
   const isStorefrontVisible =
-    storeSettings?.birthstones?.showOnStorefront === true;
+    storeSettings?.featureFlags?.showBirthstones === true;
 
   const [birthstones, setBirthstones] = useState([]);
   const [loading, setLoading] = useState(true);

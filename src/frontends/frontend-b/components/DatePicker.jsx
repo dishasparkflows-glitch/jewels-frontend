@@ -71,6 +71,7 @@ export default function DatePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [dropUp, setDropUp] = useState(direction === 'up');
   const [monthYearOpen, setMonthYearOpen] = useState(false);
+  const [focusedDate, setFocusedDate] = useState(() => parseLocalDate(value) || parseLocalDate(minDate) || new Date());
 
   const selectedDate = parseLocalDate(value);
 
@@ -81,11 +82,13 @@ export default function DatePicker({
 
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
+  const pointerInteractingRef = useRef(false);
 
   useEffect(() => {
     const parsed = parseLocalDate(value);
     if (parsed) {
       setViewDate(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+      setFocusedDate(parsed);
     }
   }, [value]);
 
@@ -111,6 +114,19 @@ export default function DatePicker({
     setIsOpen(false);
     setMonthYearOpen(false);
   }, []);
+
+  const openPopup = useCallback(() => {
+    if (disabled) return;
+    const base = parseLocalDate(value) || parseLocalDate(minDate) || new Date();
+    const min = parseLocalDate(minDate);
+    const max = parseLocalDate(maxDate);
+    let initial = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    if (min && initial < min) initial = min;
+    if (max && initial > max) initial = max;
+    setFocusedDate(initial);
+    setViewDate(new Date(initial.getFullYear(), initial.getMonth(), 1));
+    setIsOpen(true);
+  }, [disabled, value, minDate, maxDate]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -196,11 +212,60 @@ export default function DatePicker({
     );
   };
 
+  const isCellFocused = (cell) => {
+    if (!focusedDate) return false;
+    const normalized = new Date(cell.year, cell.month, cell.day);
+    return (
+      focusedDate.getFullYear() === normalized.getFullYear() &&
+      focusedDate.getMonth() === normalized.getMonth() &&
+      focusedDate.getDate() === normalized.getDate()
+    );
+  };
+
   const handleSelectCell = (cell) => {
     if (isCellDisabled(cell)) return;
     const picked = new Date(cell.year, cell.month, cell.day);
     onChange?.(formatDateToISO(picked));
     closePopup();
+  };
+
+  const moveFocusedDate = (deltaDays) => {
+    const base = focusedDate || selectedDate || parseLocalDate(minDate) || new Date();
+    const candidate = new Date(base.getFullYear(), base.getMonth(), base.getDate() + deltaDays);
+    const min = parseLocalDate(minDate);
+    const max = parseLocalDate(maxDate);
+    if (min && candidate < min) return;
+    if (max && candidate > max) return;
+    setFocusedDate(candidate);
+    setViewDate(new Date(candidate.getFullYear(), candidate.getMonth(), 1));
+  };
+
+  const handleTriggerKeyDown = (e) => {
+    if (disabled) return;
+    const dayDeltas = {
+      ArrowRight: 1,
+      ArrowLeft: -1,
+      ArrowDown: 7,
+      ArrowUp: -7,
+    };
+    if (dayDeltas[e.key] !== undefined) {
+      e.preventDefault();
+      if (!isOpen) {
+        openPopup();
+        return;
+      }
+      setMonthYearOpen(false);
+      moveFocusedDate(dayDeltas[e.key]);
+      return;
+    }
+    if (e.key === 'Enter' && isOpen && focusedDate) {
+      e.preventDefault();
+      handleSelectCell({
+        year: focusedDate.getFullYear(),
+        month: focusedDate.getMonth(),
+        day: focusedDate.getDate(),
+      });
+    }
   };
 
   const handleSelectToday = () => {
@@ -216,10 +281,22 @@ export default function DatePicker({
   const displayText = formatDateDisplay(value);
 
   return (
-    <div ref={containerRef} className={`relative w-full text-left ${className}`}>
+    <div
+      ref={containerRef}
+      onBlur={(e) => {
+        if (containerRef.current && !containerRef.current.contains(e.relatedTarget)) {
+          pointerInteractingRef.current = false;
+          closePopup();
+        }
+      }}
+      className={`relative w-full text-left ${className}`}
+    >
       {label && (
         <label
           htmlFor={inputId}
+          onPointerDown={() => {
+            pointerInteractingRef.current = true;
+          }}
           className="block text-xs font-semibold text-[#241b52] mb-1.5 select-none"
         >
           {label}
@@ -232,11 +309,29 @@ export default function DatePicker({
         id={inputId}
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setIsOpen((prev) => !prev)}
-        className={`w-full h-11 px-3.5 rounded-xl border bg-white flex items-center justify-between gap-2 text-sm transition cursor-pointer ${
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        onPointerDown={() => {
+          pointerInteractingRef.current = true;
+        }}
+        onFocus={() => {
+          if (disabled || pointerInteractingRef.current) return;
+          openPopup();
+        }}
+        onClick={() => {
+          pointerInteractingRef.current = false;
+          if (disabled) return;
+          if (isOpen) {
+            closePopup();
+          } else {
+            openPopup();
+          }
+        }}
+        onKeyDown={handleTriggerKeyDown}
+        className={`w-full h-11 px-3.5 rounded-xl border bg-white flex items-center justify-between gap-2 text-sm transition cursor-pointer focus:outline-none ${
           isOpen
             ? 'border-[#6f57d2] ring-2 ring-[#6f57d2]/15'
-            : 'border-[#dcd7f3] hover:border-[#b7adeb]'
+            : 'border-[#dcd7f3] hover:border-[#b7adeb] focus-visible:border-[#6f57d2] focus-visible:ring-2 focus-visible:ring-[#6f57d2]/15'
         } ${disabled ? 'opacity-50 cursor-not-allowed bg-[#faf9ff]' : ''} ${buttonClassName}`}
       >
         <span className="flex items-center gap-2 min-w-0">
@@ -257,6 +352,7 @@ export default function DatePicker({
               tabIndex={-1}
               onClick={(e) => {
                 e.stopPropagation();
+                pointerInteractingRef.current = false;
                 onChange?.('');
               }}
               aria-label="Clear date"
@@ -275,6 +371,7 @@ export default function DatePicker({
 
       {isOpen && (
         <div
+          onMouseDown={(e) => e.preventDefault()}
           className={`absolute left-0 z-50 w-[290px] sm:w-[306px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#eceaf6] bg-white p-3.5 shadow-2xl select-none ${
             dropUp ? 'bottom-full mb-2' : 'top-full mt-2'
           } ${popupClassName}`}
@@ -283,6 +380,7 @@ export default function DatePicker({
           <div className="flex items-center justify-between mb-2.5">
             <button
               type="button"
+              tabIndex={-1}
               onClick={() => setViewDate(new Date(currentYear, currentMonth - 1, 1))}
               aria-label="Previous month"
               className="flex h-7 w-7 items-center justify-center rounded-lg text-[#5a527a] hover:bg-[#f4f2ff] hover:text-[#241b52] transition cursor-pointer"
@@ -292,6 +390,7 @@ export default function DatePicker({
 
             <button
               type="button"
+              tabIndex={-1}
               onClick={() => setMonthYearOpen((prev) => !prev)}
               className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-semibold text-[#241b52] hover:bg-[#f4f2ff] transition cursor-pointer"
             >
@@ -307,6 +406,7 @@ export default function DatePicker({
 
             <button
               type="button"
+              tabIndex={-1}
               onClick={() => setViewDate(new Date(currentYear, currentMonth + 1, 1))}
               aria-label="Next month"
               className="flex h-7 w-7 items-center justify-center rounded-lg text-[#5a527a] hover:bg-[#f4f2ff] hover:text-[#241b52] transition cursor-pointer"
@@ -320,6 +420,7 @@ export default function DatePicker({
               <div className="flex items-center justify-between rounded-xl border border-[#eceaf6] bg-[#faf9ff] px-2.5 py-1.5">
                 <button
                   type="button"
+                  tabIndex={-1}
                   onClick={() => setViewDate(new Date(currentYear - 1, currentMonth, 1))}
                   aria-label="Previous year"
                   className="rounded-lg p-1 text-[#5a527a] hover:bg-white hover:text-[#241b52] transition cursor-pointer"
@@ -329,6 +430,7 @@ export default function DatePicker({
                 <span className="text-xs font-bold text-[#241b52]">{currentYear}</span>
                 <button
                   type="button"
+                  tabIndex={-1}
                   onClick={() => setViewDate(new Date(currentYear + 1, currentMonth, 1))}
                   aria-label="Next year"
                   className="rounded-lg p-1 text-[#5a527a] hover:bg-white hover:text-[#241b52] transition cursor-pointer"
@@ -344,6 +446,7 @@ export default function DatePicker({
                     <button
                       key={labelMonth}
                       type="button"
+                      tabIndex={-1}
                       onClick={() => {
                         setViewDate(new Date(currentYear, idx, 1));
                         setMonthYearOpen(false);
@@ -375,11 +478,13 @@ export default function DatePicker({
                   const isDisabled = isCellDisabled(cell);
                   const isSelected = isCellSelected(cell);
                   const isToday = isCellToday(cell);
+                  const isHighlighted = !isDisabled && isCellFocused(cell);
 
                   return (
                     <button
                       key={`${cell.year}-${cell.month}-${cell.day}-${idx}`}
                       type="button"
+                      tabIndex={-1}
                       disabled={isDisabled}
                       onClick={() => handleSelectCell(cell)}
                       className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-xs transition ${
@@ -392,7 +497,7 @@ export default function DatePicker({
                               : isToday
                                 ? 'bg-[#eae8ff] text-[#6f57d2] font-bold hover:bg-[#dcd7f3] cursor-pointer'
                                 : 'text-[#241b52] hover:bg-[#f4f2ff] cursor-pointer'
-                      }`}
+                      } ${isHighlighted && !isSelected ? 'ring-2 ring-[#6f57d2]/60' : ''}`}
                     >
                       {cell.day}
                     </button>
@@ -406,6 +511,7 @@ export default function DatePicker({
           <div className="mt-3 pt-2.5 border-t border-[#eceaf6] flex items-center justify-between">
             <button
               type="button"
+              tabIndex={-1}
               onClick={() => {
                 onChange?.('');
                 closePopup();
@@ -418,6 +524,7 @@ export default function DatePicker({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={handleSelectToday}
                 className="rounded-lg border border-[#dcd7f3] bg-[#faf9ff] px-2.5 py-1 text-xs font-medium text-[#241b52] hover:bg-[#eae8ff] transition cursor-pointer"
               >
@@ -425,6 +532,7 @@ export default function DatePicker({
               </button>
               <button
                 type="button"
+                tabIndex={-1}
                 onClick={closePopup}
                 className="rounded-lg border border-[#eceaf6] bg-white px-2.5 py-1 text-xs font-medium text-[#5a527a] hover:bg-[#f7f5ff] hover:text-[#241b52] transition cursor-pointer"
               >

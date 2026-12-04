@@ -1,9 +1,18 @@
 import PropTypes from 'prop-types';
-import {
-  formatBreakdownRate,
-  formatBreakdownValue,
-  formatBreakdownWeight,
-} from '../../../../../shared/utils/productPricing';
+import { formatBreakdownWeight } from '../../../../../shared/utils/productPricing';
+import { formatPriceWithDecimals } from '../../../utils/currency';
+import { useCurrency } from '../../../contexts/CurrencyContext';
+
+function formatBreakdownValue(val) {
+  if (val === undefined || val === null || val === '' || Number.isNaN(Number(val))) return '-';
+  if (Number(val) === 0) return '-';
+  return formatPriceWithDecimals(val, '-');
+}
+
+function formatBreakdownRate(val, unit = 'g') {
+  const formatted = formatBreakdownValue(val);
+  return formatted === '-' ? '-' : `${formatted}/${unit}`;
+}
 
 /**
  * Expandable itemized price breakup table displaying Metals, Gemstones,
@@ -16,6 +25,7 @@ export default function ProductPriceBreakup({
   isSilver = false,
   isColorStone = false,
 }) {
+  useCurrency();
   if (!priceBreakup) return null;
 
   const metalLabel =

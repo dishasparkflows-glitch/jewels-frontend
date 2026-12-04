@@ -112,7 +112,7 @@ const formatStoreAddress = (loc = {}) => {
 
 export default function Stores() {
   const { brandName, settings } = useStoreSettings();
-  const showStoresOnStorefront = settings?.store?.showOnStorefront !== false;
+  const showStoresOnStorefront = settings?.featureFlags?.showStoreLocator !== false;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [statesSummary, setStatesSummary] = useState({ totalStores: 0, totalStates: 0, states: [] });

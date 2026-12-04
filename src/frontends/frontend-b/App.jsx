@@ -5,6 +5,7 @@ import { HiOutlineX } from 'react-icons/hi';
 import './styles/index.css';
 import { AuthProvider } from './contexts/AuthContext';
 import { BootstrapProvider } from './contexts/BootstrapContext';
+import { CurrencyProvider } from './contexts/CurrencyContext';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import CustomDesign from './pages/CustomDesign';
@@ -14,6 +15,9 @@ import Register from './pages/Register';
 import ContactUs from './pages/ContactUs';
 import Wishlist from './pages/Wishlist';
 import Cart from './pages/Cart';
+import Checkout from './pages/Checkout';
+import OrderSuccess from './pages/OrderSuccess';
+import OrderFailed from './pages/OrderFailed';
 import Profile from './pages/Profile';
 import Stores from './pages/Stores';
 import SeasonalEffectOverlay from './components/SeasonalEffectOverlay';
@@ -45,6 +49,7 @@ export default function App({ storeSettings, bootstrapData }) {
   return (
     <div className="frontend-b" style={themeStyle}>
       <BootstrapProvider value={bootstrapData}>
+      <CurrencyProvider storeSettings={storeSettings}>
       <AuthProvider>
         <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <ScrollToTop />
@@ -130,6 +135,9 @@ export default function App({ storeSettings, bootstrapData }) {
             <Route path="/contact" element={<ContactUs storeSettings={storeSettings} />} />
             <Route path="/wishlist" element={<Wishlist storeSettings={storeSettings} />} />
             <Route path="/cart" element={<Cart storeSettings={storeSettings} />} />
+            <Route path="/checkout" element={<Checkout storeSettings={storeSettings} />} />
+            <Route path="/order-success" element={<OrderSuccess storeSettings={storeSettings} />} />
+            <Route path="/order-failed" element={<OrderFailed storeSettings={storeSettings} />} />
             <Route path="/login" element={<Login storeSettings={storeSettings} />} />
             <Route path="/register" element={<Register storeSettings={storeSettings} />} />
             <Route path="/profile" element={<Profile storeSettings={storeSettings} />} />
@@ -138,6 +146,7 @@ export default function App({ storeSettings, bootstrapData }) {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
+      </CurrencyProvider>
       </BootstrapProvider>
     </div>
   );

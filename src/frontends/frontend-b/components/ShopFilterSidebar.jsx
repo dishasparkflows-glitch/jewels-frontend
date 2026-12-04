@@ -8,6 +8,7 @@ import {
   HiOutlineX,
 } from 'react-icons/hi';
 import { formatInr } from '../utils/media';
+import { useCurrency } from '../contexts/CurrencyContext';
 
 function ShapeSilhouette({ name = '', code = '' }) {
   const lower = String(code || name).toLowerCase();
@@ -284,6 +285,7 @@ export default function ShopFilterSidebar({
   filtersActive = false,
   currentCategoryParam = '',
 }) {
+  useCurrency();
   const minPrice = params.get('minPrice') || '';
   const maxPrice = params.get('maxPrice') || '';
   const priceRangesParam = params.get('priceRanges') || '';

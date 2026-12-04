@@ -4,6 +4,9 @@ import { HiOutlineTag, HiChevronDown, HiOutlineDuplicate } from 'react-icons/hi'
 import { FaCheck } from 'react-icons/fa6';
 import toast from 'react-hot-toast';
 
+const THEME_ACCENT = 'var(--btn-primary-bg, #8b6f4e)';
+const themeMix = (pct, base = '#ffffff') => `color-mix(in srgb, ${THEME_ACCENT} ${pct}%, ${base})`;
+
 /**
  * Luxury ticket-styled Available Offers accordion with coupon copying
  */
@@ -25,10 +28,18 @@ export default function ProductOffersSection({ coupons = [], defaultOpen = true 
   };
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-[#E8DEC9] bg-gradient-to-br from-[#FCFAF6] via-[#FDFCF9] to-[#F7F2E8] p-2.5 sm:p-3 shadow-[0_2px_10px_rgba(139,111,78,0.05)] transition-all">
+    <div
+      className="relative overflow-hidden rounded-xl border p-2.5 sm:p-3 transition-all"
+      style={{
+        borderColor: themeMix(24),
+        backgroundImage: `linear-gradient(135deg, ${themeMix(3)}, #ffffff 55%, ${themeMix(7)})`,
+        boxShadow: `0 2px 10px ${themeMix(8, 'transparent')}`,
+      }}
+    >
       {/* Celestial 8-Point Diamond Starburst Watermark */}
       <svg
-        className="absolute -top-2 -right-2 w-14 h-14 text-[#C19B65]/30 pointer-events-none select-none"
+        className="absolute -top-2 -right-2 w-14 h-14 pointer-events-none select-none"
+        style={{ color: themeMix(30, 'transparent') }}
         viewBox="0 0 100 100"
         fill="none"
       >
@@ -111,11 +122,18 @@ export default function ProductOffersSection({ coupons = [], defaultOpen = true 
               return (
                 <div
                   key={c._id || code || idx}
-                  className="relative group bg-white/95 hover:bg-white rounded-lg border border-[#EDE3D3] hover:border-[#8b6f4e]/50 px-2.5 py-2 transition-all duration-200 shadow-2xs hover:shadow-xs"
+                  className="relative group bg-white/95 hover:bg-white rounded-lg border px-2.5 py-2 transition-all duration-200 shadow-2xs hover:shadow-xs"
+                  style={{ borderColor: themeMix(20) }}
                 >
                   {/* Perforated Voucher Ticket Notches (Left & Right) */}
-                  <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#f8f3ea] border-r border-[#EDE3D3] pointer-events-none" />
-                  <div className="absolute -right-1 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#f8f3ea] border-l border-[#EDE3D3] pointer-events-none" />
+                  <div
+                    className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full border-r pointer-events-none"
+                    style={{ backgroundColor: themeMix(6), borderColor: themeMix(20) }}
+                  />
+                  <div
+                    className="absolute -right-1 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full border-l pointer-events-none"
+                    style={{ backgroundColor: themeMix(6), borderColor: themeMix(20) }}
+                  />
 
                   <div className="flex items-center justify-between gap-2.5 px-0.5">
                     {/* Left: Code badge + Discount value + optional Min Order / Description */}
@@ -125,11 +143,16 @@ export default function ProductOffersSection({ coupons = [], defaultOpen = true 
                         <button
                           type="button"
                           onClick={() => handleCopyCoupon(code)}
-                          className="group/badge relative inline-flex items-center gap-1 px-2 py-0.5 rounded border border-dashed border-[#C5A880] bg-[#FAF5EE] hover:bg-[#F3EAD9] text-[#785934] font-mono font-bold text-[11px] tracking-wider cursor-pointer hover:border-[#8b6f4e] transition-all select-all shadow-2xs shrink-0"
+                          className="group/badge relative inline-flex items-center gap-1 px-2 py-0.5 rounded border border-dashed font-mono font-bold text-[11px] tracking-wider cursor-pointer hover:brightness-95 transition-all select-all shadow-2xs shrink-0"
+                          style={{
+                            borderColor: themeMix(45),
+                            backgroundColor: themeMix(8),
+                            color: THEME_ACCENT,
+                          }}
                           title="Click to copy coupon code"
                         >
                           <span>{code}</span>
-                          <HiOutlineDuplicate className="w-3 h-3 text-[#8b6f4e] opacity-60 group-hover/badge:opacity-100 transition-opacity" />
+                          <HiOutlineDuplicate className="w-3 h-3 opacity-60 group-hover/badge:opacity-100 transition-opacity" />
                         </button>
 
                         {/* Discount Highlight */}

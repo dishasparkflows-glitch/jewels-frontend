@@ -551,9 +551,6 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                     <p className="text-xs font-medium text-[#241b52]">
                       Click or drag reference images here to upload
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#7c749d]">
-                      PNG, JPG or WEBP up to 12MB per file
-                    </p>
                   </div>
 
                   {images.length > 0 && (

@@ -20,7 +20,7 @@ export default function RevealSection({ children, className = '', delayMs = 0 })
           }
         });
       },
-      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px -12px 0px' }
     );
 
     observer.observe(el);

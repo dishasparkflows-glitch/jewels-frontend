@@ -24,7 +24,7 @@ export const defaultStoreSettingsValue = {
 };
 
 const StoreSettingsContext = createContext(defaultStoreSettingsValue);
-const BOOTSTRAP_STORAGE_KEY = 'neirah_storefront_bootstrap_v7';
+const BOOTSTRAP_STORAGE_KEY = 'neirah_storefront_bootstrap_v8';
 
 // Clear legacy cached bootstrap versions that may contain stale settings
 if (typeof window !== 'undefined') {
@@ -35,6 +35,7 @@ if (typeof window !== 'undefined') {
     sessionStorage.removeItem('neirah_storefront_bootstrap_v4');
     sessionStorage.removeItem('neirah_storefront_bootstrap_v5');
     sessionStorage.removeItem('neirah_storefront_bootstrap_v6');
+    sessionStorage.removeItem('neirah_storefront_bootstrap_v7');
   } catch {
     /* ignore */
   }
@@ -70,22 +71,7 @@ export function StoreSettingsProvider({ children }) {
   const applyBootstrapData = useCallback((data) => {
     if (!data) return;
     if (data.settings) {
-      setSettings({
-        ...data.settings,
-        birthstones: {
-          showOnStorefront: Boolean(
-            data.settings?.birthstones?.showOnStorefront ?? data.birthstones?.showOnStorefront
-          ),
-        },
-        currency: {
-          showOnStorefront:
-            (data.settings?.currency?.showOnStorefront ?? data.currency?.showOnStorefront) !== false,
-        },
-        store: {
-          showOnStorefront:
-            (data.settings?.store?.showOnStorefront ?? data.store?.showOnStorefront) !== false,
-        },
-      });
+      setSettings(data.settings);
     }
     if (data.websiteConfig) setWebsiteConfig(data.websiteConfig);
     if (Array.isArray(data.categories)) setCategories(data.categories);

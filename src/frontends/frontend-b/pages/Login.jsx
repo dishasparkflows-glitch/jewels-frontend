@@ -6,7 +6,6 @@ import {
   HiOutlineEyeOff,
   HiOutlineLockClosed,
   HiOutlineMail,
-  HiOutlineSparkles,
   HiOutlineShieldCheck,
 } from 'react-icons/hi';
 import { useAuth } from '../contexts/AuthContext';
@@ -133,10 +132,7 @@ export default function Login({ storeSettings }) {
           {/* Left: Form */}
           <section className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-11">
             <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#6f57d2]">
-                {brandName} Member Access
-              </p>
-              <h1 className="fb-brand-font mt-1 text-2xl sm:text-[28px] font-medium text-[#241b52]">
+              <h1 className="fb-brand-font text-2xl sm:text-[28px] font-medium text-[#241b52]">
                 Welcome Back
               </h1>
               <p className="mt-1.5 text-xs sm:text-[13px] text-[#5a527a]">
@@ -231,7 +227,7 @@ export default function Login({ storeSettings }) {
           </section>
 
           {/* Right: Editorial Panel */}
-          <aside className="relative hidden md:flex flex-col justify-between bg-gradient-to-br from-[#241b52] via-[#34276e] to-[#5642a8] p-9 text-white">
+          <aside className="relative hidden md:flex flex-col justify-end bg-gradient-to-br from-[#241b52] via-[#34276e] to-[#5642a8] p-9 text-white">
             {authBannerUrl ? (
               <img
                 src={authBannerUrl}
@@ -239,12 +235,6 @@ export default function Login({ storeSettings }) {
                 className="absolute inset-0 h-full w-full object-cover opacity-35"
               />
             ) : null}
-            <div className="relative z-10 space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#eae8ff]">
-                <HiOutlineSparkles className="h-3.5 w-3.5" />
-                Fine Jewellery Concierge
-              </span>
-            </div>
 
             <div className="relative z-10 space-y-4">
               <h2 className="fb-brand-font text-2xl leading-snug">

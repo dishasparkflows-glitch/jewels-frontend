@@ -18,6 +18,7 @@ import {
 import { addressesAPI, ordersAPI, usersAPI } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
 import { useAuth } from '../contexts/AuthContext';
+import { useCurrency } from '../contexts/CurrencyContext';
 import { formatInr } from '../utils/media';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -64,6 +65,7 @@ export default function Profile({ storeSettings }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, isAuthenticated, logout, updateUserState } = useAuth();
+  useCurrency();
 
   const rawTab = searchParams.get('tab') || 'account';
   const activeTab = ['account', 'orders', 'addresses'].includes(rawTab) ? rawTab : 'account';
