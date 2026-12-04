@@ -899,10 +899,10 @@ export default function ProductDetail() {
     return sortSizesNumerically(sizes);
   }, [sizes]);
 
-  // Category-specific size label (Size (US) for rings, Size otherwise)
+  // Category-specific size label (matches active sizeType rule in category sizingConfig)
   const sizeLabel = useMemo(() => {
-    return getCategorySizeLabel(product?.categoryIds || categoryName);
-  }, [product?.categoryIds, categoryName]);
+    return getCategorySizeLabel(product || categoryName, selectedSize, sortedSizes);
+  }, [product, categoryName, selectedSize, sortedSizes]);
 
   // Base price of variant before size adjustment
   const rawBaseVariantPrice = Number(

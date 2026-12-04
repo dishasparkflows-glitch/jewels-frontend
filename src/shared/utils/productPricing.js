@@ -35,21 +35,89 @@ export const formatBreakdownWeight = (val, unit = 'g') => {
   return `${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${unit}`;
 };
 
-export const extractSizingConfig = (category) => {
-  if (!category) return null;
-  if (category.categoryIds || category.category) {
-    return extractSizingConfig(category.categoryIds) || extractSizingConfig(category.category);
+const collectSizingRules = (source) => {
+  if (!source || typeof source !== 'object') return [];
+  if (Array.isArray(source)) return source.flatMap(collectSizingRules);
+  if (source.categoryIds || source.category) {
+    return [
+      ...collectSizingRules(source.categoryIds),
+      ...collectSizingRules(source.category),
+    ];
   }
-  if (Array.isArray(category)) {
-    const matched = category.find((item) => item && typeof item === 'object' && item.sizingConfig);
-    return matched?.sizingConfig || null;
+  if (source.sizingConfig !== undefined) {
+    if (Array.isArray(source.sizingConfig)) {
+      return source.sizingConfig.filter((r) => r && typeof r === 'object');
+    }
+    if (source.sizingConfig && typeof source.sizingConfig === 'object') {
+      return [source.sizingConfig];
+    }
+    return [];
   }
-  return typeof category === 'object' && category?.sizingConfig ? category.sizingConfig : null;
+  if (source.isScalable !== undefined || source.baseSize !== undefined) {
+    return [source];
+  }
+  return [];
 };
 
-export const getCategorySizeLabel = (category) => {
-  const sizingConfig = extractSizingConfig(category);
+const resolveTargetSizeType = (source, selectedSize = null, sizeList = []) => {
+  if (selectedSize && typeof selectedSize === 'object' && selectedSize.sizeType) {
+    return String(selectedSize.sizeType).trim();
+  }
+
+  const candidates = [
+    ...(Array.isArray(sizeList) ? sizeList : []),
+    ...(Array.isArray(source?.sizes) ? source.sizes : []),
+    ...(Array.isArray(source?.sizeIds) ? source.sizeIds : []),
+  ];
+
+  if (selectedSize) {
+    const targetKey = String(
+      typeof selectedSize === 'object'
+        ? selectedSize._id || selectedSize.id || selectedSize.name || ''
+        : selectedSize
+    );
+    const matched = candidates.find(
+      (s) => s && typeof s === 'object' && String(s._id || s.id || s.name || '') === targetKey
+    );
+    if (matched?.sizeType) return String(matched.sizeType).trim();
+  }
+
+  const firstTyped = candidates.find((s) => s && typeof s === 'object' && s.sizeType);
+  return firstTyped?.sizeType ? String(firstTyped.sizeType).trim() : '';
+};
+
+export const extractSizingConfig = (category, selectedSize = null, sizeList = []) => {
+  const rules = collectSizingRules(category);
+  if (rules.length === 0) return null;
+
+  const targetType = resolveTargetSizeType(category, selectedSize, sizeList).toLowerCase();
+  if (targetType) {
+    const matched = rules.find(
+      (r) => String(r?.sizeType || '').trim().toLowerCase() === targetType
+    );
+    if (matched) return matched;
+  }
+
+  return rules.find((r) => Boolean(r?.isScalable)) || rules[0];
+};
+
+export const getCategorySizeLabel = (category, selectedSize = null, sizeList = []) => {
+  const sizingConfig = extractSizingConfig(category, selectedSize, sizeList);
   return sizingConfig?.sizeLabel || 'Size';
+};
+
+/**
+ * Extracts a numeric size from labels such as "7 In", "2.4 (57.00 mm)", or "2-8 (63.5 mm)".
+ */
+const parseSizeNumericValue = (rawSize) => {
+  const str = String(rawSize || '').trim();
+  if (!str) return NaN;
+  const hyphenDecimalMatch = str.match(/^(\d)-(\d)(?!\d)/);
+  if (hyphenDecimalMatch) {
+    return parseFloat(`${hyphenDecimalMatch[1]}.${hyphenDecimalMatch[2]}`);
+  }
+  const match = str.match(/(\d+(?:\.\d+)?)/);
+  return match ? parseFloat(match[1]) : parseFloat(str);
 };
 
 export const sortSizesNumerically = (sizes = []) => {
@@ -57,8 +125,10 @@ export const sortSizesNumerically = (sizes = []) => {
   return [...sizes].sort((a, b) => {
     const strA = typeof a === 'object' ? a?.name || '' : String(a || '');
     const strB = typeof b === 'object' ? b?.name || '' : String(b || '');
-    const numA = parseFloat(strA.match(/\d+(\.\d+)?/)?.[0] || 0);
-    const numB = parseFloat(strB.match(/\d+(\.\d+)?/)?.[0] || 0);
+    const parsedA = parseSizeNumericValue(strA);
+    const parsedB = parseSizeNumericValue(strB);
+    const numA = Number.isFinite(parsedA) ? parsedA : 0;
+    const numB = Number.isFinite(parsedB) ? parsedB : 0;
     if (numA !== numB) return numA - numB;
     return strA.localeCompare(strB, undefined, { numeric: true });
   });
@@ -73,7 +143,7 @@ export const calculateSizeAdjustedMetalWeight = ({
   const baseWeightNum = Number(baseMetalWeight) || 0;
   if (baseWeightNum <= 0 || !selectedSize) return baseWeightNum;
 
-  const sizing = extractSizingConfig(category);
+  const sizing = extractSizingConfig(category, selectedSize, sizeList);
   if (!sizing?.isScalable) return baseWeightNum;
 
   let sizeNameStr = '';
@@ -88,11 +158,11 @@ export const calculateSizeAdjustedMetalWeight = ({
     sizeNameStr = String(selectedSize);
   }
 
-  const match = String(sizeNameStr || '').match(/(\d+(?:\.\d+)?)/);
-  const sizeNum = match ? parseFloat(match[1]) : parseFloat(sizeNameStr);
+  const sizeNum = parseSizeNumericValue(sizeNameStr);
   const baseSize = Number(sizing.baseSize);
   const stepSize = Number(sizing.stepSize) || 1;
   const pctPerStep = Number(sizing.percentPerStep) || 0;
+
   if (!Number.isFinite(sizeNum) || !Number.isFinite(baseSize) || pctPerStep <= 0) {
     return baseWeightNum;
   }

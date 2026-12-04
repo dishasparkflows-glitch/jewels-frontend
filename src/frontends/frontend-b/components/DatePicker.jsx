@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   HiOutlineCalendar,
   HiOutlineChevronDown,
@@ -7,6 +8,10 @@ import {
   HiOutlineX,
 } from 'react-icons/hi';
 import { formatDateToISO } from '../utils/date';
+
+const POPUP_MAX_WIDTH = 312;
+const POPUP_ESTIMATED_HEIGHT = 336;
+const VIEWPORT_MARGIN = 12;
 
 const MONTH_NAMES = [
   'January',
@@ -69,7 +74,7 @@ export default function DatePicker({
   const inputId = id || generatedId;
 
   const [isOpen, setIsOpen] = useState(false);
-  const [dropUp, setDropUp] = useState(direction === 'up');
+  const [popupStyle, setPopupStyle] = useState({});
   const [monthYearOpen, setMonthYearOpen] = useState(false);
   const [focusedDate, setFocusedDate] = useState(() => parseLocalDate(value) || parseLocalDate(minDate) || new Date());
 
@@ -82,6 +87,7 @@ export default function DatePicker({
 
   const containerRef = useRef(null);
   const triggerRef = useRef(null);
+  const popupRef = useRef(null);
   const pointerInteractingRef = useRef(false);
 
   useEffect(() => {
@@ -92,23 +98,59 @@ export default function DatePicker({
     }
   }, [value]);
 
-  // Auto-position above or below trigger depending on viewport space
-  useEffect(() => {
-    if (direction === 'up') {
-      setDropUp(true);
-      return;
-    }
-    if (direction === 'down') {
-      setDropUp(false);
-      return;
-    }
-    if (!isOpen || !triggerRef.current) return;
+  const updatePopupPosition = useCallback(() => {
+    const triggerEl = triggerRef.current;
+    if (!triggerEl) return;
 
-    const rect = triggerRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
-    setDropUp(spaceBelow < 340 && spaceAbove > spaceBelow);
-  }, [isOpen, direction]);
+    const rect = triggerEl.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isMobile = vw < 640;
+
+    const popupWidth = isMobile
+      ? Math.min(Math.max(rect.width, 280), vw - VIEWPORT_MARGIN * 2)
+      : Math.min(POPUP_MAX_WIDTH, vw - VIEWPORT_MARGIN * 2);
+
+    const left = Math.max(
+      VIEWPORT_MARGIN,
+      Math.min(rect.left, vw - popupWidth - VIEWPORT_MARGIN)
+    );
+
+    const spaceBelow = vh - rect.bottom - VIEWPORT_MARGIN;
+    const spaceAbove = rect.top - VIEWPORT_MARGIN;
+    const shouldDropUp =
+      direction === 'up' ||
+      (direction !== 'down' && spaceBelow < POPUP_ESTIMATED_HEIGHT && spaceAbove > spaceBelow);
+
+    if (shouldDropUp) {
+      setPopupStyle({
+        position: 'fixed',
+        left,
+        bottom: Math.max(VIEWPORT_MARGIN, vh - rect.top + 8),
+        width: popupWidth,
+        maxHeight: Math.max(220, spaceAbove - 8),
+      });
+    } else {
+      setPopupStyle({
+        position: 'fixed',
+        left,
+        top: Math.max(VIEWPORT_MARGIN, rect.bottom + 8),
+        width: popupWidth,
+        maxHeight: Math.max(220, spaceBelow - 8),
+      });
+    }
+  }, [direction]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return undefined;
+    updatePopupPosition();
+    window.addEventListener('resize', updatePopupPosition);
+    window.addEventListener('scroll', updatePopupPosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePopupPosition);
+      window.removeEventListener('scroll', updatePopupPosition, true);
+    };
+  }, [isOpen, updatePopupPosition]);
 
   const closePopup = useCallback(() => {
     setIsOpen(false);
@@ -131,7 +173,9 @@ export default function DatePicker({
   useEffect(() => {
     if (!isOpen) return undefined;
     const onPointerDown = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const inTrigger = containerRef.current?.contains(e.target);
+      const inPopup = popupRef.current?.contains(e.target);
+      if (!inTrigger && !inPopup) {
         closePopup();
       }
     };
@@ -284,7 +328,10 @@ export default function DatePicker({
     <div
       ref={containerRef}
       onBlur={(e) => {
-        if (containerRef.current && !containerRef.current.contains(e.relatedTarget)) {
+        const nextFocus = e.relatedTarget;
+        const inTrigger = containerRef.current?.contains(nextFocus);
+        const inPopup = popupRef.current?.contains(nextFocus);
+        if (!inTrigger && !inPopup) {
           pointerInteractingRef.current = false;
           closePopup();
         }
@@ -369,13 +416,16 @@ export default function DatePicker({
         </span>
       </button>
 
-      {isOpen && (
-        <div
-          onMouseDown={(e) => e.preventDefault()}
-          className={`absolute left-0 z-50 w-[290px] sm:w-[306px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#eceaf6] bg-white p-3.5 shadow-2xl select-none ${
-            dropUp ? 'bottom-full mb-2' : 'top-full mt-2'
-          } ${popupClassName}`}
-        >
+      {isOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="frontend-b">
+            <div
+              ref={popupRef}
+              style={popupStyle}
+              onMouseDown={(e) => e.preventDefault()}
+              className={`z-[70] overflow-y-auto rounded-2xl border border-[#eceaf6] bg-white p-3.5 shadow-2xl select-none ${popupClassName}`}
+            >
           {/* Calendar Header */}
           <div className="flex items-center justify-between mb-2.5">
             <button
@@ -540,8 +590,10 @@ export default function DatePicker({
               </button>
             </div>
           </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

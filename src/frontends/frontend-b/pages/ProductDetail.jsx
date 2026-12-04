@@ -664,6 +664,7 @@ export default function ProductDetail({ storeSettings }) {
       product,
       selectedVariant,
       selectedSize: selectedSizeObj,
+      sizeList: sortedSizes,
       selectedPurity,
       selectedQuality,
       selectedCarat,
@@ -676,6 +677,7 @@ export default function ProductDetail({ storeSettings }) {
     isDiamond,
     selectedVariant,
     selectedSizeObj,
+    sortedSizes,
     selectedPurity,
     selectedColor,
     selectedQuality,
@@ -816,7 +818,9 @@ export default function ProductDetail({ storeSettings }) {
       return;
     }
     if (sortedSizes.length > 0 && !selectedSize) {
-      toast.error(`Please select a ${getSizeLabel(product).toLowerCase()}`);
+      toast.error(
+        `Please select a ${getSizeLabel(product, selectedSizeObj, sortedSizes).toLowerCase()}`
+      );
       return;
     }
 

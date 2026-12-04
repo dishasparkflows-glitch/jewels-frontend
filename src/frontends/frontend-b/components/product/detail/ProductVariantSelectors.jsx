@@ -205,7 +205,7 @@ export default function ProductVariantSelectors({
         <div className="py-3.5">
           <div className="flex items-center justify-between text-xs mb-2">
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6b638d]">
-              {getCategorySizeLabel(product)}
+              {getCategorySizeLabel(product, selectedSize, sortedSizes)}
             </span>
             {product?.sizeChart?.url && (
               <button
