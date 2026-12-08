@@ -1,0 +1,589 @@
+import { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  HiOutlineAdjustments,
+  HiOutlineCalendar,
+  HiOutlineChevronLeft,
+  HiOutlineChevronRight,
+  HiOutlineCube,
+  HiOutlineEye,
+  HiOutlineSearch,
+  HiOutlineShoppingBag,
+  HiOutlineShoppingCart,
+  HiOutlineStar,
+  HiOutlineX,
+} from 'react-icons/hi';
+import { extractCartItemSpecs, formatInrExact } from '../../utils/cartSpecs';
+import { getOrderItemProductPath } from '../../utils/media';
+import {
+  formatOrderDateTime,
+  getStatusBadgeMeta,
+  resolveOrderItemImage,
+  resolveOrderItemSku,
+} from './orderHelpers';
+
+const STATUS_TABS = [
+  { key: 'all', label: 'All Orders' },
+  { key: 'pending', label: 'Pending' },
+  { key: 'processing', label: 'Processing' },
+  { key: 'delivered', label: 'Delivered' },
+  { key: 'cancelled', label: 'Cancelled' },
+];
+
+function getPageNumbers(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  if (start > 2) pages.push('...');
+  for (let i = start; i <= end; i += 1) pages.push(i);
+  if (end < totalPages - 1) pages.push('...');
+  pages.push(totalPages);
+  return pages;
+}
+
+export default function ProfileOrdersSection({
+  orders,
+  loadingOrders,
+  orderPage,
+  orderLimit,
+  orderPagination,
+  statusCounts,
+  statusFilter,
+  searchQuery,
+  sortBy,
+  paymentFilter,
+  onStatusChange,
+  onSearchChange,
+  onSortChange,
+  onPaymentFilterChange,
+  onResetFilters,
+  onPageChange,
+  onLimitChange,
+  onViewDetails,
+  onWriteReview,
+  onBuyAgain,
+  reorderingId,
+}) {
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (filterRef.current && !filterRef.current.contains(e.target)) {
+        setFilterOpen(false);
+      }
+    };
+    if (filterOpen) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [filterOpen]);
+
+  const totalDocs = orderPagination?.totalDocs ?? orders.length;
+  const totalPages = orderPagination?.totalPages ?? 1;
+  const activeFilterCount = (sortBy !== 'newest' ? 1 : 0) + (paymentFilter !== 'all' ? 1 : 0);
+
+  return (
+    <div className="space-y-4">
+      {/* Top Heading + Search Input */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+        <div>
+          <h1 className="fb-brand-font text-2xl sm:text-[26px] font-semibold text-[#241b52] leading-tight">
+            My Orders
+          </h1>
+          <p className="text-xs text-[#5a527a] mt-0.5">
+            Track, manage and buy again from your past orders.
+          </p>
+        </div>
+
+        <div className="relative w-full sm:w-80">
+          <HiOutlineSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7b739c]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search by order number, product or SKU..."
+            className="h-10 w-full rounded-full border border-[#dcd7f3] bg-white pl-10 pr-8 text-xs text-[#241b52] placeholder:text-[#8d86aa] focus:border-[#6f57d2] focus:outline-none shadow-2xs transition"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#7b739c] hover:text-[#241b52] cursor-pointer"
+            >
+              <HiOutlineX className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Status Tabs + Filter Button */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e1f5]">
+        <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
+          {STATUS_TABS.map((tab) => {
+            const count = statusCounts?.[tab.key] ?? 0;
+            const active = statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => onStatusChange(tab.key)}
+                className={`relative whitespace-nowrap pb-3 text-xs sm:text-[13px] transition-colors cursor-pointer ${
+                  active
+                    ? 'font-semibold text-[#241b52]'
+                    : 'font-medium text-[#5a527a] hover:text-[#241b52]'
+                }`}
+              >
+                <span>
+                  {tab.label} ({count})
+                </span>
+                {active && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#241b52]" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Filter Popover Trigger */}
+        <div className="relative pb-2" ref={filterRef}>
+          <button
+            type="button"
+            onClick={() => setFilterOpen((o) => !o)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              activeFilterCount > 0 || filterOpen
+                ? 'border-[#6f57d2] bg-[#f4f2ff] text-[#241b52]'
+                : 'border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2]'
+            }`}
+          >
+            <HiOutlineAdjustments className="h-3.5 w-3.5 text-[#6f57d2]" />
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#241b52] text-[10px] font-bold text-white">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {filterOpen && (
+            <div className="absolute right-0 top-full mt-1.5 z-30 w-64 rounded-2xl border border-[#dcd7f3] bg-white p-4 shadow-xl space-y-3.5">
+              <div>
+                <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[#5a527a] mb-1.5">
+                  Sort Orders By
+                </label>
+                <select
+                  value={sortBy}
+                  onChange={(e) => onSortChange(e.target.value)}
+                  className="h-9 w-full rounded-xl border border-[#dcd7f3] bg-white px-2.5 text-xs text-[#241b52] focus:border-[#6f57d2] focus:outline-none"
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                  <option value="amount_desc">Amount: High to Low</option>
+                  <option value="amount_asc">Amount: Low to High</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[#5a527a] mb-1.5">
+                  Payment Method
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { value: 'all', label: 'All' },
+                    { value: 'online', label: 'Online' },
+                    { value: 'cod', label: 'COD' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => onPaymentFilterChange(opt.value)}
+                      className={`rounded-lg border py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                        paymentFilter === opt.value
+                          ? 'border-[#241b52] bg-[#241b52] text-white'
+                          : 'border-[#dcd7f3] bg-white text-[#241b52] hover:bg-[#f4f2ff]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-1 border-t border-[#f0eef9]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetFilters();
+                    setFilterOpen(false);
+                  }}
+                  className="text-[11px] font-semibold text-[#6f57d2] hover:underline cursor-pointer"
+                >
+                  Reset all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterOpen(false)}
+                  className="rounded-lg bg-[#241b52] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Orders List / Loading / Empty State */}
+      {loadingOrders && orders.length === 0 ? (
+        <div className="space-y-4">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="rounded-2xl border border-[#eceaf6] bg-white p-5 space-y-3 animate-pulse"
+            >
+              <div className="flex justify-between">
+                <div className="h-4 w-44 rounded bg-[#eeecf8]" />
+                <div className="h-4 w-24 rounded bg-[#eeecf8]" />
+              </div>
+              <div className="h-16 rounded-xl bg-[#faf9ff]" />
+            </div>
+          ))}
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="rounded-2xl border border-[#eceaf6] bg-white py-14 px-6 text-center space-y-3 shadow-2xs">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f4f2ff] text-[#6f57d2]">
+            <HiOutlineCube className="h-7 w-7" />
+          </div>
+          <h3 className="text-sm font-semibold text-[#241b52]">
+            {searchQuery || statusFilter !== 'all' || paymentFilter !== 'all'
+              ? 'No matching orders found'
+              : 'No orders placed yet'}
+          </h3>
+          <p className="text-xs text-[#5a527a] max-w-sm mx-auto">
+            {searchQuery || statusFilter !== 'all' || paymentFilter !== 'all'
+              ? 'Try clearing your search or switching status filters to view more orders.'
+              : 'Explore our certified jewellery collections and place your first order.'}
+          </p>
+          {searchQuery || statusFilter !== 'all' || paymentFilter !== 'all' ? (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="inline-block rounded-full border border-[#dcd7f3] bg-white px-5 py-2 text-xs font-semibold text-[#241b52] hover:bg-[#f4f2ff] transition cursor-pointer"
+            >
+              Clear Filters
+            </button>
+          ) : (
+            <Link
+              to="/shop"
+              className="inline-block rounded-full bg-[#241b52] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#3a2e78] transition"
+            >
+              Start Shopping
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className={`space-y-4 transition-opacity ${loadingOrders ? 'opacity-65' : ''}`}>
+          {orders.map((ord) => {
+            const ordId = ord._id || ord.id;
+            const orderStatus = String(ord.orderStatus || ord.status || 'pending').toLowerCase();
+            const badge = getStatusBadgeMeta(orderStatus);
+            const BadgeIcon = badge.Icon;
+            const placedDate = formatOrderDateTime(
+              ord.meta?.createdAt || ord.orderTimeline?.placed?.at || ord.createdAt
+            );
+            const orderTotal = ord.pricing?.total ?? ord.totalAmount ?? ord.total ?? 0;
+            const items = Array.isArray(ord.items) ? ord.items : [];
+            const isDelivered = ['delivered', 'completed'].includes(orderStatus);
+            const isCancelled = ['cancelled', 'failed'].includes(orderStatus);
+
+            return (
+              <article
+                key={ordId}
+                className="overflow-hidden rounded-2xl border border-[#eceaf6] bg-white shadow-2xs hover:border-[#cfc7ee] transition-colors"
+              >
+                {/* Order Card Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0eef9] bg-[#faf9ff]/80 px-4 sm:px-5 py-3">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="inline-flex items-center gap-2 text-xs sm:text-[13px] font-semibold text-[#241b52]">
+                      <HiOutlineCube className="h-4 w-4 text-[#6f57d2] shrink-0" />
+                      <span>
+                        Order #{ord.orderNumber || String(ordId).slice(-6).toUpperCase()}
+                      </span>
+                    </span>
+                    {placedDate && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs text-[#5a527a]">
+                        <HiOutlineCalendar className="h-3.5 w-3.5 text-[#8d86aa] shrink-0" />
+                        <span>{placedDate}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-4 ml-auto">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.className}`}
+                    >
+                      <BadgeIcon className="h-3.5 w-3.5" />
+                      <span>{badge.label}</span>
+                    </span>
+
+                    <div className="border-l border-[#e6e2f5] pl-4 text-right leading-tight">
+                      <span className="block text-[10.5px] text-[#5a527a]">Order Total</span>
+                      <span className="text-xs sm:text-sm font-bold text-[#241b52] tabular-nums">
+                        {formatInrExact(orderTotal)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Order Items */}
+                <div className="divide-y divide-[#f2f0fa] px-4 sm:px-5">
+                  {items.map((item, idx) => {
+                    const productLink = getOrderItemProductPath(item);
+                    const imageUrl = resolveOrderItemImage(item);
+                    const sku = resolveOrderItemSku(item);
+                    const refDoc =
+                      item.refId && typeof item.refId === 'object' ? item.refId : null;
+                    const title =
+                      item.title || item.name || refDoc?.basicInfo?.title || 'Jewellery Item';
+                    const specs = extractCartItemSpecs({
+                      ...(refDoc || {}),
+                      ...item,
+                    });
+                    const metalLabel =
+                      specs.metalDisplay || item.selectedMetal || '';
+                    const colorLabel = specs.metalColor || '';
+                    const caratVal = specs.caratDisplay || refDoc?.carat || '';
+                    const sizeVal = specs.sizeDisplay || item.selectedSize || '';
+                    const itemPrice =
+                      item.totalItemPrice ?? Number(item.price || 0) * Number(item.quantity || 1);
+
+                    return (
+                      <div
+                        key={item._id || idx}
+                        className="py-3.5 sm:py-4 flex items-start justify-between gap-4"
+                      >
+                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                          <div className="h-16 w-16 sm:h-[74px] sm:w-[74px] shrink-0 overflow-hidden rounded-xl border border-[#eceaf6] bg-[#faf9ff] p-1.5 flex items-center justify-center">
+                            {productLink ? (
+                              <Link
+                                to={productLink}
+                                className="flex h-full w-full items-center justify-center hover:opacity-90 transition"
+                              >
+                                {imageUrl ? (
+                                  <img
+                                    src={imageUrl}
+                                    alt={title}
+                                    className="h-full w-full object-contain"
+                                  />
+                                ) : (
+                                  <HiOutlineShoppingBag className="h-6 w-6 text-[#b4add2]" />
+                                )}
+                              </Link>
+                            ) : imageUrl ? (
+                              <img
+                                src={imageUrl}
+                                alt={title}
+                                className="h-full w-full object-contain"
+                              />
+                            ) : (
+                              <HiOutlineShoppingBag className="h-6 w-6 text-[#b4add2]" />
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1 space-y-1">
+                            {productLink ? (
+                              <Link
+                                to={productLink}
+                                className="block line-clamp-2 text-xs sm:text-[13.5px] font-semibold leading-snug text-[#241b52] hover:text-[#6f57d2] transition"
+                              >
+                                {title}
+                              </Link>
+                            ) : (
+                              <p className="line-clamp-2 text-xs sm:text-[13.5px] font-semibold leading-snug text-[#241b52]">
+                                {title}
+                              </p>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[#5a527a]">
+                              {sku && (
+                                <span>
+                                  SKU: <span className="font-medium text-[#241b52]">{sku}</span>
+                                </span>
+                              )}
+                              <span>
+                                Qty:{' '}
+                                <span className="font-medium text-[#241b52]">
+                                  {item.quantity || 1}
+                                </span>
+                              </span>
+                            </div>
+
+                            {(metalLabel || colorLabel || caratVal || sizeVal) && (
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[#5a527a]">
+                                {metalLabel && (
+                                  <span>
+                                    Metal:{' '}
+                                    <span className="font-semibold text-[#241b52]">
+                                      {metalLabel}
+                                    </span>
+                                  </span>
+                                )}
+                                {colorLabel && colorLabel !== metalLabel && (
+                                  <span>
+                                    Color:{' '}
+                                    <span className="font-semibold text-[#241b52]">
+                                      {colorLabel}
+                                    </span>
+                                  </span>
+                                )}
+                                {caratVal && (
+                                  <span>
+                                    Carat:{' '}
+                                    <span className="font-semibold text-[#241b52]">{caratVal}</span>
+                                  </span>
+                                )}
+                                {sizeVal && (
+                                  <span>
+                                    Size:{' '}
+                                    <span className="font-semibold text-[#241b52]">{sizeVal}</span>
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-right leading-tight pt-0.5">
+                          <span className="block text-[10.5px] text-[#5a527a]">Item Price</span>
+                          <span className="text-xs sm:text-sm font-bold text-[#241b52] tabular-nums">
+                            {formatInrExact(itemPrice)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Action Footer Bar */}
+                <div className="flex flex-wrap items-center justify-end gap-2.5 px-4 sm:px-5 pb-4 pt-1">
+                  {isDelivered && (
+                    <button
+                      type="button"
+                      onClick={() => items[0] && onWriteReview(items[0], ord)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white px-4 py-1.5 text-xs font-semibold text-[#241b52] hover:bg-[#f4f2ff] hover:border-[#6f57d2] transition cursor-pointer"
+                    >
+                      <HiOutlineStar className="h-3.5 w-3.5 text-[#6f57d2]" />
+                      <span>Write Review</span>
+                    </button>
+                  )}
+
+                  {!isCancelled && (
+                    <button
+                      type="button"
+                      disabled={reorderingId === ordId}
+                      onClick={() => onBuyAgain(ord)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#241b52] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3a2e78] disabled:opacity-60 transition cursor-pointer"
+                    >
+                      <HiOutlineShoppingCart
+                        className={`h-3.5 w-3.5 ${reorderingId === ordId ? 'animate-spin' : ''}`}
+                      />
+                      <span>{reorderingId === ordId ? 'Adding…' : 'Buy Again'}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => onViewDetails(ord)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white px-4 py-1.5 text-xs font-semibold text-[#241b52] hover:bg-[#f4f2ff] hover:border-[#6f57d2] transition cursor-pointer"
+                  >
+                    <HiOutlineEye className="h-3.5 w-3.5 text-[#5a527a]" />
+                    <span>View Details</span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pagination Bar */}
+      {totalDocs > 0 && (totalPages > 1 || totalDocs > 5) && (
+        <nav
+          aria-label="Orders pagination"
+          className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#eceaf6] bg-white px-4 sm:px-5 py-3 shadow-2xs"
+        >
+          <p className="text-xs text-[#5a527a]">
+            Showing{' '}
+            <span className="font-semibold text-[#241b52]">
+              {Math.min((orderPage - 1) * orderLimit + 1, totalDocs)} –{' '}
+              {Math.min(orderPage * orderLimit, totalDocs)}
+            </span>{' '}
+            of <span className="font-semibold text-[#241b52]">{totalDocs}</span> orders
+          </p>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onPageChange(orderPage - 1)}
+              disabled={orderPage <= 1 || loadingOrders}
+              aria-label="Previous page"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2] disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+            >
+              <HiOutlineChevronLeft className="h-4 w-4" />
+            </button>
+
+            {getPageNumbers(orderPage, totalPages).map((pageNum, idx) =>
+              pageNum === '...' ? (
+                <span key={`ellipsis-${idx}`} className="px-1.5 text-xs text-[#8d86aa] select-none">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => onPageChange(pageNum)}
+                  disabled={loadingOrders}
+                  className={`inline-flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition cursor-pointer ${
+                    pageNum === orderPage
+                      ? 'bg-[#241b52] text-white shadow-2xs'
+                      : 'border border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2]'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              onClick={() => onPageChange(orderPage + 1)}
+              disabled={orderPage >= totalPages || loadingOrders}
+              aria-label="Next page"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2] disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+            >
+              <HiOutlineChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs text-[#5a527a]">
+            <span>Per page:</span>
+            <select
+              value={orderLimit}
+              onChange={(e) => onLimitChange(Number(e.target.value) || 5)}
+              aria-label="Orders per page"
+              className="h-8 rounded-lg border border-[#dcd7f3] bg-white px-2.5 text-xs font-semibold text-[#241b52] focus:border-[#6f57d2] focus:outline-none cursor-pointer"
+            >
+              <option value={5}>5</option>
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+            </select>
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}

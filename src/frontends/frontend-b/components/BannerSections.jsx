@@ -149,9 +149,6 @@ export default function BannerSections({ allBanners = [] }) {
         <RevealSection>
         <section className="space-y-6">
           <div className="text-center space-y-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#6f57d2]">
-              Curated For You
-            </p>
             <h2 className="fb-brand-font text-2xl sm:text-3xl font-medium text-[#241b52]">
               Signature Collections
             </h2>

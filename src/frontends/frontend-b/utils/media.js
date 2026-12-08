@@ -207,6 +207,23 @@ export function getProductDetailPath(item) {
   return code ? `/product/${encodeURIComponent(code)}` : '/shop';
 }
 
+/**
+ * Resolves the storefront product detail path for an order line item.
+ */
+export function getOrderItemProductPath(item) {
+  if (!item) return null;
+  const refDoc = item.refId && typeof item.refId === 'object' ? item.refId : null;
+  const target =
+    refDoc?.basicInfo?.slug ||
+    refDoc?.sku ||
+    item.sku ||
+    item.slug ||
+    refDoc?._id ||
+    (typeof item.refId === 'string' ? item.refId : null) ||
+    item.id;
+  return target ? `/product/${encodeURIComponent(target)}` : null;
+}
+
 export function formatInr(value) {
   return formatPrice(value, 0, 2, formatPrice(0, 0, 0, '₹0'));
 }
@@ -227,4 +244,25 @@ export function resolveWhatsAppNumber(storeSettings) {
     }
   }
   return '';
+}
+
+/**
+ * Extracts and normalizes an optional review image URL; returns '' when absent.
+ */
+export function getReviewImageUrl(rev) {
+  const raw =
+    rev?.image?.url ||
+    rev?.image?.src ||
+    (typeof rev?.image === 'string' ? rev.image : '') ||
+    rev?.review?.image?.url ||
+    (typeof rev?.review?.image === 'string' ? rev.review.image : '') ||
+    '';
+  const trimmed = String(raw).trim();
+  if (!trimmed || isVideoUrl(trimmed)) return '';
+  if (/^(https?:\/\/|blob:|data:)/i.test(trimmed)) return trimmed;
+  const backendBase = (import.meta.env.VITE_API_URL).replace(
+    /\/api\/?$/,
+    ''
+  );
+  return `${backendBase}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
 }

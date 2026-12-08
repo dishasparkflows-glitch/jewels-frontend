@@ -4,24 +4,53 @@ import toast from 'react-hot-toast';
 import {
   HiOutlineCheck,
   HiOutlineCube,
-  HiOutlineDocumentText,
+  HiOutlineHeart,
   HiOutlineHome,
   HiOutlineLocationMarker,
   HiOutlineLogout,
   HiOutlineOfficeBuilding,
   HiOutlinePencilAlt,
   HiOutlinePlus,
+  HiOutlineRefresh,
+  HiOutlineShoppingBag,
   HiOutlineTrash,
   HiOutlineUser,
   HiOutlineX,
 } from 'react-icons/hi';
-import { addressesAPI, ordersAPI, usersAPI } from '../../../shared/api/services';
+import {
+  addressesAPI,
+  cartAPI,
+  ordersAPI,
+  usersAPI,
+  wishlistAPI,
+} from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
-import { formatInr } from '../utils/media';
+import {
+  formatInr,
+  getProductDetailPath,
+  getProductPrice,
+  getProductPrimaryImage,
+  getProductTitle,
+} from '../utils/media';
+import {
+  fetchCartSWR,
+  fetchWishlistSWR,
+  readCachedWishlist,
+  writeWishlistCache,
+} from '../utils/storefrontCache';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import ProfileOrdersSection from '../components/profile/ProfileOrdersSection';
+import {
+  formatOrderDateTime,
+  getStatusBadgeMeta,
+} from '../components/profile/orderHelpers';
+import {
+  OrderDetailsModal,
+  WriteReviewModal,
+} from '../components/profile/ProfileOrderModals';
 
 const EMPTY_ADDRESS = {
   type: 'home',
@@ -36,29 +65,11 @@ const EMPTY_ADDRESS = {
   isDefault: false,
 };
 
-function formatDateTime(val) {
-  if (!val) return '';
-  try {
-    const d = new Date(val);
-    if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
-  }
-}
-
-function getOrderStatusStyle(status) {
-  const s = String(status || 'pending').toLowerCase();
-  if (['delivered', 'completed'].includes(s)) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (['cancelled', 'failed', 'refunded'].includes(s)) return 'bg-rose-50 text-rose-700 border-rose-200';
-  if (['shipped', 'out_for_delivery', 'processing', 'confirmed'].includes(s)) {
-    return 'bg-[#f4f2ff] text-[#6f57d2] border-[#dcd7f3]';
-  }
-  return 'bg-amber-50 text-amber-700 border-amber-200';
+function normalizeTab(rawTab) {
+  const t = String(rawTab || 'account').toLowerCase();
+  if (t === 'profile') return 'account';
+  if (['account', 'orders', 'returns', 'wishlist', 'addresses'].includes(t)) return t;
+  return 'account';
 }
 
 export default function Profile({ storeSettings }) {
@@ -67,14 +78,14 @@ export default function Profile({ storeSettings }) {
   const { user, isAuthenticated, logout, updateUserState } = useAuth();
   useCurrency();
 
-  const rawTab = searchParams.get('tab') || 'account';
-  const activeTab = ['account', 'orders', 'addresses'].includes(rawTab) ? rawTab : 'account';
+  const activeTab = normalizeTab(searchParams.get('tab'));
 
   const setTab = (nextTab) => {
-    if (nextTab === 'account') {
+    const normalized = normalizeTab(nextTab);
+    if (normalized === 'account') {
       setSearchParams({});
     } else {
-      setSearchParams({ tab: nextTab });
+      setSearchParams({ tab: normalized });
     }
   };
 
@@ -102,9 +113,46 @@ export default function Profile({ storeSettings }) {
     }
   }, [user]);
 
-  // Orders state
+  // Orders & filtering/pagination state
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
+  const [orderPage, setOrderPage] = useState(1);
+  const [orderLimit, setOrderLimit] = useState(5);
+  const [orderPagination, setOrderPagination] = useState({
+    totalDocs: 0,
+    totalPages: 1,
+    page: 1,
+    limit: 5,
+  });
+  const [statusCounts, setStatusCounts] = useState({
+    all: 0,
+    pending: 0,
+    processing: 0,
+    delivered: 0,
+    cancelled: 0,
+    returned: 0,
+  });
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [paymentFilter, setPaymentFilter] = useState('all');
+
+  // Order actions / modals
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [reviewState, setReviewState] = useState(null); // { order, item }
+  const [reorderingId, setReorderingId] = useState(null);
+
+  // Returns state
+  const [returnedOrders, setReturnedOrders] = useState([]);
+  const [loadingReturns, setLoadingReturns] = useState(false);
+
+  // Wishlist state
+  const [wishlistItems, setWishlistItems] = useState(() =>
+    isAuthenticated ? readCachedWishlist() : []
+  );
+  const [loadingWishlist, setLoadingWishlist] = useState(false);
+  const [removingWishlistId, setRemovingWishlistId] = useState('');
 
   // Addresses state
   const [addresses, setAddresses] = useState([]);
@@ -116,17 +164,92 @@ export default function Profile({ storeSettings }) {
   const [deleteTargetAddress, setDeleteTargetAddress] = useState(null);
   const [deletingAddress, setDeletingAddress] = useState(false);
 
+  // Debounce order search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const fetchOrders = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
       setLoadingOrders(true);
-      const res = await ordersAPI.getMyOrders({ page: 1, limit: 20 });
-      const list = res?.data?.data?.items || res?.data?.items || res?.data?.data || [];
-      setOrders(Array.isArray(list) ? list : []);
+      const params = {
+        page: orderPage,
+        limit: orderLimit,
+      };
+      if (statusFilter && statusFilter !== 'all') {
+        params.orderStatus = statusFilter;
+      }
+      if (debouncedSearch) {
+        params.search = debouncedSearch;
+      }
+      if (sortBy && sortBy !== 'newest') {
+        params.sortBy = sortBy;
+      }
+      if (paymentFilter && paymentFilter !== 'all') {
+        params.paymentMethod = paymentFilter;
+      }
+
+      const res = await ordersAPI.getMyOrders(params);
+      const payload = res?.data?.data || res?.data || {};
+      const list = payload?.items || res?.data?.items || [];
+      const safeList = Array.isArray(list) ? list : [];
+      const meta = payload?.pagination || res?.data?.pagination;
+
+      setOrders(safeList);
+      setOrderPagination({
+        totalDocs: meta?.totalDocs ?? meta?.total ?? safeList.length,
+        totalPages: meta?.totalPages ?? 1,
+        page: meta?.page ?? meta?.currentPage ?? orderPage,
+        limit: meta?.limit ?? orderLimit,
+      });
+
+      if (payload?.statusCounts) {
+        setStatusCounts(payload.statusCounts);
+      }
     } catch {
       setOrders([]);
     } finally {
       setLoadingOrders(false);
+    }
+  }, [isAuthenticated, orderPage, orderLimit, statusFilter, debouncedSearch, sortBy, paymentFilter]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    fetchOrders();
+  }, [isAuthenticated, fetchOrders]);
+
+  const fetchReturns = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      setLoadingReturns(true);
+      const res = await ordersAPI.getMyOrders({
+        page: 1,
+        limit: 20,
+        orderStatus: 'returned',
+      });
+      const list = res?.data?.data?.items || res?.data?.items || [];
+      setReturnedOrders(Array.isArray(list) ? list : []);
+    } catch {
+      setReturnedOrders([]);
+    } finally {
+      setLoadingReturns(false);
+    }
+  }, [isAuthenticated]);
+
+  const fetchWishlist = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      if (readCachedWishlist().length === 0) setLoadingWishlist(true);
+      const items = await fetchWishlistSWR();
+      setWishlistItems(Array.isArray(items) ? items : []);
+    } catch {
+      setWishlistItems([]);
+    } finally {
+      setLoadingWishlist(false);
     }
   }, [isAuthenticated]);
 
@@ -146,13 +269,153 @@ export default function Profile({ storeSettings }) {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    fetchOrders();
     fetchAddresses();
-  }, [isAuthenticated, fetchOrders, fetchAddresses]);
+  }, [isAuthenticated, fetchAddresses]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (activeTab === 'returns') {
+      fetchReturns();
+    } else if (activeTab === 'wishlist') {
+      fetchWishlist();
+    }
+  }, [isAuthenticated, activeTab, fetchReturns, fetchWishlist]);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
+
+  // Order filters & pagination handlers
+  const handleStatusChange = (nextStatus) => {
+    setStatusFilter(nextStatus);
+    setOrderPage(1);
+  };
+
+  const handleSearchChange = (val) => {
+    setSearchQuery(val);
+    setOrderPage(1);
+  };
+
+  const handleSortChange = (nextSort) => {
+    setSortBy(nextSort);
+    setOrderPage(1);
+  };
+
+  const handlePaymentFilterChange = (nextPayment) => {
+    setPaymentFilter(nextPayment);
+    setOrderPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setStatusFilter('all');
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setSortBy('newest');
+    setPaymentFilter('all');
+    setOrderPage(1);
+  };
+
+  const handleOrderPageChange = (nextPage) => {
+    if (
+      loadingOrders ||
+      nextPage < 1 ||
+      nextPage > (orderPagination.totalPages || 1) ||
+      nextPage === orderPage
+    ) {
+      return;
+    }
+    setOrderPage(nextPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOrderLimitChange = (nextLimit) => {
+    setOrderLimit(Number(nextLimit) || 5);
+    setOrderPage(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBuyAgain = async (order) => {
+    const items = Array.isArray(order?.items) ? order.items : [];
+    if (items.length === 0) {
+      toast.error('No items found in this order');
+      return;
+    }
+
+    const ordId = order._id || order.id;
+    try {
+      setReorderingId(ordId);
+      let addedCount = 0;
+
+      for (const item of items) {
+        const refDoc = item.refId && typeof item.refId === 'object' ? item.refId : null;
+        const refId =
+          refDoc?._id ||
+          (typeof item.refId === 'string' ? item.refId : '') ||
+          item.productId?._id ||
+          (typeof item.productId === 'string' ? item.productId : '');
+
+        if (!refId) continue;
+
+        const qty = Math.max(1, Number(item.quantity) || 1);
+        const unitPrice = Number(item.price) || 0;
+        await cartAPI.add({
+          refId,
+          quantity: qty,
+          price: unitPrice,
+          totalItemPrice: Number(item.totalItemPrice) || unitPrice * qty,
+          selectedMetal: item.selectedMetal || '',
+          selectedSize: item.selectedSize || '',
+          selectedAttributes: item.selectedAttributes || undefined,
+        });
+        addedCount += 1;
+      }
+
+      if (addedCount === 0) {
+        toast.error('Could not add order items to your cart.');
+        return;
+      }
+
+      const cartData = await fetchCartSWR({ force: true }).catch(() => null);
+      window.dispatchEvent(
+        new CustomEvent('cart:updated', {
+          detail: { totalItems: cartData?.totalItems },
+        })
+      );
+      toast.success(
+        addedCount === 1
+          ? 'Item added to your cart!'
+          : `${addedCount} items added to your cart!`
+      );
+      navigate('/cart');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not add items to cart.');
+    } finally {
+      setReorderingId(null);
+    }
+  };
+
+  const handleRemoveWishlistItem = async (id) => {
+    if (!id || removingWishlistId) return;
+    try {
+      setRemovingWishlistId(id);
+      await wishlistAPI.remove(id);
+      const next = wishlistItems.filter(
+        (it) => String(it?.refId || it?._id || it?.id || '') !== String(id)
+      );
+      setWishlistItems(next);
+      writeWishlistCache(next);
+      window.dispatchEvent(
+        new CustomEvent('wishlist:updated', {
+          detail: { wishlistCount: next.length, source: 'profile-wishlist' },
+        })
+      );
+      toast.success('Removed from wishlist');
+    } catch {
+      toast.error('Could not remove item from wishlist');
+    } finally {
+      setRemovingWishlistId('');
+    }
+  };
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -260,408 +523,561 @@ export default function Profile({ storeSettings }) {
     }
   };
 
-  const handleDownloadInvoice = async (order) => {
-    try {
-      const res = await ordersAPI.downloadInvoice(order._id);
-      const blob = new Blob([res.data], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `invoice-${order.orderNumber || order._id}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      toast.error('Invoice is not available yet');
-    }
-  };
-
+  const firstName = user?.profile?.firstName || '';
   const fullName =
     [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ') ||
     'Valued Customer';
-  const initials = (user?.profile?.firstName || user?.auth?.email || 'U').charAt(0).toUpperCase();
+  const greetingName = firstName || fullName;
+  const initials = (firstName || user?.auth?.email || 'U').charAt(0).toUpperCase();
+  const totalOrdersCount = statusCounts.all || orderPagination.totalDocs || orders.length;
+
+  const sidebarItems = [
+    { id: 'account', label: 'My Profile', icon: HiOutlineUser },
+    { id: 'orders', label: 'My Orders', icon: HiOutlineCube, badge: totalOrdersCount },
+    {
+      id: 'returns',
+      label: 'Returns & Refunds',
+      icon: HiOutlineRefresh,
+      badge: statusCounts.returned || 0,
+    },
+    { id: 'wishlist', label: 'Wishlist', icon: HiOutlineHeart, badge: wishlistItems.length || 0 },
+    { id: 'addresses', label: 'Address Book', icon: HiOutlineLocationMarker },
+  ];
 
   return (
     <div className="frontend-b flex flex-col min-h-screen">
       <Header storeSettings={storeSettings} />
 
-      <main className="flex-1 bg-[#faf9ff] py-8 sm:py-10">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-10 space-y-6">
-          {/* Top Account Header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs">
-            <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#dcd7f3] bg-[#f4f2ff] text-xl font-bold text-[#241b52]">
-                {initials}
+      <main className="flex-1 bg-[#faf9ff] py-7 sm:py-10">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* ─── Left Account Sidebar ─────────────────────────────── */}
+            <aside className="lg:col-span-3 rounded-2xl border border-[#eceaf6] bg-white p-4 shadow-2xs space-y-4 lg:sticky lg:top-24">
+              <div className="flex items-center gap-3 pb-3.5 border-b border-[#f0eef9]">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#241b52] text-sm font-bold text-white">
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#241b52]">
+                    Hello, {greetingName}
+                  </p>
+                  {user?.auth?.email && (
+                    <p className="truncate text-[11px] text-[#5a527a]">{user.auth.email}</p>
+                  )}
+                </div>
               </div>
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
-                  My Account
-                </p>
-                <h1 className="text-lg sm:text-xl font-semibold text-[#241b52]">{fullName}</h1>
-                {user?.auth?.email && (
-                  <p className="text-xs text-[#5a527a]">{user.auth.email}</p>
-                )}
-              </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                logout();
-                navigate('/');
-              }}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#f7d6d3] bg-[#fdf2f1] px-4 py-2 text-xs font-semibold text-[#c2413a] hover:bg-[#fae6e4] transition cursor-pointer"
-            >
-              <HiOutlineLogout className="h-4 w-4" />
-              Sign Out
-            </button>
-          </div>
+              <nav className="space-y-1" aria-label="Account navigation">
+                {sidebarItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={`flex w-full items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? 'bg-[#241b52] text-white shadow-2xs'
+                          : 'text-[#463f63] hover:bg-[#f4f2ff] hover:text-[#241b52]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-[#6f57d2]'}`}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {Number(item.badge) > 0 && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
+                            active
+                              ? 'bg-white/20 text-white'
+                              : 'bg-[#f4f2ff] text-[#241b52] border border-[#dcd7f3]'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
 
-          {/* Navigation Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {[
-              { id: 'account', label: 'My Account & Orders', icon: HiOutlineUser },
-              { id: 'orders', label: `Orders (${orders.length})`, icon: HiOutlineCube },
-              { id: 'addresses', label: `Addresses (${addresses.length})`, icon: HiOutlineLocationMarker },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
+              <div className="pt-2 border-t border-[#f0eef9]">
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() => setTab(tab.id)}
-                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
-                    active
-                      ? 'bg-[#241b52] text-white shadow-xs'
-                      : 'border border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2]'
-                  }`}
+                  onClick={() => {
+                    logout();
+                    navigate('/');
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#c2413a] hover:bg-[#fdf2f1] transition cursor-pointer"
                 >
-                  <Icon className="h-4 w-4" />
-                  {tab.label}
+                  <HiOutlineLogout className="h-4 w-4 shrink-0" />
+                  <span>Logout</span>
                 </button>
-              );
-            })}
-          </div>
-
-          {/* Account Overview + Profile Editor */}
-          {activeTab === 'account' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <form
-                onSubmit={handleSaveProfile}
-                className="lg:col-span-7 rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4"
-              >
-                <h2 className="text-sm font-semibold text-[#241b52]">Profile Details</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
-                      First Name
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.firstName}
-                      onChange={(e) => setProfileForm((p) => ({ ...p, firstName: e.target.value }))}
-                      className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#241b52] focus:border-[#6f57d2] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
-                      Last Name
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.lastName}
-                      onChange={(e) => setProfileForm((p) => ({ ...p, lastName: e.target.value }))}
-                      className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#241b52] focus:border-[#6f57d2] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
-                      Phone
-                    </label>
-                    <PhoneInput
-                      variant="lavender"
-                      size="md"
-                      value={profileForm.phone}
-                      countryCode={profileForm.countryCode}
-                      onChange={(phone) => setProfileForm((p) => ({ ...p, phone }))}
-                      onCountryCodeChange={(countryCode) =>
-                        setProfileForm((p) => ({ ...p, countryCode }))
-                      }
-                      placeholder="Enter phone number"
-                      className="!h-10"
-                      inputClassName="!text-xs !text-[#241b52]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
-                      City / Location
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.location}
-                      onChange={(e) => setProfileForm((p) => ({ ...p, location: e.target.value }))}
-                      className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#241b52] focus:border-[#6f57d2] focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={savingProfile}
-                  className="rounded-full bg-[#241b52] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
-                >
-                  {savingProfile ? 'Saving…' : 'Save Changes'}
-                </button>
-              </form>
-
-              <div className="lg:col-span-5 rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-[#241b52]">Recent Orders</h2>
-                  <button
-                    type="button"
-                    onClick={() => setTab('orders')}
-                    className="text-xs font-semibold text-[#6f57d2] hover:underline cursor-pointer"
-                  >
-                    View all
-                  </button>
-                </div>
-
-                {loadingOrders ? (
-                  <p className="text-xs text-[#5a527a]">Loading orders…</p>
-                ) : orders.length === 0 ? (
-                  <div className="rounded-xl bg-[#faf9ff] p-5 text-center space-y-2">
-                    <p className="text-xs text-[#5a527a]">You have not placed any orders yet.</p>
-                    <Link
-                      to="/shop"
-                      className="inline-block rounded-full bg-[#241b52] px-4 py-1.5 text-[11px] font-semibold text-white"
-                    >
-                      Explore Jewellery
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {orders.slice(0, 3).map((ord) => (
-                      <div
-                        key={ord._id}
-                        className="flex items-center justify-between rounded-xl border border-[#eceaf6] p-3 text-xs"
-                      >
-                        <div>
-                          <p className="font-semibold text-[#241b52]">
-                            #{ord.orderNumber || String(ord._id).slice(-6).toUpperCase()}
-                          </p>
-                          <p className="text-[11px] text-[#5a527a]">
-                            {formatDateTime(ord.createdAt || ord.meta?.createdAt)}
-                          </p>
-                        </div>
-                        <div className="text-right space-y-1">
-                          <p className="font-semibold text-[#241b52]">
-                            {formatInr(ord.pricing?.total ?? ord.totalAmount ?? ord.total ?? 0)}
-                          </p>
-                          <span
-                            className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${getOrderStatusStyle(
-                              ord.status || ord.orderStatus
-                            )}`}
-                          >
-                            {ord.status || ord.orderStatus || 'pending'}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
-            </div>
-          )}
+            </aside>
 
-          {/* Orders Tab */}
-          {activeTab === 'orders' && (
-            <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-              <h2 className="text-sm font-semibold text-[#241b52]">My Orders</h2>
-              {loadingOrders ? (
-                <p className="text-xs text-[#5a527a]">Loading orders…</p>
-              ) : orders.length === 0 ? (
-                <div className="rounded-xl bg-[#faf9ff] py-12 text-center space-y-3">
-                  <HiOutlineCube className="mx-auto h-8 w-8 text-[#8d86aa]" />
-                  <p className="text-xs text-[#5a527a]">No orders placed yet.</p>
-                  <Link
-                    to="/shop"
-                    className="inline-block rounded-full bg-[#241b52] px-5 py-2 text-xs font-semibold text-white"
+            {/* ─── Right Main Content Area ──────────────────────────── */}
+            <section className="lg:col-span-9 min-w-0">
+              {/* TAB 1: MY PROFILE */}
+              {activeTab === 'account' && (
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                  <form
+                    onSubmit={handleSaveProfile}
+                    className="xl:col-span-7 rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4"
                   >
-                    Start Shopping
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {orders.map((ord) => (
-                    <div
-                      key={ord._id}
-                      className="rounded-2xl border border-[#eceaf6] p-4 space-y-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eceaf6] pb-3">
-                        <div>
-                          <p className="text-xs font-semibold text-[#241b52]">
-                            Order #{ord.orderNumber || String(ord._id).slice(-6).toUpperCase()}
-                          </p>
-                          <p className="text-[11px] text-[#5a527a]">
-                            Placed on {formatDateTime(ord.createdAt || ord.meta?.createdAt)}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold capitalize ${getOrderStatusStyle(
-                              ord.status || ord.orderStatus
-                            )}`}
-                          >
-                            {ord.status || ord.orderStatus || 'pending'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadInvoice(ord)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#dcd7f3] px-2.5 py-1 text-[11px] font-medium text-[#241b52] hover:bg-[#f7f5ff] cursor-pointer"
-                          >
-                            <HiOutlineDocumentText className="h-3.5 w-3.5 text-[#6f57d2]" />
-                            Invoice
-                          </button>
-                        </div>
+                    <h2 className="text-sm font-semibold text-[#241b52]">Profile Details</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
+                          First Name
+                        </label>
+                        <input
+                          type="text"
+                          value={profileForm.firstName}
+                          onChange={(e) =>
+                            setProfileForm((p) => ({ ...p, firstName: e.target.value }))
+                          }
+                          className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#241b52] focus:border-[#6f57d2] focus:outline-none"
+                        />
                       </div>
-
-                      <div className="space-y-2">
-                        {(ord.items || []).map((item, idx) => (
-                          <div key={idx} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 text-xs">
-                            <div className="flex items-center gap-3 min-w-0">
-                              {item.image && (
-                                <img
-                                  src={item.image}
-                                  alt={item.title || item.name}
-                                  className="h-11 w-11 rounded-lg border border-[#eceaf6] object-cover shrink-0"
-                                />
-                              )}
-                              <div className="min-w-0">
-                                <p className="truncate font-medium text-[#241b52]">
-                                  {item.title || item.name || item.refId?.basicInfo?.title || 'Jewellery Item'}
-                                </p>
-                                <p className="text-[11px] text-[#5a527a]">
-                                  Qty: {item.quantity || 1}
-                                  {item.selectedMetal ? ` · ${item.selectedMetal}` : ''}
-                                  {item.selectedSize ? ` · Size ${item.selectedSize}` : ''}
-                                </p>
-                              </div>
-                            </div>
-                            <p className="font-semibold text-[#241b52] shrink-0">
-                              {formatInr(item.totalItemPrice ?? item.price ?? 0)}
-                            </p>
-                          </div>
-                        ))}
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
+                          Last Name
+                        </label>
+                        <input
+                          type="text"
+                          value={profileForm.lastName}
+                          onChange={(e) =>
+                            setProfileForm((p) => ({ ...p, lastName: e.target.value }))
+                          }
+                          className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#241b52] focus:border-[#6f57d2] focus:outline-none"
+                        />
                       </div>
-
-                      <div className="flex justify-end border-t border-[#eceaf6] pt-2 text-xs font-semibold text-[#241b52]">
-                        Total: {formatInr(ord.pricing?.total ?? ord.totalAmount ?? ord.total ?? 0)}
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
+                          Phone
+                        </label>
+                        <PhoneInput
+                          variant="lavender"
+                          size="md"
+                          value={profileForm.phone}
+                          countryCode={profileForm.countryCode}
+                          onChange={(phone) => setProfileForm((p) => ({ ...p, phone }))}
+                          onCountryCodeChange={(countryCode) =>
+                            setProfileForm((p) => ({ ...p, countryCode }))
+                          }
+                          placeholder="Enter phone number"
+                          className="!h-10"
+                          inputClassName="!text-xs !text-[#241b52]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
+                          City / Location
+                        </label>
+                        <input
+                          type="text"
+                          value={profileForm.location}
+                          onChange={(e) =>
+                            setProfileForm((p) => ({ ...p, location: e.target.value }))
+                          }
+                          className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#241b52] focus:border-[#6f57d2] focus:outline-none"
+                        />
                       </div>
                     </div>
-                  ))}
+                    <button
+                      type="submit"
+                      disabled={savingProfile}
+                      className="rounded-full bg-[#241b52] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
+                    >
+                      {savingProfile ? 'Saving…' : 'Save Changes'}
+                    </button>
+                  </form>
+
+                  <div className="xl:col-span-5 rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-[#241b52]">Recent Orders</h2>
+                      <button
+                        type="button"
+                        onClick={() => setTab('orders')}
+                        className="text-xs font-semibold text-[#6f57d2] hover:underline cursor-pointer"
+                      >
+                        View all
+                      </button>
+                    </div>
+
+                    {loadingOrders && orders.length === 0 ? (
+                      <p className="text-xs text-[#5a527a]">Loading orders…</p>
+                    ) : orders.length === 0 ? (
+                      <div className="rounded-xl bg-[#faf9ff] p-5 text-center space-y-2">
+                        <p className="text-xs text-[#5a527a]">You have not placed any orders yet.</p>
+                        <Link
+                          to="/shop"
+                          className="inline-block rounded-full bg-[#241b52] px-4 py-1.5 text-[11px] font-semibold text-white"
+                        >
+                          Explore Jewellery
+                        </Link>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {orders.slice(0, 3).map((ord) => {
+                          const badge = getStatusBadgeMeta(ord.orderStatus || ord.status);
+                          return (
+                            <button
+                              key={ord._id}
+                              type="button"
+                              onClick={() => setSelectedOrder(ord)}
+                              className="w-full text-left flex items-center justify-between rounded-xl border border-[#eceaf6] p-3 text-xs hover:border-[#6f57d2]/50 transition cursor-pointer"
+                            >
+                              <div>
+                                <p className="font-semibold text-[#241b52]">
+                                  Order #{ord.orderNumber || String(ord._id).slice(-6).toUpperCase()}
+                                </p>
+                                <p className="text-[11px] text-[#5a527a]">
+                                  {formatOrderDateTime(
+                                    ord.meta?.createdAt ||
+                                      ord.orderTimeline?.placed?.at ||
+                                      ord.createdAt
+                                  )}
+                                </p>
+                              </div>
+                              <div className="text-right space-y-1">
+                                <p className="font-semibold text-[#241b52] tabular-nums">
+                                  {formatInr(ord.pricing?.total ?? ord.totalAmount ?? ord.total ?? 0)}
+                                </p>
+                                <span
+                                  className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
+                                >
+                                  {badge.label}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Addresses Tab */}
-          {activeTab === 'addresses' && (
-            <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-[#241b52]">Saved Addresses</h2>
-                <button
-                  type="button"
-                  onClick={openNewAddressModal}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#241b52] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3a2e78] transition cursor-pointer"
-                >
-                  <HiOutlinePlus className="h-4 w-4" />
-                  Add Address
-                </button>
-              </div>
+              {/* TAB 2: MY ORDERS */}
+              {activeTab === 'orders' && (
+                <ProfileOrdersSection
+                  orders={orders}
+                  loadingOrders={loadingOrders}
+                  orderPage={orderPage}
+                  orderLimit={orderLimit}
+                  orderPagination={orderPagination}
+                  statusCounts={statusCounts}
+                  statusFilter={statusFilter}
+                  searchQuery={searchQuery}
+                  sortBy={sortBy}
+                  paymentFilter={paymentFilter}
+                  onStatusChange={handleStatusChange}
+                  onSearchChange={handleSearchChange}
+                  onSortChange={handleSortChange}
+                  onPaymentFilterChange={handlePaymentFilterChange}
+                  onResetFilters={handleResetFilters}
+                  onPageChange={handleOrderPageChange}
+                  onLimitChange={handleOrderLimitChange}
+                  onViewDetails={(ord) => setSelectedOrder(ord)}
+                  onWriteReview={(item, ord) => setReviewState({ item, order: ord })}
+                  onBuyAgain={handleBuyAgain}
+                  reorderingId={reorderingId}
+                />
+              )}
 
-              {loadingAddresses ? (
-                <p className="text-xs text-[#5a527a]">Loading addresses…</p>
-              ) : addresses.length === 0 ? (
-                <div className="rounded-xl bg-[#faf9ff] py-12 text-center space-y-2">
-                  <HiOutlineLocationMarker className="mx-auto h-8 w-8 text-[#8d86aa]" />
-                  <p className="text-xs text-[#5a527a]">No saved addresses yet.</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {addresses.map((addr) => {
-                    const a = addr?.address || addr || {};
-                    const isDefault = Boolean(addr?.defaults?.isDefault || addr?.isDefault);
-                    const TypeIcon =
-                      String(a.type).toLowerCase() === 'office'
-                        ? HiOutlineOfficeBuilding
-                        : HiOutlineHome;
-                    return (
-                      <div
-                        key={addr._id}
-                        className="rounded-2xl border border-[#eceaf6] p-4 space-y-2.5 flex flex-col justify-between"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#241b52]">
-                              <TypeIcon className="h-4 w-4 text-[#6f57d2]" />
-                              {a.type || 'Home'}
-                            </span>
-                            {isDefault && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#f4f2ff] px-2.5 py-0.5 text-[10px] font-semibold text-[#6f57d2]">
-                                <HiOutlineCheck className="h-3 w-3" />
-                                Default
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-[#241b52] leading-relaxed">
-                            {[a.addressLine, a.street, a.city, a.state, a.pincode, a.country]
-                              .filter(Boolean)
-                              .join(', ')}
-                          </p>
-                          {a.phone && (
+              {/* TAB 3: RETURNS & REFUNDS */}
+              {activeTab === 'returns' && (
+                <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="fb-brand-font text-xl font-semibold text-[#241b52]">
+                        Returns &amp; Refunds
+                      </h2>
+                      <p className="text-xs text-[#5a527a] mt-0.5">
+                        Track your returned orders and refund status.
+                      </p>
+                    </div>
+                  </div>
+
+                  {loadingReturns ? (
+                    <p className="text-xs text-[#5a527a]">Loading returns…</p>
+                  ) : returnedOrders.length === 0 ? (
+                    <div className="rounded-xl bg-[#faf9ff] py-12 text-center space-y-2.5">
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#eae8ff] text-[#6f57d2]">
+                        <HiOutlineRefresh className="h-6 w-6" />
+                      </div>
+                      <p className="text-xs font-semibold text-[#241b52]">
+                        No return or refund requests found
+                      </p>
+                      <p className="text-[11px] text-[#5a527a] max-w-xs mx-auto">
+                        Need help with a recent purchase? Check your order details in My Orders.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {returnedOrders.map((ord) => (
+                        <div
+                          key={ord._id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#eceaf6] p-4 text-xs"
+                        >
+                          <div>
+                            <p className="font-semibold text-[#241b52]">Order #{ord.orderNumber}</p>
                             <p className="text-[11px] text-[#5a527a]">
-                              Phone: {a.countryCode || '+91'} {a.phone}
+                              {formatOrderDateTime(ord.meta?.createdAt || ord.createdAt)}
                             </p>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#eceaf6]">
-                          <button
-                            type="button"
-                            onClick={() => openEditAddressModal(addr)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#dcd7f3] px-2.5 py-1 text-[11px] font-medium text-[#241b52] hover:bg-[#f7f5ff] cursor-pointer"
-                          >
-                            <HiOutlinePencilAlt className="h-3.5 w-3.5" />
-                            Edit
-                          </button>
-                          {!isDefault && (
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <span className="font-bold text-[#241b52]">
+                              {formatInr(ord.pricing?.total ?? 0)}
+                            </span>
                             <button
                               type="button"
-                              onClick={() => handleSetDefaultAddress(addr._id)}
-                              className="rounded-lg border border-[#dcd7f3] px-2.5 py-1 text-[11px] font-medium text-[#6f57d2] hover:bg-[#f7f5ff] cursor-pointer"
+                              onClick={() => setSelectedOrder(ord)}
+                              className="rounded-full border border-[#dcd7f3] px-3.5 py-1.5 text-[11px] font-semibold text-[#241b52] hover:bg-[#f4f2ff] cursor-pointer"
                             >
-                              Set Default
+                              View Details
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTargetAddress(addr)}
-                            className="ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
-                          >
-                            <HiOutlineTrash className="h-3.5 w-3.5" />
-                            Delete
-                          </button>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
+
+              {/* TAB 4: WISHLIST */}
+              {activeTab === 'wishlist' && (
+                <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="fb-brand-font text-xl font-semibold text-[#241b52]">
+                        My Wishlist ({wishlistItems.length})
+                      </h2>
+                      <p className="text-xs text-[#5a527a] mt-0.5">
+                        Saved jewellery pieces you love.
+                      </p>
+                    </div>
+                    <Link
+                      to="/wishlist"
+                      className="rounded-full border border-[#dcd7f3] bg-white px-4 py-2 text-xs font-semibold text-[#241b52] hover:bg-[#f4f2ff] transition"
+                    >
+                      Open Full Wishlist
+                    </Link>
+                  </div>
+
+                  {loadingWishlist ? (
+                    <p className="text-xs text-[#5a527a]">Loading wishlist…</p>
+                  ) : wishlistItems.length === 0 ? (
+                    <div className="rounded-xl bg-[#faf9ff] py-12 text-center space-y-3">
+                      <HiOutlineHeart className="mx-auto h-8 w-8 text-[#8d86aa]" />
+                      <p className="text-xs text-[#5a527a]">Your wishlist is currently empty.</p>
+                      <Link
+                        to="/shop"
+                        className="inline-block rounded-full bg-[#241b52] px-5 py-2 text-xs font-semibold text-white"
+                      >
+                        Explore Jewellery
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                      {wishlistItems.map((item) => {
+                        const id = String(item?.refId || item?._id || item?.id || '');
+                        const title = getProductTitle(item) || 'Jewellery Piece';
+                        const imgUrl = item?.image?.url || item?.image || getProductPrimaryImage(item);
+                        const price = getProductPrice(item);
+                        const path = getProductDetailPath(item);
+
+                        return (
+                          <div
+                            key={id}
+                            className="flex flex-col justify-between rounded-xl border border-[#eceaf6] bg-[#fcfbfe] p-3.5 space-y-3"
+                          >
+                            <Link to={path} className="group space-y-2.5 block">
+                              <div className="aspect-square w-full overflow-hidden rounded-xl border border-[#eceaf6] bg-white p-3 flex items-center justify-center">
+                                {imgUrl ? (
+                                  <img
+                                    src={imgUrl}
+                                    alt={title}
+                                    className="h-full w-full object-contain group-hover:scale-105 transition-transform"
+                                  />
+                                ) : (
+                                  <HiOutlineShoppingBag className="h-7 w-7 text-[#b4add2]" />
+                                )}
+                              </div>
+                              <div>
+                                <p className="line-clamp-2 text-xs font-semibold text-[#241b52] group-hover:text-[#6f57d2] transition">
+                                  {title}
+                                </p>
+                                {price != null && (
+                                  <p className="mt-1 text-xs font-bold text-[#241b52]">
+                                    {formatInr(price)}
+                                  </p>
+                                )}
+                              </div>
+                            </Link>
+
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#f0eef9]">
+                              <Link
+                                to={path}
+                                className="rounded-full bg-[#241b52] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3a2e78] transition"
+                              >
+                                View Piece
+                              </Link>
+                              <button
+                                type="button"
+                                disabled={removingWishlistId === id}
+                                onClick={() => handleRemoveWishlistItem(id)}
+                                className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                                title="Remove from wishlist"
+                              >
+                                <HiOutlineTrash className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 5: ADDRESS BOOK */}
+              {activeTab === 'addresses' && (
+                <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="fb-brand-font text-xl font-semibold text-[#241b52]">
+                        Address Book
+                      </h2>
+                      <p className="text-xs text-[#5a527a] mt-0.5">
+                        Manage your saved delivery and billing addresses.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={openNewAddressModal}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#241b52] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3a2e78] transition cursor-pointer"
+                    >
+                      <HiOutlinePlus className="h-4 w-4" />
+                      Add Address
+                    </button>
+                  </div>
+
+                  {loadingAddresses ? (
+                    <p className="text-xs text-[#5a527a]">Loading addresses…</p>
+                  ) : addresses.length === 0 ? (
+                    <div className="rounded-xl bg-[#faf9ff] py-12 text-center space-y-2">
+                      <HiOutlineLocationMarker className="mx-auto h-8 w-8 text-[#8d86aa]" />
+                      <p className="text-xs text-[#5a527a]">No saved addresses yet.</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {addresses.map((addr) => {
+                        const a = addr?.address || addr || {};
+                        const isDefault = Boolean(addr?.defaults?.isDefault || addr?.isDefault);
+                        const TypeIcon =
+                          String(a.type).toLowerCase() === 'office'
+                            ? HiOutlineOfficeBuilding
+                            : HiOutlineHome;
+                        return (
+                          <div
+                            key={addr._id}
+                            className="rounded-2xl border border-[#eceaf6] p-4 space-y-2.5 flex flex-col justify-between"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#241b52]">
+                                  <TypeIcon className="h-4 w-4 text-[#6f57d2]" />
+                                  {a.type || 'Home'}
+                                </span>
+                                {isDefault && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f4f2ff] px-2.5 py-0.5 text-[10px] font-semibold text-[#6f57d2]">
+                                    <HiOutlineCheck className="h-3 w-3" />
+                                    Default
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-[#241b52] leading-relaxed">
+                                {[a.addressLine, a.street, a.city, a.state, a.pincode, a.country]
+                                  .filter(Boolean)
+                                  .join(', ')}
+                              </p>
+                              {a.phone && (
+                                <p className="text-[11px] text-[#5a527a]">
+                                  Phone: {a.countryCode || '+91'} {a.phone}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#eceaf6]">
+                              <button
+                                type="button"
+                                onClick={() => openEditAddressModal(addr)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#dcd7f3] px-2.5 py-1 text-[11px] font-medium text-[#241b52] hover:bg-[#f7f5ff] cursor-pointer"
+                              >
+                                <HiOutlinePencilAlt className="h-3.5 w-3.5" />
+                                Edit
+                              </button>
+                              {!isDefault && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetDefaultAddress(addr._id)}
+                                  className="rounded-lg border border-[#dcd7f3] px-2.5 py-1 text-[11px] font-medium text-[#6f57d2] hover:bg-[#f7f5ff] cursor-pointer"
+                                >
+                                  Set Default
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTargetAddress(addr)}
+                                className="ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              >
+                                <HiOutlineTrash className="h-3.5 w-3.5" />
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
         </div>
       </main>
 
       <Footer storeSettings={storeSettings} />
+
+      {/* Order Details Modal */}
+      {selectedOrder && (
+        <OrderDetailsModal
+          order={selectedOrder}
+          onClose={() => setSelectedOrder(null)}
+          onWriteReview={(item, ord) => {
+            setSelectedOrder(null);
+            setReviewState({ item, order: ord });
+          }}
+          onBuyAgain={handleBuyAgain}
+          reorderingId={reorderingId}
+        />
+      )}
+
+      {/* Write Review Modal */}
+      {reviewState?.order && reviewState?.item && (
+        <WriteReviewModal
+          reviewOrder={reviewState.order}
+          initialItem={reviewState.item}
+          user={user}
+          onClose={() => setReviewState(null)}
+        />
+      )}
 
       {/* Address Modal */}
       {addressModalOpen && (

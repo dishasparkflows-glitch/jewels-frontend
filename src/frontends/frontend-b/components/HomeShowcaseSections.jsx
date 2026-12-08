@@ -4,7 +4,13 @@ import {
   HiOutlineChevronRight,
   HiStar,
 } from 'react-icons/hi';
-import { formatInr, getProductDetailPath, getProductPrice, getProductTitle } from '../utils/media';
+import {
+  formatInr,
+  getProductDetailPath,
+  getProductPrice,
+  getProductTitle,
+  getReviewImageUrl,
+} from '../utils/media';
 import { useCurrency } from '../contexts/CurrencyContext';
 import ProductCardMedia from './ProductCardMedia';
 import RevealSection from './RevealSection';
@@ -21,6 +27,7 @@ export default function HomeShowcaseSections({
 }) {
   useCurrency();
   const [activeProductTab, setActiveProductTab] = useState('');
+  const [brokenReviewImages, setBrokenReviewImages] = useState({});
 
   const celebrateList = useMemo(
     () => featuredItems.filter((f) => f.display?.type === 'Celebrate'),
@@ -127,9 +134,6 @@ export default function HomeShowcaseSections({
         <RevealSection>
         <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10">
           <div className="relative text-center mb-6">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6f57d2]">
-              Curated Moments
-            </p>
             <h2 className="fb-brand-font text-xl sm:text-2xl font-medium text-[#241b52] mt-0.5">
               Celebrate &amp; Gifting Edits
             </h2>
@@ -259,31 +263,50 @@ export default function HomeShowcaseSections({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {reviews.slice(0, 4).map((rev, idx) => {
               const rating = Math.min(5, Math.max(1, Number(rev.review?.rating || 5)));
+              const reviewKey = rev._id || `rev-${idx}`;
+              const imageUrl = getReviewImageUrl(rev);
+              const showImage = Boolean(imageUrl && !brokenReviewImages[reviewKey]);
+
               return (
                 <div
-                  key={rev._id || idx}
+                  key={reviewKey}
                   style={{ '--fb-stagger-delay': `${idx * 70}ms` }}
                   className="fb-stagger-child flex"
                 >
-                  <article className="group w-full rounded-2xl border border-[#eceaf6] bg-white p-5 shadow-2xs hover:-translate-y-1.5 hover:border-[#6f57d2]/35 hover:shadow-[0_18px_36px_-16px_rgba(36,27,82,0.14)] transition-all duration-300 flex flex-col justify-between gap-3">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-0.5 text-[#f0b429] transition-transform duration-300 origin-left group-hover:scale-105">
-                        {Array.from({ length: rating }).map((_, sIdx) => (
-                          <HiStar key={sIdx} className="h-4 w-4" />
-                        ))}
+                  <article className="group w-full overflow-hidden rounded-2xl border border-[#eceaf6] bg-white shadow-2xs hover:-translate-y-1.5 hover:border-[#6f57d2]/35 hover:shadow-[0_18px_36px_-16px_rgba(36,27,82,0.14)] transition-all duration-300 flex flex-col">
+                    {showImage && (
+                      <div className="h-44 sm:h-48 w-full shrink-0 overflow-hidden bg-[#f7f6fd] border-b border-[#f0eef9]">
+                        <img
+                          src={imageUrl}
+                          alt={rev.review?.title || rev.customer?.name || 'Customer review'}
+                          loading="lazy"
+                          onError={() =>
+                            setBrokenReviewImages((prev) => ({ ...prev, [reviewKey]: true }))
+                          }
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
                       </div>
-                      {rev.review?.title && (
-                        <h3 className="text-xs font-semibold text-[#241b52] group-hover:text-[#6f57d2] transition-colors">
-                          {rev.review.title}
-                        </h3>
-                      )}
-                      <p className="text-xs text-[#5a527a] leading-relaxed line-clamp-3">
-                        &ldquo;{rev.review?.comment}&rdquo;
+                    )}
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-0.5 text-[#f0b429] transition-transform duration-300 origin-left group-hover:scale-105">
+                          {Array.from({ length: rating }).map((_, sIdx) => (
+                            <HiStar key={sIdx} className="h-4 w-4" />
+                          ))}
+                        </div>
+                        {rev.review?.title && (
+                          <h3 className="text-xs font-semibold text-[#241b52] group-hover:text-[#6f57d2] transition-colors">
+                            {rev.review.title}
+                          </h3>
+                        )}
+                        <p className="text-xs text-[#5a527a] leading-relaxed line-clamp-3">
+                          &ldquo;{rev.review?.comment}&rdquo;
+                        </p>
+                      </div>
+                      <p className="text-[11px] font-semibold text-[#241b52]">
+                        — {rev.customer?.name || 'Verified Client'}
                       </p>
                     </div>
-                    <p className="text-[11px] font-semibold text-[#241b52]">
-                      — {rev.customer?.name || 'Verified Client'}
-                    </p>
                   </article>
                 </div>
               );

@@ -44,7 +44,7 @@ function normalizeCurrency(doc) {
 }
 
 export function CurrencyProvider({ children }) {
-  const { settings, currencies: bootstrapCurrencies, loading: settingsLoading } = useStoreSettings();
+  const { settings, currencies: bootstrapCurrencies, defaultCurrency: bootstrapDefaultCurrency, loading: settingsLoading } = useStoreSettings();
   const hasExplicitSetting = typeof settings?.featureFlags?.showCurrency === 'boolean';
   const shouldLoadCurrencies = settings?.featureFlags?.showCurrency !== false;
   const showOnStorefront = hasExplicitSetting
@@ -77,12 +77,22 @@ export function CurrencyProvider({ children }) {
   const selectedCurrency = useMemo(() => {
     if (!showOnStorefront) return defaultInrCurrency;
     if (!currencies.length) return DEFAULT_CURRENCY;
+    // 1. Saved manual customer preference in localStorage takes priority
     const savedMatch = selectedCode
       ? currencies.find((c) => c.code === selectedCode.toUpperCase())
       : null;
     if (savedMatch) return savedMatch;
+
+    // 2. IP-detected defaultCurrency from Currency / Bootstrap API
+    const detectedCode = String(bootstrapDefaultCurrency?.code || '').trim().toUpperCase();
+    if (detectedCode) {
+      const detectedMatch = currencies.find((c) => c.code === detectedCode);
+      if (detectedMatch) return detectedMatch;
+    }
+
+    // 3. Fallback to base INR currency
     return defaultInrCurrency;
-  }, [showOnStorefront, currencies, selectedCode, defaultInrCurrency]);
+  }, [showOnStorefront, currencies, selectedCode, bootstrapDefaultCurrency, defaultInrCurrency]);
 
   useEffect(() => {
     setActiveCurrency(selectedCurrency);

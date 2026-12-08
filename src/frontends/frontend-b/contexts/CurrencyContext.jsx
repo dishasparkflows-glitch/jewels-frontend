@@ -42,6 +42,7 @@ function normalizeCurrency(doc) {
 export function CurrencyProvider({ storeSettings, children }) {
   const bootstrapData = useBootstrapData();
   const [fallbackCurrencies, setFallbackCurrencies] = useState([]);
+  const [fallbackDefaultCurrency, setFallbackDefaultCurrency] = useState(null);
   const [selectedCode, setSelectedCode] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_KEY) || '';
@@ -54,6 +55,7 @@ export function CurrencyProvider({ storeSettings, children }) {
   const bootstrapCurrencies = Array.isArray(bootstrapData?.currencies)
     ? bootstrapData.currencies
     : null;
+  const detectedDefaultCurrency = bootstrapData?.defaultCurrency || fallbackDefaultCurrency;
 
   useEffect(() => {
     if (!showOnStorefront || bootstrapCurrencies) return undefined;
@@ -65,6 +67,9 @@ export function CurrencyProvider({ storeSettings, children }) {
         const list = res?.data?.data || res?.data || [];
         if (Array.isArray(list)) {
           setFallbackCurrencies(list);
+        }
+        if (res?.data?.defaultCurrency) {
+          setFallbackDefaultCurrency(res.data.defaultCurrency);
         }
       })
       .catch(() => {
@@ -95,13 +100,24 @@ export function CurrencyProvider({ storeSettings, children }) {
       setActiveCurrency(defaultInrCurrency);
       return defaultInrCurrency;
     }
+    // 1. Saved manual customer preference in localStorage takes priority
     const matched = selectedCode
       ? currencies.find((c) => c.code === selectedCode.toUpperCase())
       : null;
-    const resolved = matched || defaultInrCurrency;
+    if (matched) {
+      setActiveCurrency(matched);
+      return matched;
+    }
+
+    // 2. IP-detected defaultCurrency from Currency / Bootstrap API
+    const detectedCode = String(detectedDefaultCurrency?.code || '').trim().toUpperCase();
+    const detectedMatch = detectedCode
+      ? currencies.find((c) => c.code === detectedCode)
+      : null;
+    const resolved = detectedMatch || defaultInrCurrency;
     setActiveCurrency(resolved);
     return resolved;
-  }, [showOnStorefront, currencies, selectedCode, defaultInrCurrency]);
+  }, [showOnStorefront, currencies, selectedCode, detectedDefaultCurrency, defaultInrCurrency]);
 
   useEffect(() => {
     setActiveCurrency(selectedCurrency);

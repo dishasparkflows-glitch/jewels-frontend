@@ -2264,6 +2264,7 @@ const Profile = () => {
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 2%, #ffffff)',
                 borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 18%, #e7e5e4)',
+                borderRadius: '16px',
               }}
               className="w-full max-w-2xl lg:max-w-[780px] rounded-2xl shadow-2xl overflow-hidden animate-scale-in my-auto sm:my-4 max-h-[92vh] flex flex-col cursor-default border"
             >

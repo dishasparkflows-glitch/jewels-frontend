@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { HiStar } from 'react-icons/hi';
+import { getReviewImageUrl } from '../../../utils/media';
 
 /**
  * Patron Reviews showcase section.
@@ -8,6 +10,8 @@ export default function ProductReviewsSection({
   reviews = [],
   reviewStats = { total: 0, average: '0.0' },
 }) {
+  const [brokenReviewImages, setBrokenReviewImages] = useState({});
+
   if (!Array.isArray(reviews) || reviews.length === 0) return null;
 
   return (
@@ -27,25 +31,53 @@ export default function ProductReviewsSection({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {reviews.map((rev, idx) => (
-              <article
-                key={rev._id || idx}
-                className="rounded-2xl border border-[#eceaf6] bg-[#faf9ff] p-4 space-y-2"
-              >
-                <div className="flex items-center gap-0.5 text-[#f0b429]">
-                  {Array.from({ length: Number(rev.review?.rating) || 5 }).map((_, i) => (
-                    <HiStar key={i} className="h-3.5 w-3.5" />
-                  ))}
-                </div>
-                {rev.review?.title && (
-                  <h4 className="text-xs font-semibold text-[#241b52]">{rev.review.title}</h4>
-                )}
-                <p className="text-xs text-[#5a527a] leading-relaxed">{rev.review?.comment}</p>
-                <p className="text-[11px] font-semibold text-[#241b52]">
-                  — {rev.customer?.name || 'Verified Patron'}
-                </p>
-              </article>
-            ))}
+            {reviews.map((rev, idx) => {
+              const reviewKey = rev._id || `rev-${idx}`;
+              const imageUrl = getReviewImageUrl(rev);
+              const showImage = Boolean(imageUrl && !brokenReviewImages[reviewKey]);
+
+              return (
+                <article
+                  key={reviewKey}
+                  className="rounded-2xl border border-[#eceaf6] bg-[#faf9ff] p-4 flex flex-col justify-between gap-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-0.5 text-[#f0b429]">
+                      {Array.from({ length: Number(rev.review?.rating) || 5 }).map((_, i) => (
+                        <HiStar key={i} className="h-3.5 w-3.5" />
+                      ))}
+                    </div>
+                    {rev.review?.title && (
+                      <h4 className="text-xs font-semibold text-[#241b52]">{rev.review.title}</h4>
+                    )}
+                    <p className="text-xs text-[#5a527a] leading-relaxed">{rev.review?.comment}</p>
+                  </div>
+
+                  {showImage && (
+                    <a
+                      href={imageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-[#e3dff4] bg-white hover:opacity-90 transition-opacity"
+                    >
+                      <img
+                        src={imageUrl}
+                        alt={rev.review?.title || rev.customer?.name || 'Customer review photo'}
+                        loading="lazy"
+                        onError={() =>
+                          setBrokenReviewImages((prev) => ({ ...prev, [reviewKey]: true }))
+                        }
+                        className="h-full w-full object-cover"
+                      />
+                    </a>
+                  )}
+
+                  <p className="text-[11px] font-semibold text-[#241b52]">
+                    — {rev.customer?.name || 'Verified Patron'}
+                  </p>
+                </article>
+              );
+            })}
           </div>
         </div>
       </div>

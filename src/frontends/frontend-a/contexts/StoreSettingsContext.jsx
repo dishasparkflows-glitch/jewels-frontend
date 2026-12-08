@@ -16,6 +16,7 @@ export const defaultStoreSettingsValue = {
   instagramPosts: [],
   reviews: [],
   currencies: [],
+  defaultCurrency: null,
   revision: 0,
   theme: null,
   themeStyle: {},
@@ -60,6 +61,7 @@ export function StoreSettingsProvider({ children }) {
   const [instagramPosts, setInstagramPosts] = useState(() => (Array.isArray(cached?.instagramPosts) ? cached.instagramPosts : []));
   const [reviews, setReviews] = useState(() => (Array.isArray(cached?.reviews) ? cached.reviews : []));
   const [currencies, setCurrencies] = useState(() => (Array.isArray(cached?.currencies) ? cached.currencies : []));
+  const [defaultCurrency, setDefaultCurrency] = useState(() => cached?.defaultCurrency || null);
   const [revision, setRevision] = useState(() => cached?.revision || 0);
   const [loading, setLoading] = useState(() => !cached);
 
@@ -78,6 +80,7 @@ export function StoreSettingsProvider({ children }) {
     if (Array.isArray(data.instagramPosts)) setInstagramPosts(data.instagramPosts);
     if (Array.isArray(data.reviews)) setReviews(data.reviews);
     if (Array.isArray(data.currencies)) setCurrencies(data.currencies);
+    if (data.defaultCurrency) setDefaultCurrency(data.defaultCurrency);
     if (typeof data.revision === 'number') {
       setRevision(data.revision);
       currentRevisionRef.current = data.revision;
@@ -263,6 +266,7 @@ export function StoreSettingsProvider({ children }) {
         instagramPosts,
         reviews,
         currencies,
+        defaultCurrency,
         revision,
         theme,
         themeStyle,
