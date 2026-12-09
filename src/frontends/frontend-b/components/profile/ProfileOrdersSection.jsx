@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  HiOutlineAdjustments,
   HiOutlineCalendar,
+  HiOutlineCheck,
+  HiOutlineChevronDown,
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
   HiOutlineCube,
@@ -21,6 +22,93 @@ import {
   resolveOrderItemImage,
   resolveOrderItemSku,
 } from './orderHelpers';
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest First' },
+  { value: 'oldest', label: 'Oldest First' },
+  { value: 'amount_desc', label: 'Amount: High to Low' },
+  { value: 'amount_asc', label: 'Amount: Low to High' },
+];
+
+const LIMIT_OPTIONS = [
+  { value: 5, label: '5' },
+  { value: 10, label: '10' },
+  { value: 20, label: '20' },
+];
+
+function ThemeSelectDropdown({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  direction = 'down',
+  buttonClassName = 'min-w-[170px]',
+  menuClassName = 'w-52',
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    if (open) document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [open]);
+
+  const activeOption = options.find((opt) => String(opt.value) === String(value)) || options[0];
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`inline-flex h-9 items-center justify-between gap-2 rounded-full border border-[#dcd8fa] bg-white px-3.5 sm:px-4 text-xs font-semibold text-[#241b52] shadow-2xs hover:border-[#6f57d2] transition cursor-pointer ${buttonClassName}`}
+      >
+        <span className="truncate">{activeOption?.label}</span>
+        <HiOutlineChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-[#6f57d2] transition-transform ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          className={`absolute right-0 z-30 rounded-2xl border border-[#eceaf6] bg-white p-1.5 shadow-xl ${
+            direction === 'up' ? 'bottom-full mb-2' : 'top-full mt-2'
+          } ${menuClassName}`}
+        >
+          {options.map((opt) => {
+            const active = String(opt.value) === String(value);
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition cursor-pointer ${
+                  active
+                    ? 'bg-[#f4f2ff] font-semibold text-[#241b52]'
+                    : 'text-[#433a6b] hover:bg-[#faf9ff]'
+                }`}
+              >
+                <span>{opt.label}</span>
+                {active && <HiOutlineCheck className="h-3.5 w-3.5 shrink-0 text-[#6f57d2]" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const STATUS_TABS = [
   { key: 'all', label: 'All Orders' },
@@ -54,11 +142,9 @@ export default function ProfileOrdersSection({
   statusFilter,
   searchQuery,
   sortBy,
-  paymentFilter,
   onStatusChange,
   onSearchChange,
   onSortChange,
-  onPaymentFilterChange,
   onResetFilters,
   onPageChange,
   onLimitChange,
@@ -67,24 +153,8 @@ export default function ProfileOrdersSection({
   onBuyAgain,
   reorderingId,
 }) {
-  const [filterOpen, setFilterOpen] = useState(false);
-  const filterRef = useRef(null);
-
-  useEffect(() => {
-    const handleOutside = (e) => {
-      if (filterRef.current && !filterRef.current.contains(e.target)) {
-        setFilterOpen(false);
-      }
-    };
-    if (filterOpen) {
-      document.addEventListener('mousedown', handleOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [filterOpen]);
-
   const totalDocs = orderPagination?.totalDocs ?? orders.length;
   const totalPages = orderPagination?.totalPages ?? 1;
-  const activeFilterCount = (sortBy !== 'newest' ? 1 : 0) + (paymentFilter !== 'all' ? 1 : 0);
 
   return (
     <div className="space-y-4">
@@ -149,91 +219,20 @@ export default function ProfileOrdersSection({
           })}
         </div>
 
-        {/* Filter Popover Trigger */}
-        <div className="relative pb-2" ref={filterRef}>
-          <button
-            type="button"
-            onClick={() => setFilterOpen((o) => !o)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
-              activeFilterCount > 0 || filterOpen
-                ? 'border-[#6f57d2] bg-[#f4f2ff] text-[#241b52]'
-                : 'border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2]'
-            }`}
-          >
-            <HiOutlineAdjustments className="h-3.5 w-3.5 text-[#6f57d2]" />
-            <span>Filter</span>
-            {activeFilterCount > 0 && (
-              <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#241b52] text-[10px] font-bold text-white">
-                {activeFilterCount}
-              </span>
-            )}
-          </button>
-
-          {filterOpen && (
-            <div className="absolute right-0 top-full mt-1.5 z-30 w-64 rounded-2xl border border-[#dcd7f3] bg-white p-4 shadow-xl space-y-3.5">
-              <div>
-                <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[#5a527a] mb-1.5">
-                  Sort Orders By
-                </label>
-                <select
-                  value={sortBy}
-                  onChange={(e) => onSortChange(e.target.value)}
-                  className="h-9 w-full rounded-xl border border-[#dcd7f3] bg-white px-2.5 text-xs text-[#241b52] focus:border-[#6f57d2] focus:outline-none"
-                >
-                  <option value="newest">Newest First</option>
-                  <option value="oldest">Oldest First</option>
-                  <option value="amount_desc">Amount: High to Low</option>
-                  <option value="amount_asc">Amount: Low to High</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[#5a527a] mb-1.5">
-                  Payment Method
-                </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { value: 'all', label: 'All' },
-                    { value: 'online', label: 'Online' },
-                    { value: 'cod', label: 'COD' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => onPaymentFilterChange(opt.value)}
-                      className={`rounded-lg border py-1.5 text-[11px] font-semibold transition cursor-pointer ${
-                        paymentFilter === opt.value
-                          ? 'border-[#241b52] bg-[#241b52] text-white'
-                          : 'border-[#dcd7f3] bg-white text-[#241b52] hover:bg-[#f4f2ff]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-1 border-t border-[#f0eef9]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onResetFilters();
-                    setFilterOpen(false);
-                  }}
-                  className="text-[11px] font-semibold text-[#6f57d2] hover:underline cursor-pointer"
-                >
-                  Reset all
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterOpen(false)}
-                  className="rounded-lg bg-[#241b52] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          )}
+        {/* Direct Sort By Selector */}
+        <div className="flex items-center gap-2 pb-2">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7c749d] whitespace-nowrap">
+            Sort By:
+          </span>
+          <ThemeSelectDropdown
+            value={sortBy}
+            options={SORT_OPTIONS}
+            onChange={onSortChange}
+            ariaLabel="Sort orders by"
+            direction="down"
+            buttonClassName="min-w-[165px] sm:min-w-[185px]"
+            menuClassName="w-52"
+          />
         </div>
       </div>
 
@@ -259,16 +258,16 @@ export default function ProfileOrdersSection({
             <HiOutlineCube className="h-7 w-7" />
           </div>
           <h3 className="text-sm font-semibold text-[#241b52]">
-            {searchQuery || statusFilter !== 'all' || paymentFilter !== 'all'
+            {searchQuery || statusFilter !== 'all'
               ? 'No matching orders found'
               : 'No orders placed yet'}
           </h3>
           <p className="text-xs text-[#5a527a] max-w-sm mx-auto">
-            {searchQuery || statusFilter !== 'all' || paymentFilter !== 'all'
+            {searchQuery || statusFilter !== 'all'
               ? 'Try clearing your search or switching status filters to view more orders.'
               : 'Explore our certified jewellery collections and place your first order.'}
           </p>
-          {searchQuery || statusFilter !== 'all' || paymentFilter !== 'all' ? (
+          {searchQuery || statusFilter !== 'all' ? (
             <button
               type="button"
               onClick={onResetFilters}
@@ -571,16 +570,15 @@ export default function ProfileOrdersSection({
 
           <div className="flex items-center gap-2 text-xs text-[#5a527a]">
             <span>Per page:</span>
-            <select
+            <ThemeSelectDropdown
               value={orderLimit}
-              onChange={(e) => onLimitChange(Number(e.target.value) || 5)}
-              aria-label="Orders per page"
-              className="h-8 rounded-lg border border-[#dcd7f3] bg-white px-2.5 text-xs font-semibold text-[#241b52] focus:border-[#6f57d2] focus:outline-none cursor-pointer"
-            >
-              <option value={5}>5</option>
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-            </select>
+              options={LIMIT_OPTIONS}
+              onChange={(val) => onLimitChange(Number(val) || 5)}
+              ariaLabel="Orders per page"
+              direction="up"
+              buttonClassName="min-w-[68px]"
+              menuClassName="w-24"
+            />
           </div>
         </nav>
       )}

@@ -957,7 +957,8 @@ export default function ProductDetail({ storeSettings }) {
   }
 
   const title = getProductTitle(product);
-  const categoryObj = product?.categoryIds?.[0] || null;
+  const rawCategory = product?.categoryIds?.[0];
+  const categoryObj = rawCategory && typeof rawCategory === 'object' ? rawCategory : null;
   const activeMedia = gallerySlides[activeMediaIdx] || gallerySlides[0] || null;
   const activeSku = selectedVariant?.sku || product?.basicInfo?.sku || '';
 

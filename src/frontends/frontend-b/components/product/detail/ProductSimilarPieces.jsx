@@ -18,6 +18,11 @@ export default function ProductSimilarPieces({ similarProducts = [], categoryObj
   useCurrency();
   if (!Array.isArray(similarProducts) || similarProducts.length === 0) return null;
 
+  const categoryTarget =
+    typeof categoryObj === 'string'
+      ? categoryObj
+      : categoryObj?.slug || categoryObj?._id || '';
+
   return (
     <section className="border-t border-[#eceaf6] bg-gradient-to-b from-[#faf9ff]/60 to-white">
       <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-10 sm:py-14">
@@ -28,7 +33,7 @@ export default function ProductSimilarPieces({ similarProducts = [], categoryObj
             </h2>
           </div>
           <Link
-            to={categoryObj?.slug ? `/shop?category=${encodeURIComponent(categoryObj.slug)}` : '/shop'}
+            to={categoryTarget ? `/shop?category=${encodeURIComponent(categoryTarget)}` : '/shop'}
             className="mt-3 sm:mt-0 sm:absolute sm:right-0 sm:bottom-0.5 inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white px-4 py-1.5 text-xs font-semibold text-[#241b52] hover:border-[#6f57d2] hover:text-[#6f57d2] transition-colors shrink-0"
           >
             <span>View All</span>
@@ -99,5 +104,5 @@ export default function ProductSimilarPieces({ similarProducts = [], categoryObj
 
 ProductSimilarPieces.propTypes = {
   similarProducts: PropTypes.arrayOf(PropTypes.object),
-  categoryObj: PropTypes.object,
+  categoryObj: PropTypes.oneOfType([PropTypes.object, PropTypes.string]),
 };

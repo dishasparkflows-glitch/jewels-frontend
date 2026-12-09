@@ -11,6 +11,11 @@ import {
 import api from '../../../shared/api/axios';
 import { categoriesAPI, productsAPI } from '../../../shared/api/services';
 import { useCurrency } from '../contexts/CurrencyContext';
+import { useBootstrapData } from '../contexts/BootstrapContext';
+import {
+  formatCurrencyAmountFromInr,
+  formatPriceTokenLabel,
+} from '../../../shared/utils/priceFilterCurrency';
 import {
   formatInr,
   getProductDetailPath,
@@ -56,7 +61,8 @@ function slugify(val = '') {
 }
 
 export default function Shop({ storeSettings }) {
-  useCurrency();
+  const { selectedCurrency } = useCurrency();
+  const bootstrapData = useBootstrapData();
   const [params, setParams] = useSearchParams();
   const view = params.get('view') || '';
 
@@ -109,6 +115,34 @@ export default function Shop({ storeSettings }) {
   const categoryId =
     category?._id || (/^[a-f0-9]{24}$/i.test(categoryParam) ? categoryParam : '');
 
+  const menuItemLabel = useMemo(() => {
+    if (!menuItem) return '';
+    const trimmed = String(menuItem).trim();
+    const targetSlug = slugify(trimmed);
+    const searchSources = [
+      ...(category ? [category] : []),
+      ...categories,
+      ...(Array.isArray(bootstrapData?.categories) ? bootstrapData.categories : []),
+    ];
+
+    for (const cat of searchSources) {
+      const sections = Array.isArray(cat?.menuSections) ? cat.menuSections : [];
+      for (const sec of sections) {
+        const items = Array.isArray(sec?.menuItems) ? sec.menuItems : [];
+        const matched = items.find(
+          (sub) =>
+            String(sub?._id || '') === trimmed ||
+            slugify(sub?.slug || sub?.name || sub?.title || '') === targetSlug
+        );
+        if (matched) {
+          return matched.name || matched.title || '';
+        }
+      }
+    }
+
+    return /^[a-f0-9]{24}$/i.test(trimmed) ? '' : trimmed.replace(/-/g, ' ');
+  }, [menuItem, category, categories, bootstrapData]);
+
   // Close Sort dropdown on outside click
   useEffect(() => {
     const onDocClick = (e) => {
@@ -147,8 +181,12 @@ export default function Shop({ storeSettings }) {
     }
     let active = true;
     setLoadingFilters(true);
+    const filterParams = {
+      ...(categoryId ? { category: categoryId } : {}),
+      ...(menuItem ? { menuItem } : {}),
+    };
     api
-      .get('/filters', { params: categoryId ? { category: categoryId } : {} })
+      .get('/filters', { params: filterParams })
       .then((res) => {
         if (!active) return;
         const data = res?.data?.data;
@@ -194,7 +232,7 @@ export default function Shop({ storeSettings }) {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigationReady, categoryId, view]);
+  }, [navigationReady, categoryId, menuItem, view]);
 
   // 3. Fetch filtered & sorted products
   useEffect(() => {
@@ -347,6 +385,12 @@ export default function Shop({ storeSettings }) {
       onRemove: () => updateFilters({ category: '', menuItem: '', promoBanner: '', title: '' }),
     });
   }
+  if (menuItemLabel) {
+    activeChips.push({
+      label: menuItemLabel,
+      onRemove: () => updateFilters({ menuItem: '', title: '' }),
+    });
+  }
   if (search) {
     activeChips.push({
       label: `Search: ${search}`,
@@ -355,7 +399,7 @@ export default function Shop({ storeSettings }) {
   }
   if (minPrice || maxPrice) {
     activeChips.push({
-      label: `${minPrice ? formatInr(minPrice) : formatInr(0)} – ${maxPrice ? formatInr(maxPrice) : 'Any'}`,
+      label: `${formatCurrencyAmountFromInr(minPrice || 0, selectedCurrency)} – ${maxPrice ? formatCurrencyAmountFromInr(maxPrice, selectedCurrency) : 'Any'}`,
       onRemove: () =>
         updateFilters({
           minPrice: '',
@@ -371,14 +415,7 @@ export default function Shop({ storeSettings }) {
     const rangeOpts = rangeFilter?.options || [];
     const tokens = selectedPriceRanges.split(',').map((s) => s.trim()).filter(Boolean);
     tokens.forEach((token) => {
-      const matchedOpt = rangeOpts.find((o) => o.value === token);
-      let label = matchedOpt?.label || matchedOpt?.name;
-      if (!label) {
-        const [minS, maxS] = token.split('-');
-        if (!minS && maxS) label = `Below ${formatInr(maxS)}`;
-        else if (minS && !maxS) label = `Above ${formatInr(minS)}`;
-        else label = `${formatInr(minS)} – ${formatInr(maxS)}`;
-      }
+      const label = formatPriceTokenLabel(token, rangeOpts, selectedCurrency);
       activeChips.push({
         label,
         onRemove: () =>

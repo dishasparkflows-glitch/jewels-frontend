@@ -420,13 +420,65 @@
 .frontend-b .fb-aurora-footer {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(
-    135deg,
-    #120b33 0%,
-    #1d144a 38%,
-    var(--fb-ink, #241b52) 72%,
-    #17103b 100%
-  );
+  background: radial-gradient(
+      ellipse 70% 110% at 18% 15%,
+      rgba(96, 46, 130, 0.42) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 55% 90% at 52% 85%,
+      rgba(74, 34, 102, 0.35) 0%,
+      transparent 65%
+    ),
+    linear-gradient(
+      125deg,
+      #1a0926 0%,
+      #2a113c 38%,
+      #341748 64%,
+      #1b0b27 100%
+    );
+}
+
+.frontend-b .fb-footer-ring-showcase {
+  -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.45) 18%,
+      rgba(0, 0, 0, 0.92) 38%,
+      #000 62%,
+      #000 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 14%,
+      #000 84%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.45) 18%,
+      rgba(0, 0, 0, 0.92) 38%,
+      #000 62%,
+      #000 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 14%,
+      #000 84%,
+      transparent 100%
+    );
+  mask-composite: intersect;
+}
+
+.frontend-b .fb-gold-wordmark {
+  background: linear-gradient(180deg, #fff5df 0%, #e7cb8e 58%, #cfa65b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .frontend-b .fb-aurora-beam-1 {

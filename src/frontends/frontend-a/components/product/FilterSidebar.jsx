@@ -3,7 +3,11 @@ import { useState, useMemo, useEffect } from 'react';
 import { HiOutlineTrash, HiOutlineSearch, HiOutlineX, HiOutlinePlus, HiOutlineMinus } from 'react-icons/hi';
 import FilterGroup from './FilterGroup';
 import { useCurrency } from '../../contexts/CurrencyContext';
-import { formatPrice } from '../../utils/currency';
+import {
+  displayInputToInr,
+  formatPresetPriceLabel,
+  inrToDisplayInput,
+} from '../../../../shared/utils/priceFilterCurrency';
 
 /**
  * Shape Silhouette Line-Art Icon matching Angara Reference
@@ -267,6 +271,7 @@ export default function FilterSidebar({
   currentCategoryParam = '',
 }) {
   const { selectedCurrency } = useCurrency();
+  const currencySymbol = selectedCurrency?.symbol || '₹';
   const minPrice = params.get('minPrice') || '';
   const maxPrice = params.get('maxPrice') || '';
   const priceRangesParam = params.get('priceRanges') || '';
@@ -283,17 +288,17 @@ export default function FilterSidebar({
   );
 
   // Local state for price inputs to prevent premature submission while typing
-  const [localMin, setLocalMin] = useState(minPrice);
-  const [localMax, setLocalMax] = useState(maxPrice);
+  const [localMin, setLocalMin] = useState(() => inrToDisplayInput(minPrice, selectedCurrency));
+  const [localMax, setLocalMax] = useState(() => inrToDisplayInput(maxPrice, selectedCurrency));
   const [showCustomPrice, setShowCustomPrice] = useState(Boolean(minPrice || maxPrice));
 
   useEffect(() => {
-    setLocalMin(minPrice);
-  }, [minPrice]);
+    setLocalMin(inrToDisplayInput(minPrice, selectedCurrency));
+  }, [minPrice, selectedCurrency]);
 
   useEffect(() => {
-    setLocalMax(maxPrice);
-  }, [maxPrice]);
+    setLocalMax(inrToDisplayInput(maxPrice, selectedCurrency));
+  }, [maxPrice, selectedCurrency]);
 
   useEffect(() => {
     if (minPrice || maxPrice) {
@@ -311,15 +316,7 @@ export default function FilterSidebar({
     onFilterChange('priceRanges', next.join(','));
   };
 
-  const formatPresetRangeLabel = (opt) => {
-    if (opt?.label) return opt.label;
-    const hasMin = opt?.min !== null && opt?.min !== undefined && opt?.min !== '';
-    const hasMax = opt?.max !== null && opt?.max !== undefined && opt?.max !== '';
-    if (!hasMin && hasMax) return `Below ${formatPrice(opt.max)}`;
-    if (hasMin && !hasMax) return `Above ${formatPrice(opt.min)}`;
-    if (hasMin && hasMax) return `${formatPrice(opt.min)} - ${formatPrice(opt.max)}`;
-    return opt?.name || opt?.value || '';
-  };
+  const formatPresetRangeLabel = (opt) => formatPresetPriceLabel(opt, selectedCurrency);
 
   const handlePriceSubmit = (e) => {
     e.preventDefault();
@@ -327,7 +324,10 @@ export default function FilterSidebar({
       alert('Maximum price must be greater than minimum price.');
       return;
     }
-    onPriceChange(localMin, localMax);
+    onPriceChange(
+      displayInputToInr(localMin, selectedCurrency),
+      displayInputToInr(localMax, selectedCurrency)
+    );
   };
 
   // Helper to check if a checkbox option is selected
@@ -498,14 +498,14 @@ export default function FilterSidebar({
                                 htmlFor="filter-price-min"
                                 className="block text-xs font-medium text-stone-600 mb-1.5"
                               >
-                                Min (₹)
+                                Min ({currencySymbol})
                               </label>
                               <input
                                 id="filter-price-min"
                                 name="minPrice"
                                 type="number"
                                 min="0"
-                                step="1"
+                                step="any"
                                 value={localMin}
                                 onChange={(e) => setLocalMin(e.target.value)}
                                 placeholder="0"
@@ -517,14 +517,14 @@ export default function FilterSidebar({
                                 htmlFor="filter-price-max"
                                 className="block text-xs font-medium text-stone-600 mb-1.5"
                               >
-                                Max (₹)
+                                Max ({currencySymbol})
                               </label>
                               <input
                                 id="filter-price-max"
                                 name="maxPrice"
                                 type="number"
                                 min="0"
-                                step="1"
+                                step="any"
                                 value={localMax}
                                 onChange={(e) => setLocalMax(e.target.value)}
                                 placeholder="Any"

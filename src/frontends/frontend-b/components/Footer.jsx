@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  HiChevronRight,
   HiChevronUp,
   HiOutlineLocationMarker,
   HiOutlineMail,
@@ -21,12 +22,12 @@ import { resolveWhatsAppNumber } from '../utils/media';
 
 const SOCIAL_ITEMS = [
   { key: 'instagram', label: 'Instagram', icon: FaInstagram },
-  { key: 'facebook', label: 'Facebook', icon: FaFacebookF },
-  { key: 'youtube', label: 'YouTube', icon: FaYoutube },
+  { key: 'whatsapp', label: 'WhatsApp', icon: FaWhatsapp },
   { key: 'pinterest', label: 'Pinterest', icon: FaPinterestP },
+  { key: 'youtube', label: 'YouTube', icon: FaYoutube },
+  { key: 'facebook', label: 'Facebook', icon: FaFacebookF },
   { key: 'twitter', label: 'X (Twitter)', icon: FaXTwitter },
   { key: 'linkedin', label: 'LinkedIn', icon: FaLinkedinIn },
-  { key: 'whatsapp', label: 'WhatsApp', icon: FaWhatsapp },
 ];
 
 const EMPTY_OBJECT = {};
@@ -52,7 +53,7 @@ export default function Footer({
   const hasProvidedCategories = Array.isArray(categories) && categories.length > 0;
 
   useEffect(() => {
-    const onScroll = () => setShowScrollTop(window.scrollY > 300);
+    const onScroll = () => setShowScrollTop(window.scrollY > 360);
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
@@ -87,6 +88,10 @@ export default function Footer({
   const showPaymentBadges = footerConfig.showPaymentBadges !== false;
 
   const brandName = String(business.companyName || 'NEIRAH').trim();
+  const brandSubtitle = String(footerConfig.brandSubtitle || 'CONTEMPORARY JEWELLERY').trim();
+  const brandTagline = String(
+    footerConfig.brandTagline || 'Timeless designs for everyday elegance.'
+  ).trim();
   const phone = String(business.mobileNumber || '').trim();
   const email = String(business.emailAddress || '').trim();
   const storeAddress = String(business.storeAddress || '').trim();
@@ -105,7 +110,7 @@ export default function Footer({
 
   const copyrightLabel =
     String(footerConfig.copyrightText || '').trim() ||
-    `${brandName} © ${new Date().getFullYear()} · Crafted in ${country}`;
+    `${brandName.toUpperCase()} © ${new Date().getFullYear()} · Crafted in ${country}`;
 
   const filterConfiguredLinks = useCallback(
     (list = []) =>
@@ -133,6 +138,11 @@ export default function Footer({
   const policyLinks = useMemo(
     () => filterConfiguredLinks(storeSettings?.footerLinks?.policies),
     [storeSettings?.footerLinks?.policies, filterConfiguredLinks]
+  );
+
+  const extraQuickLinks = useMemo(
+    () => [...brandLinks, ...supportLinks, ...policyLinks],
+    [brandLinks, supportLinks, policyLinks]
   );
 
   const categoryLinks = useMemo(() => {
@@ -170,120 +180,168 @@ export default function Footer({
     }, []);
   }, [storeSettings?.socialMedia, whatsappUrl]);
 
-  const hasAppButtons = showAppLinks && Boolean(playStoreUrl || appStoreUrl);
-  const hasSocialColumn = showSocialLinks && activeSocials.length > 0;
-  const hasContactColumn = Boolean(showContactInfo);
-  const extraLinkColumnsCount =
-    (brandLinks.length > 0 ? 1 : 0) +
-    (supportLinks.length > 0 ? 1 : 0) +
-    (policyLinks.length > 0 ? 1 : 0);
-  const activeColumnCount =
-    extraLinkColumnsCount +
-    (showCategories && categoryLinks.length > 0 ? 1 : 0) +
-    (hasContactColumn ? 1 : 0) +
-    (hasSocialColumn ? 1 : 0) +
-    (hasAppButtons ? 1 : 0);
-
-  const isFourColBalanced = activeColumnCount === 4 && extraLinkColumnsCount === 0;
-  const desktopGridClass = isFourColBalanced
-    ? 'lg:grid-cols-12 lg:gap-x-10 xl:gap-x-12'
-    : activeColumnCount > 0 && activeColumnCount <= 4
-      ? {
-          1: 'lg:grid-cols-1',
-          2: 'lg:grid-cols-2 lg:gap-x-16',
-          3: 'lg:grid-cols-3 lg:gap-x-14 xl:gap-x-20',
-          4: 'lg:grid-cols-4 lg:gap-x-10 xl:gap-x-12',
-        }[activeColumnCount]
-      : 'lg:grid-cols-12 lg:gap-x-8 xl:gap-x-10';
-
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  const renderLinkItem = (item, idx) => {
+  const renderPolicyLinkItem = (item, idx) => {
     const href = normalizeExternalHref(item.path || '/shop');
     const isExternal = /^(https?:\/\/|mailto:|tel:)/i.test(href);
+    const linkClass =
+      'text-[12px] text-white/70 hover:text-[#ecd6aa] transition-colors whitespace-nowrap';
     return (
-      <li key={`${item.name}-${idx}`}>
+      <span key={`${item.name}-${idx}`} className="inline-flex items-center">
         {isExternal ? (
           <a
             href={href}
             target={href.startsWith('http') ? '_blank' : undefined}
             rel="noreferrer"
-            className="fb-footer-link text-[12px] text-white/75 hover:text-white transition"
+            className={linkClass}
           >
             {item.name}
           </a>
         ) : (
-          <Link
-            to={href}
-            onClick={scrollToTop}
-            className="fb-footer-link text-[12px] text-white/75 hover:text-white transition"
-          >
+          <Link to={href} onClick={scrollToTop} className={linkClass}>
             {item.name}
           </Link>
         )}
-      </li>
+      </span>
     );
   };
 
   return (
-    <footer className="fb-aurora-footer text-white border-t border-white/10">
-      {/* Animated Silky Aurora Light Beams + Subtle Gold Accent Hairline */}
-      <div className="h-px w-full bg-gradient-to-r from-transparent via-[#c89216]/45 to-transparent" />
+    <footer className="fb-aurora-footer text-white border-t border-[#e5c585]/20 relative">
+      {/* Subtle Top Champagne Gold Hairline */}
+      <div className="h-px w-full bg-gradient-to-r from-transparent via-[#e5c585]/50 to-transparent" />
+
+      {/* Top-left Satin Fold Highlight */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 560 220"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute top-0 left-0 w-[340px] sm:w-[460px] h-[140px] sm:h-[190px] opacity-35"
+      >
+        <defs>
+          <linearGradient id="fbSilkWave" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#9c6cb8" stopOpacity="0.45" />
+            <stop offset="55%" stopColor="#5d2d80" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#1a0926" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0,0 L560,0 C390,15 245,78 0,190 Z"
+          fill="url(#fbSilkWave)"
+        />
+        <path
+          d="M0,130 C165,65 320,18 520,2"
+          fill="none"
+          stroke="#e5c585"
+          strokeOpacity="0.22"
+          strokeWidth="1"
+        />
+      </svg>
+
+      {/* Right-side Luxury Velvet Ring Box Showcase */}
+      <div
+        aria-hidden="true"
+        className="fb-footer-ring-showcase pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-[420px] xl:w-[490px] 2xl:w-[540px] select-none z-[1]"
+      >
+        <img
+          src="/images/footer-ring-box.jpg"
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover object-center opacity-95"
+        />
+      </div>
+
+      {/* Soft Aurora Glows */}
       <div className="fb-aurora-beam-1" />
       <div className="fb-aurora-beam-2" />
 
-      <div className="relative z-10 mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12 pt-11 sm:pt-14 pb-8">
-        {/* ─── Main Directory Columns ─── */}
-        <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-9 ${desktopGridClass}`}>
-          {/* Column 1: Explore / Brand Links */}
-          {brandLinks.length > 0 && (
-            <div className={isFourColBalanced || activeColumnCount <= 4 ? 'lg:col-span-1' : 'lg:col-span-2'}>
-              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
-                {footerConfig.brandTitle || 'Explore'}
-              </h4>
-              <ul className="space-y-2.5">{brandLinks.map(renderLinkItem)}</ul>
-            </div>
-          )}
-
-          {/* Column 2: Customer Care / Support */}
-          {supportLinks.length > 0 && (
-            <div className={isFourColBalanced || activeColumnCount <= 4 ? 'lg:col-span-1' : 'lg:col-span-2'}>
-              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
-                {footerConfig.supportTitle || 'Customer Care'}
-              </h4>
-              <ul className="space-y-2.5">{supportLinks.map(renderLinkItem)}</ul>
-            </div>
-          )}
-
-          {/* Column 3: Dynamic Categories from Category Lookup API */}
-          {showCategories && categoryLinks.length > 0 && (
-            <div
-              className={
-                isFourColBalanced
-                  ? 'lg:col-span-3'
-                  : activeColumnCount <= 4
-                    ? 'lg:col-span-1'
-                    : 'lg:col-span-2'
-              }
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 pt-10 sm:pt-12 pb-6 sm:pb-7">
+        {/* ─── Main 3-Column Editorial Band (+ Right Showcase Room on Desktop) ─── */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-y-10 md:gap-x-8 lg:pr-[340px] xl:pr-[410px] items-start">
+          {/* ─── Left Column: Brand Identity + Tagline + Social Circles ─── */}
+          <div className="md:col-span-5 lg:col-span-4 flex flex-col items-center text-center md:border-r md:border-white/12 md:pr-8 lg:pr-10">
+            {/* 4-Point Champagne Star */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="w-5 h-5 mb-2 text-[#e8ca8a] fb-star-twinkle"
+              fill="currentColor"
             >
-              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
+              <path d="M12 1.5L14.3 9.7L22.5 12L14.3 14.3L12 22.5L9.7 14.3L1.5 12L9.7 9.7L12 1.5Z" />
+            </svg>
+
+            <Link
+              to="/"
+              onClick={scrollToTop}
+              className="inline-block group"
+              aria-label={brandName}
+            >
+              <h2 className="font-serif fb-gold-wordmark text-[30px] sm:text-[34px] font-medium tracking-[0.26em] uppercase leading-none">
+                {brandName}
+              </h2>
+            </Link>
+
+            {/* Brand Subtitle with Flanking Hairlines */}
+            <div className="mt-2.5 flex items-center justify-center gap-3 w-full max-w-[270px]">
+              <span className="h-px flex-1 bg-white/20" />
+              <span className="text-[9px] font-medium uppercase tracking-[0.26em] text-[#e8d4ad]/80 whitespace-nowrap">
+                {brandSubtitle}
+              </span>
+              <span className="h-px flex-1 bg-white/20" />
+            </div>
+
+            {/* Italic Tagline */}
+            <p className="mt-5 text-[13px] italic leading-relaxed text-white/80 max-w-[215px]">
+              {brandTagline}
+            </p>
+
+            {/* Gold-Rimmed Circular Social Icons */}
+            {showSocialLinks && activeSocials.length > 0 && (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                {activeSocials.map(({ key, label, url, icon: Icon }) => (
+                  <a
+                    key={key}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    title={label}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#d9ba80]/45 bg-white/[0.04] text-[#ecd6aa] hover:border-[#ecd6aa] hover:bg-[#d9ba80]/20 hover:text-white hover:-translate-y-0.5 transition-all"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* ─── Center Column: Dynamic Categories with Subtle Chevron Arrows ─── */}
+          {showCategories && categoryLinks.length > 0 && (
+            <div className="md:col-span-3 lg:col-span-4 md:pl-2">
+              <h4 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/95">
                 {footerConfig.categoriesTitle || 'Categories'}
               </h4>
+              <div className="mt-2.5 mb-5 h-[1.5px] w-7 rounded-full bg-gradient-to-r from-[#e5c585] to-[#b8924d]" />
+
               <ul
                 className={
                   categoryLinks.length > 8
-                    ? 'inline-grid grid-cols-2 gap-x-8 gap-y-2.5'
-                    : 'space-y-2.5'
+                    ? 'grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 max-w-[340px]'
+                    : 'space-y-2.5 max-w-[235px]'
                 }
               >
                 {categoryLinks.map((cat) => (
-                  <li key={cat.id} className="min-w-0">
+                  <li key={cat.id}>
                     <Link
                       to={cat.path}
                       onClick={scrollToTop}
-                      className="fb-footer-link text-[13px] text-white/80 hover:text-white transition truncate max-w-full"
+                      className="group flex items-center justify-between gap-4 text-[13px] text-white/80 hover:text-white transition-colors"
                     >
-                      {cat.name}
+                      <span className="truncate group-hover:text-[#f2ddb2] transition-colors">
+                        {cat.name}
+                      </span>
+                      <HiChevronRight className="h-3.5 w-3.5 shrink-0 text-white/55 group-hover:text-[#e5c585] group-hover:translate-x-0.5 transition-all" />
                     </Link>
                   </li>
                 ))}
@@ -291,248 +349,190 @@ export default function Footer({
             </div>
           )}
 
-          {/* Column 4: Policies & Legal */}
-          {policyLinks.length > 0 && (
-            <div className={isFourColBalanced || activeColumnCount <= 4 ? 'lg:col-span-1' : 'lg:col-span-2'}>
-              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
-                {footerConfig.policiesTitle || 'Our Policies'}
-              </h4>
-              <ul className="space-y-2.5">{policyLinks.map(renderLinkItem)}</ul>
-            </div>
-          )}
-
-          {/* Column 5: Concierge & Store */}
-          {hasContactColumn && (
-            <div
-              className={`sm:col-span-2 md:col-span-2 ${
-                isFourColBalanced
-                  ? 'lg:col-span-4'
-                  : activeColumnCount <= 4
-                    ? 'lg:col-span-1'
-                    : 'lg:col-span-3'
-              }`}
-            >
-              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
+          {/* ─── Center-Right Column: Concierge & Store + CTA Pill ─── */}
+          {hasConciergeContent(showContactInfo, showAppLinks, playStoreUrl, appStoreUrl) && (
+            <div className="md:col-span-4 lg:col-span-4">
+              <h4 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/95">
                 Concierge &amp; Store
               </h4>
+              <div className="mt-2.5 mb-5 h-[1.5px] w-7 rounded-full bg-gradient-to-r from-[#e5c585] to-[#b8924d]" />
 
-              <div className="max-w-[340px] space-y-3 text-[13px] text-white/80">
-                {phone && (
-                  <a
-                    href={`tel:${phone}`}
-                    className="group flex items-center gap-3 hover:text-white transition"
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-[#d9d0ff] group-hover:border-white/35 group-hover:bg-white/15 transition">
-                      <HiOutlinePhone className="h-3.5 w-3.5" />
-                    </span>
-                    <span>{phone}</span>
-                  </a>
-                )}
-                {email && (
-                  <a
-                    href={`mailto:${email}`}
-                    className="group flex items-center gap-3 hover:text-white transition break-all"
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-[#d9d0ff] group-hover:border-white/35 group-hover:bg-white/15 transition">
-                      <HiOutlineMail className="h-3.5 w-3.5" />
-                    </span>
-                    <span>{email}</span>
-                  </a>
-                )}
-                {storeAddress && (
-                  <div className="flex items-start gap-3 leading-relaxed text-white/75">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-[#d9d0ff]">
-                      <HiOutlineLocationMarker className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="text-xs leading-relaxed whitespace-pre-line">{storeAddress}</span>
-                  </div>
-                )}
-
-                <div className="pt-2 space-y-2.5 border-t border-white/10">
-                  <p className="text-[11.5px] leading-snug text-white/60">
+              {showContactInfo && (
+                <>
+                  <p className="text-[12.5px] leading-relaxed text-white/75 max-w-[275px]">
                     Bespoke guidance on carat, cut &amp; sizing from our jewellery specialists.
                   </p>
-                  <div className="flex flex-wrap items-center gap-2">
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
                     <Link
                       to="/contact-us"
                       onClick={scrollToTop}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white hover:text-[#241b52] transition"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#d9ba80]/45 bg-[#3c2254]/70 backdrop-blur-sm px-5 py-2 text-[12.5px] font-medium text-white shadow-sm hover:border-[#ecd6aa] hover:bg-[#d9ba80]/20 transition-all"
                     >
-                      <HiOutlineMail className="h-3.5 w-3.5" />
+                      <HiOutlineMail className="h-4 w-4 text-[#e8ca8a]" />
                       <span>Contact Us</span>
                     </Link>
+
                     {whatsappUrl && (
                       <a
                         href={whatsappUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/30 hover:text-white transition"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-4 py-2 text-[12px] font-medium text-emerald-100 hover:bg-emerald-500/28 hover:text-white transition"
                       >
                         <FaWhatsapp className="h-3.5 w-3.5" />
                         <span>WhatsApp</span>
                       </a>
                     )}
                   </div>
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* Column 6: Follow Us (Social Media Links) */}
-          {hasSocialColumn && (
-            <div
-              className={
-                isFourColBalanced
-                  ? 'lg:col-span-2'
-                  : activeColumnCount <= 4
-                    ? 'lg:col-span-1'
-                    : 'lg:col-span-2'
-              }
-            >
-              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
-                Follow Us
-              </h4>
-              <ul className="space-y-2.5">
-                {activeSocials.map(({ key, label, url, icon: Icon }) => (
-                  <li key={key}>
+                  {(phone || email || storeAddress) && (
+                    <div className="mt-4 space-y-1.5 text-[11.5px] text-white/65">
+                      {phone && (
+                        <a
+                          href={`tel:${phone}`}
+                          className="flex items-center gap-2 hover:text-[#f2ddb2] transition"
+                        >
+                          <HiOutlinePhone className="h-3.5 w-3.5 text-[#d9ba80]/80 shrink-0" />
+                          <span>{phone}</span>
+                        </a>
+                      )}
+                      {email && (
+                        <a
+                          href={`mailto:${email}`}
+                          className="flex items-center gap-2 hover:text-[#f2ddb2] transition break-all"
+                        >
+                          <HiOutlineMail className="h-3.5 w-3.5 text-[#d9ba80]/80 shrink-0" />
+                          <span>{email}</span>
+                        </a>
+                      )}
+                      {storeAddress && (
+                        <div className="flex items-start gap-2 leading-relaxed">
+                          <HiOutlineLocationMarker className="h-3.5 w-3.5 mt-0.5 text-[#d9ba80]/80 shrink-0" />
+                          <span className="whitespace-pre-line">{storeAddress}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {showAppLinks && (playStoreUrl || appStoreUrl) && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  {playStoreUrl && (
                     <a
-                      href={url}
+                      href={normalizeExternalHref(playStoreUrl)}
                       target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={label}
-                      className="group inline-flex items-center gap-2.5 text-[13px] text-white/80 hover:text-white transition"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/35 px-3 py-1.5 hover:border-[#d9ba80]/60 transition"
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-[#d9d0ff] group-hover:border-[#d9d0ff]/60 group-hover:bg-white/15 group-hover:text-white transition">
-                        <Icon className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="fb-footer-link">{label}</span>
+                      <span className="text-[11px] font-medium text-white">Google Play</span>
                     </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Column 7: Download Our Mobile App */}
-          {hasAppButtons && (
-            <div
-              className={
-                isFourColBalanced
-                  ? 'lg:col-span-3'
-                  : activeColumnCount <= 4
-                    ? 'lg:col-span-1'
-                    : 'lg:col-span-3'
-              }
-            >
-              <h4 className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#cfc7ff] mb-4">
-                Shop On The Go
-              </h4>
-              <p className="text-xs leading-relaxed text-white/65 mb-3.5 max-w-[240px]">
-                Discover new launches, manage your wishlist &amp; track orders anytime on our mobile app.
-              </p>
-              <div className="flex flex-col gap-2.5">
-                {playStoreUrl && (
-                  <a
-                    href={normalizeExternalHref(playStoreUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-3 rounded-xl border border-white/20 bg-black/35 px-3.5 py-2 hover:border-white/50 hover:bg-black/55 transition w-fit min-w-[162px]"
-                  >
-                    <svg className="h-[19px] w-[19px] shrink-0" viewBox="0 0 512 512" aria-hidden="true">
-                      <path fill="#410593" d="M92.1 40.7L276.8 225.5 92.1 410.3c-4.4-4.8-7.1-11.2-7.1-18.4V60.1c0-7.2 2.7-13.6 7.1-19.4z" />
-                      <path fill="#00e5ff" d="M366.1 176.2L120.2 34.2c-7.9-4.5-17.3-4.3-24.9.4l181.5 181.5 89.3-40z" />
-                      <path fill="#ff1053" d="M95.3 477.4c7.6 4.7 17 .4 24.9-4.1l245.9-142-89.3-39.9L95.3 477.4z" />
-                      <path fill="#ffc200" d="M428.4 235.1l-62.3-36-79.3 56.9 79.3 56.9 62.3-36c11.6-6.7 18.6-18.8 18.6-32s-7-25.2-18.6-31.8z" />
-                    </svg>
-                    <div className="flex flex-col text-left">
-                      <span className="text-[8px] font-medium uppercase tracking-wider text-white/65 leading-tight">
-                        GET IT ON
-                      </span>
-                      <span className="text-xs font-semibold text-white leading-tight">
-                        Google Play
-                      </span>
-                    </div>
-                  </a>
-                )}
-                {appStoreUrl && (
-                  <a
-                    href={normalizeExternalHref(appStoreUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-3 rounded-xl border border-white/20 bg-black/35 px-3.5 py-2 hover:border-white/50 hover:bg-black/55 transition w-fit min-w-[162px]"
-                  >
-                    <svg className="h-[19px] w-[19px] shrink-0 fill-current text-white" viewBox="0 0 384 512" aria-hidden="true">
-                      <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 52.3-13.7 69.5-34.3z" />
-                    </svg>
-                    <div className="flex flex-col text-left">
-                      <span className="text-[8px] font-medium uppercase tracking-wider text-white/65 leading-tight">
-                        DOWNLOAD ON THE
-                      </span>
-                      <span className="text-xs font-semibold text-white leading-tight">
-                        App Store
-                      </span>
-                    </div>
-                  </a>
-                )}
-              </div>
+                  )}
+                  {appStoreUrl && (
+                    <a
+                      href={normalizeExternalHref(appStoreUrl)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-black/35 px-3 py-1.5 hover:border-[#d9ba80]/60 transition"
+                    >
+                      <span className="text-[11px] font-medium text-white">App Store</span>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
 
-        {/* ─── Bottom Rule + Copyright / Brand Wordmark / Assurance & Payment Chips ─── */}
-        <div className="mt-11 border-t border-white/10 pt-6 flex flex-col lg:grid lg:grid-cols-[1fr_auto_1fr] items-center gap-4 text-[11px] text-white/65">
-          <div className="flex flex-wrap items-center justify-center lg:justify-start lg:justify-self-start gap-2.5">
-            <span>{copyrightLabel}</span>
+        {/* Optional Admin Policy / Explore Links Strip (preserved dynamically if configured) */}
+        {extraQuickLinks.length > 0 && (
+          <div className="mt-7 pt-4 border-t border-white/10 lg:pr-[340px] xl:pr-[410px] flex flex-wrap items-center gap-x-5 gap-y-2">
+            {extraQuickLinks.map(renderPolicyLinkItem)}
+          </div>
+        )}
+
+        {/* ─── Bottom Hairline + Copyright + Certification Pills + Payment Logos + Top Button ─── */}
+        <div className="mt-8 border-t border-[#e5c585]/22 pt-5 flex flex-col md:flex-row items-center justify-between gap-4 text-[11.5px] text-white/75">
+          {/* Left: Copyright */}
+          <div className="text-center md:text-left tracking-wide">
+            {copyrightLabel}
           </div>
 
-          <Link
-            to="/"
-            onClick={scrollToTop}
-            aria-label={brandName}
-            className="inline-flex items-center justify-self-center gap-3 text-white/90 hover:text-white transition"
-          >
-            <span className="hidden sm:block h-px w-6 bg-white/25" />
-            <span className="fb-brand-font text-sm sm:text-base font-medium tracking-[0.32em] uppercase">
-              {brandName}
-            </span>
-            <span className="hidden sm:block h-px w-6 bg-white/25" />
-          </Link>
-
-          {showPaymentBadges ? (
-            <div className="flex flex-wrap items-center justify-center lg:justify-end lg:justify-self-end gap-1.5">
-              {[
-                { label: 'IGI Certified', icon: true },
-                { label: 'BIS Hallmarked' },
-                { label: 'Visa' },
-                { label: 'Mastercard' },
-                { label: 'UPI' },
-              ].map((badge) => (
-                <span
-                  key={badge.label}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium tracking-wider text-white/75"
-                >
-                  {badge.icon && <HiOutlineShieldCheck className="h-3 w-3 text-[#cfc7ff]" />}
-                  {badge.label}
+          {/* Right: Certifications + Payment Marks */}
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 sm:gap-3 lg:pr-12">
+            {showPaymentBadges && (
+              <>
+                {/* IGI Certified Pill */}
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-white/90">
+                  <HiOutlineShieldCheck className="h-3.5 w-3.5 text-white/85" />
+                  <span>IGI Certified</span>
                 </span>
-              ))}
-            </div>
-          ) : (
-            <div className="hidden lg:block" />
-          )}
+
+                {/* BIS Hallmarked Pill */}
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-medium tracking-wide text-white/90">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-3.5 w-3.5 text-white/85"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M12 4L3 19h18L12 4z" />
+                    <path d="M8.5 14.5h7" />
+                  </svg>
+                  <span>BIS Hallmarked</span>
+                </span>
+
+                {/* Payment Marks: VISA, Mastercard, UPI */}
+                <div className="flex items-center gap-3 pl-1">
+                  {/* VISA */}
+                  <span className="font-sans text-[14px] font-extrabold italic tracking-tight text-white/90">
+                    VISA
+                  </span>
+
+                  {/* Mastercard Overlapping Circles */}
+                  <svg
+                    aria-label="Mastercard"
+                    viewBox="0 0 36 22"
+                    className="h-5 w-auto"
+                  >
+                    <circle cx="13" cy="11" r="8" fill="#EB001B" />
+                    <circle cx="23" cy="11" r="8" fill="#F79E1B" fillOpacity="0.92" />
+                  </svg>
+
+                  {/* UPI */}
+                  <span className="inline-flex items-center gap-0.5 font-sans text-[13px] font-extrabold italic tracking-tight text-white/90">
+                    <span>UPI</span>
+                    <svg viewBox="0 0 12 14" className="h-3.5 w-2.5" aria-hidden="true">
+                      <path d="M2 1l6 6-6 6" fill="none" stroke="#F79E1B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M6 1l5 6-5 6" fill="none" stroke="#16A34A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
+      {/* Floating Scroll-to-Top when scrolled far down above the footer */}
       {showScrollTop && (
         <button
           type="button"
           onClick={scrollToTop}
-          aria-label="Scroll to top"
+          aria-label="Back to top"
           title="Back to top"
-          className={`fixed ${scrollTopClass} z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#241b52]/80 bg-white text-[#241b52] shadow-md hover:bg-[#eae8ff] hover:scale-105 transition cursor-pointer`}
+          className={`fixed ${scrollTopClass} z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#d9ba80]/70 bg-[#26113a]/95 text-white shadow-lg backdrop-blur-sm hover:bg-[#3a1a55] hover:scale-105 transition cursor-pointer`}
         >
           <HiChevronUp className="h-5 w-5" />
         </button>
       )}
     </footer>
   );
+}
+
+function hasConciergeContent(showContactInfo, showAppLinks, playStoreUrl, appStoreUrl) {
+  return Boolean(showContactInfo || (showAppLinks && (playStoreUrl || appStoreUrl)));
 }

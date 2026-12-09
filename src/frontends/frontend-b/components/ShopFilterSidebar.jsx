@@ -7,8 +7,12 @@ import {
   HiOutlineTrash,
   HiOutlineX,
 } from 'react-icons/hi';
-import { formatInr } from '../utils/media';
 import { useCurrency } from '../contexts/CurrencyContext';
+import {
+  displayInputToInr,
+  formatPresetPriceLabel,
+  inrToDisplayInput,
+} from '../../../shared/utils/priceFilterCurrency';
 
 function ShapeSilhouette({ name = '', code = '' }) {
   const lower = String(code || name).toLowerCase();
@@ -72,7 +76,7 @@ function formatStoneName(name) {
 
 function ThemeCheckbox({ checked, onChange, labelContent, count }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between py-1 text-xs sm:text-[13px] text-[#241b52] hover:text-[#6f57d2] select-none transition-colors">
+    <label className="flex cursor-pointer items-center py-1 text-xs sm:text-[13px] text-[#241b52] hover:text-[#6f57d2] select-none transition-colors">
       <span className="flex items-center gap-2.5 min-w-0">
         <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
           <input
@@ -92,10 +96,12 @@ function ThemeCheckbox({ checked, onChange, labelContent, count }) {
           </span>
         </span>
         {labelContent}
+        {typeof count === 'number' && (
+          <span className="shrink-0 text-[11px] font-normal text-[#8d86aa] tabular-nums">
+            ({count})
+          </span>
+        )}
       </span>
-      {typeof count === 'number' && (
-        <span className="ml-2 shrink-0 text-[11px] text-[#8d86aa]">({count})</span>
-      )}
     </label>
   );
 }
@@ -285,7 +291,8 @@ export default function ShopFilterSidebar({
   filtersActive = false,
   currentCategoryParam = '',
 }) {
-  useCurrency();
+  const { selectedCurrency } = useCurrency();
+  const currencySymbol = selectedCurrency?.symbol || '₹';
   const minPrice = params.get('minPrice') || '';
   const maxPrice = params.get('maxPrice') || '';
   const priceRangesParam = params.get('priceRanges') || '';
@@ -298,17 +305,17 @@ export default function ShopFilterSidebar({
     [priceRangesParam]
   );
 
-  const [localMin, setLocalMin] = useState(minPrice);
-  const [localMax, setLocalMax] = useState(maxPrice);
+  const [localMin, setLocalMin] = useState(() => inrToDisplayInput(minPrice, selectedCurrency));
+  const [localMax, setLocalMax] = useState(() => inrToDisplayInput(maxPrice, selectedCurrency));
   const [showCustomPrice, setShowCustomPrice] = useState(Boolean(minPrice || maxPrice));
 
   useEffect(() => {
-    setLocalMin(minPrice);
-  }, [minPrice]);
+    setLocalMin(inrToDisplayInput(minPrice, selectedCurrency));
+  }, [minPrice, selectedCurrency]);
 
   useEffect(() => {
-    setLocalMax(maxPrice);
-  }, [maxPrice]);
+    setLocalMax(inrToDisplayInput(maxPrice, selectedCurrency));
+  }, [maxPrice, selectedCurrency]);
 
   useEffect(() => {
     if (minPrice || maxPrice) setShowCustomPrice(true);
@@ -324,20 +331,15 @@ export default function ShopFilterSidebar({
     onFilterChange('priceRanges', next.join(','));
   };
 
-  const formatPresetRangeLabel = (opt) => {
-    if (opt?.label) return opt.label;
-    const hasMin = opt?.min !== null && opt?.min !== undefined && opt?.min !== '';
-    const hasMax = opt?.max !== null && opt?.max !== undefined && opt?.max !== '';
-    if (!hasMin && hasMax) return `Below ${formatInr(opt.max)}`;
-    if (hasMin && !hasMax) return `Above ${formatInr(opt.min)}`;
-    if (hasMin && hasMax) return `${formatInr(opt.min)} – ${formatInr(opt.max)}`;
-    return opt?.name || opt?.value || '';
-  };
+  const formatPresetRangeLabel = (opt) => formatPresetPriceLabel(opt, selectedCurrency);
 
   const handlePriceSubmit = (e) => {
     e.preventDefault();
     if (localMin && localMax && Number(localMin) > Number(localMax)) return;
-    onPriceChange(localMin, localMax);
+    onPriceChange(
+      displayInputToInr(localMin, selectedCurrency),
+      displayInputToInr(localMax, selectedCurrency)
+    );
   };
 
   const isOptionSelected = (filterKey, optionValue, optionName) => {
@@ -449,6 +451,7 @@ export default function ShopFilterSidebar({
                               key={opt._id || optVal || idx}
                               checked={isChecked}
                               onChange={() => handleTogglePricePreset(optVal)}
+                              count={opt.count}
                               labelContent={
                                 <span
                                   className={`truncate ${
@@ -490,12 +493,13 @@ export default function ShopFilterSidebar({
                               htmlFor="fb-filter-price-min"
                               className="block text-[11px] font-medium text-[#5a527a] mb-1"
                             >
-                              Min (₹)
+                              Min ({currencySymbol})
                             </label>
                             <input
                               id="fb-filter-price-min"
                               type="number"
                               min="0"
+                              step="any"
                               value={localMin}
                               onChange={(e) => setLocalMin(e.target.value)}
                               placeholder="0"
@@ -507,12 +511,13 @@ export default function ShopFilterSidebar({
                               htmlFor="fb-filter-price-max"
                               className="block text-[11px] font-medium text-[#5a527a] mb-1"
                             >
-                              Max (₹)
+                              Max ({currencySymbol})
                             </label>
                             <input
                               id="fb-filter-price-max"
                               type="number"
                               min="0"
+                              step="any"
                               value={localMax}
                               onChange={(e) => setLocalMax(e.target.value)}
                               placeholder="Any"

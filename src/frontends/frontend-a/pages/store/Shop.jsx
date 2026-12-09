@@ -11,9 +11,15 @@ import Dropdown from '../../components/common/Dropdown';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
 import { categoriesAPI, productsAPI, diamondsAPI, bannersAPI, couponsAPI } from '../../../../shared/api/services';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
+import { useCurrency } from '../../contexts/CurrencyContext';
+import {
+  formatCurrencyAmountFromInr,
+  formatPriceTokenLabel,
+} from '../../../../shared/utils/priceFilterCurrency';
 
 export default function Shop({ defaultCategory = '' }) {
   const { brandName } = useStoreSettings();
+  const { selectedCurrency } = useCurrency();
   const [params, setParams] = useSearchParams();
 
   const [categories, setCategories] = useState([]);
@@ -556,7 +562,7 @@ export default function Shop({ defaultCategory = '' }) {
   }
   if (minPrice || maxPrice) {
     activeChips.push({
-      label: `₹${minPrice || '0'} – ${maxPrice ? `₹${maxPrice}` : 'Any'}`,
+      label: `${formatCurrencyAmountFromInr(minPrice || 0, selectedCurrency)} – ${maxPrice ? formatCurrencyAmountFromInr(maxPrice, selectedCurrency) : 'Any'}`,
       onRemove: () => {
         const nextFilter = { minPrice: '', maxPrice: '' };
         if (params.get('sort') === 'price-low') {
@@ -573,15 +579,7 @@ export default function Shop({ defaultCategory = '' }) {
     const rangeOpts = rangeFilterObj?.options || [];
     const tokens = selectedPriceRanges.split(',').map((s) => s.trim()).filter(Boolean);
     tokens.forEach((token) => {
-      const matchedOpt = rangeOpts.find((o) => o.value === token);
-      let label = matchedOpt?.label || matchedOpt?.name;
-      if (!label) {
-        const [minS, maxS] = token.split('-');
-        const fmt = (v) => `₹${Number(v).toLocaleString('en-IN')}`;
-        if (!minS && maxS) label = `Below ${fmt(maxS)}`;
-        else if (minS && !maxS) label = `Above ${fmt(minS)}`;
-        else label = `${fmt(minS)} - ${fmt(maxS)}`;
-      }
+      const label = formatPriceTokenLabel(token, rangeOpts, selectedCurrency);
       activeChips.push({
         label,
         onRemove: () => {

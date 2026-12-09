@@ -136,7 +136,6 @@ export default function Profile({ storeSettings }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sortBy, setSortBy] = useState('newest');
-  const [paymentFilter, setPaymentFilter] = useState('all');
 
   // Order actions / modals
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -189,9 +188,6 @@ export default function Profile({ storeSettings }) {
       if (sortBy && sortBy !== 'newest') {
         params.sortBy = sortBy;
       }
-      if (paymentFilter && paymentFilter !== 'all') {
-        params.paymentMethod = paymentFilter;
-      }
 
       const res = await ordersAPI.getMyOrders(params);
       const payload = res?.data?.data || res?.data || {};
@@ -215,7 +211,7 @@ export default function Profile({ storeSettings }) {
     } finally {
       setLoadingOrders(false);
     }
-  }, [isAuthenticated, orderPage, orderLimit, statusFilter, debouncedSearch, sortBy, paymentFilter]);
+  }, [isAuthenticated, orderPage, orderLimit, statusFilter, debouncedSearch, sortBy]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -301,17 +297,11 @@ export default function Profile({ storeSettings }) {
     setOrderPage(1);
   };
 
-  const handlePaymentFilterChange = (nextPayment) => {
-    setPaymentFilter(nextPayment);
-    setOrderPage(1);
-  };
-
   const handleResetFilters = () => {
     setStatusFilter('all');
     setSearchQuery('');
     setDebouncedSearch('');
     setSortBy('newest');
-    setPaymentFilter('all');
     setOrderPage(1);
   };
 
@@ -775,11 +765,9 @@ export default function Profile({ storeSettings }) {
                   statusFilter={statusFilter}
                   searchQuery={searchQuery}
                   sortBy={sortBy}
-                  paymentFilter={paymentFilter}
                   onStatusChange={handleStatusChange}
                   onSearchChange={handleSearchChange}
                   onSortChange={handleSortChange}
-                  onPaymentFilterChange={handlePaymentFilterChange}
                   onResetFilters={handleResetFilters}
                   onPageChange={handleOrderPageChange}
                   onLimitChange={handleOrderLimitChange}
@@ -909,25 +897,19 @@ export default function Profile({ storeSettings }) {
                                   <HiOutlineShoppingBag className="h-7 w-7 text-[#b4add2]" />
                                 )}
                               </div>
-                              <div>
-                                <p className="line-clamp-2 text-xs font-semibold text-[#241b52] group-hover:text-[#6f57d2] transition">
-                                  {title}
-                                </p>
-                                {price != null && (
-                                  <p className="mt-1 text-xs font-bold text-[#241b52]">
-                                    {formatInr(price)}
-                                  </p>
-                                )}
-                              </div>
+                              <p className="line-clamp-2 text-xs font-semibold text-[#241b52] group-hover:text-[#6f57d2] transition">
+                                {title}
+                              </p>
                             </Link>
 
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#f0eef9]">
-                              <Link
-                                to={path}
-                                className="rounded-full bg-[#241b52] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#3a2e78] transition"
-                              >
-                                View Piece
-                              </Link>
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              {price != null ? (
+                                <p className="text-xs font-bold text-[#241b52]">
+                                  {formatInr(price)}
+                                </p>
+                              ) : (
+                                <span />
+                              )}
                               <button
                                 type="button"
                                 disabled={removingWishlistId === id}

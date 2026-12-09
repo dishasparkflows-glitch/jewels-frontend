@@ -125,28 +125,34 @@ export default function ContactUs({ storeSettings }) {
     <div className="min-h-screen flex flex-col bg-[#f9f8fe] text-[#241b52]">
       <Header storeSettings={storeSettings} />
 
-      <main className="flex-1 mx-auto w-full max-w-[1140px] px-4 sm:px-6 lg:px-8 pt-6 pb-16">
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[#6f6794] mb-6">
-          <Link to="/" className="hover:text-[#241b52] transition">
-            Home
-          </Link>
-          <HiOutlineChevronRight className="h-3.5 w-3.5 opacity-60" />
-          <span className="font-semibold text-[#241b52]">Contact Us</span>
-        </nav>
+      <main className="flex-1 w-full pb-16">
+        {/* Clean Editorial Header Strip */}
+        <section className="border-b border-[#eceaf6] bg-[#faf9ff]">
+          <div className="mx-auto w-full max-w-[1140px] px-4 sm:px-6 lg:px-8 pt-5 pb-10 sm:pb-12">
+            {/* Breadcrumb */}
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[#6f6794] mb-6">
+              <Link to="/" className="hover:text-[#241b52] transition">
+                Home
+              </Link>
+              <HiOutlineChevronRight className="h-3.5 w-3.5 opacity-60" />
+              <span className="font-semibold text-[#241b52]">Contact Us</span>
+            </nav>
 
-        {/* Hero Heading Banner */}
-        <section className="rounded-3xl bg-gradient-to-r from-[#241b52] via-[#34276e] to-[#4b3896] text-white px-6 py-8 sm:px-10 sm:py-10 shadow-lg mb-8 text-center">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.26em] text-[#d9d0ff]">
-            Concierge &amp; Inquiries
-          </p>
-          <h1 className="fb-brand-font mt-2 text-3xl sm:text-4xl font-medium tracking-wide">
-            {pageData?.title || 'Contact Us'}
-          </h1>
-          <p className="mt-2.5 max-w-xl mx-auto text-xs sm:text-sm text-white/80 leading-relaxed">
-            Have a question about diamond certification, ring sizing, custom orders, or boutique appointments? Send us a message directly on WhatsApp.
-          </p>
+            <div className="text-center space-y-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#6f57d2]">
+                Concierge &amp; Inquiries
+              </p>
+              <h1 className="fb-brand-font text-3xl sm:text-4xl font-medium tracking-wide text-[#241b52]">
+                {pageData?.title || 'Contact Us'}
+              </h1>
+              <p className="max-w-xl mx-auto text-xs sm:text-sm text-[#5a527a] leading-relaxed">
+                Have a question about diamond certification, ring sizing, custom orders, or boutique appointments? Send us a message directly on WhatsApp.
+              </p>
+            </div>
+          </div>
         </section>
+
+        <div className="mx-auto w-full max-w-[1140px] px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
 
         {/* Contact Form Card */}
         <section className="mx-auto max-w-3xl rounded-3xl border border-[#eceaf6] bg-white p-6 sm:p-9 shadow-sm">
@@ -326,6 +332,7 @@ export default function ContactUs({ storeSettings }) {
             )}
           </section>
         )}
+        </div>
       </main>
 
       <Footer storeSettings={storeSettings} />
