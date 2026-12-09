@@ -421,5 +421,10 @@ export const featuredInAPI = {
   getLookup: (params) => getOnce('/featured-in/lookup', { params }),
 };
 
+// ─── Happy Clients (Client Photo Gallery) ─────────
+export const happyClientsAPI = {
+  getLookup: (params) => getOnce('/happy-clients/lookup', { params }),
+};
+
 
 

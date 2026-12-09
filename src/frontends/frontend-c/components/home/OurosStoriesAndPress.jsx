@@ -1,0 +1,555 @@
+import { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { HiStar } from 'react-icons/hi';
+
+const PRESS_LOGOS = [
+  {
+    name: 'Forbes',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Forbes_240x.png?v=1791203126',
+    href: 'https://forbes.com.mx/patrocinado-cinco-marcas-de-joyeria-con-diamantes-y-piezas-accesibles-para-2026/',
+  },
+  {
+    name: 'New York Post',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/New_York_Post_240x.png?v=1791203187',
+    href: 'https://nypost.com/contributor-content/cant-afford-a-10k-ring-these-affordable-engagement-ring-brands-look-just-as-good/',
+  },
+  {
+    name: 'ELLE',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/ELLE_240x.png?v=1791203294',
+    href: 'https://www.ellecanada.com/vip/elle-extra/ouros-jewels-just-earned-a-place-in-every-fashion-insiders-jewellery-box',
+  },
+  {
+    name: 'Marie Claire',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Marie_Claire_240x.png?v=1791203338',
+    href: 'https://www.marieclaire.co.uk/fashion/shopping/mc-fashion-team-payday-picks',
+  },
+  {
+    name: 'Who What Wear',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Who_What_Wear_240x.png?v=1791203375',
+    href: 'https://www.whowhatwear.com/easy-winter-outfits-uk',
+  },
+  {
+    name: 'Wonderwall',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Wonderwall_240x.png?v=1791203404',
+    href: 'https://www.wonderwall.com/news/jewelry-that-went-viral-pieces-that-defined-award-season-fashion-911350.article',
+  },
+  {
+    name: 'Hollywood Life',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Hollywood_Life_240x.png?v=1791203429',
+    href: 'https://hollywoodlife.com/2025/11/05/red-carpet-look-with-ouros-jewels/',
+  },
+  {
+    name: 'The Independent',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/The_Independent_240x.png?v=1791203488',
+    href: 'https://www.independent.co.uk/extras/indybest/fashion-beauty/womens-accessories/how-affordable-jewellery-brands-changed-everyday-diamond-style-b2980635.html',
+  },
+  {
+    name: 'Los Angeles Times',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Cos_Angeles_Cimes_240x.png?v=1791203557',
+    href: 'https://www.latimes.com/b2b/consumer-goods-retail/story/2026-05-07/gold-prices-vs-platinum-value-comparison',
+  },
+  {
+    name: 'Bustle',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Bustle_240x.png?v=1791203584',
+    href: 'https://www.bustle.com/shopping/5-jewelry-pieces-from-ouros-jewels-to-manifest-main-character-energy',
+  },
+  {
+    name: 'Flaunt',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Flaunt_240x.png?v=1791203612',
+    href: 'https://www.flaunt.com/post/three-jewelry-brands-redefining-accessible-luxury',
+  },
+  {
+    name: 'Life & Style',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Life_Style_240x.png?v=1791203640',
+    href: 'https://www.lifeandstylemag.com/contributors/minimalist-jewelry-celebrity-trend/',
+  },
+  {
+    name: 'The Standard',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/The_Standard_240x.png?v=1791203687',
+    href: 'https://www.standard.co.uk/lifestyle/timeless-jewellery-staples-b1279910.html',
+  },
+  {
+    name: 'TheStreet',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/The_Street_240x.png?v=1791203709',
+    href: 'https://www.thestreet.com/crypto/newsroom/changing-economics-of-diamond-jewelry',
+  },
+  {
+    name: 'Gigwise',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Gigwise_240x.png?v=1791203748',
+    href: 'https://www.gigwise.com/ouros-jewels-redefining-fine-jewelry-with-lab-grown-diamonds/',
+  },
+  {
+    name: 'Radar',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Radar_240x.png?v=1791203770',
+    href: 'https://radaronline.com/p/everyones-switching-to-lab-grown-diamonds/',
+  },
+  {
+    name: 'USA Today',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/USA_Today_240x.png?v=1791203802',
+    href: 'https://www.usatoday.com/press-release/story/24088/online-jewelry-retailers-respond-to-rising-made-to-order-demand/',
+  },
+  {
+    name: "Woman's World",
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Womans_World_240x.png?v=1791203830',
+    href: 'https://www.womansworld.com/contributors/jewelry-trends-women-over-40',
+  },
+  {
+    name: 'Morningstar',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Morningstar_240x.png?v=1791203884',
+    href: 'https://www.morningstar.com/news/accesswire/1166867msn/us-based-lab-grown-diamond-retailer-ouros-jewels-expands-to-the-uae',
+  },
+  {
+    name: 'Khaleej Times',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Khaleej_Cimes_240x.png?v=1791203913',
+    href: 'https://www.khaleejtimes.com/kt-network/jewellery-brands-signal-expansion-across-the-uae-and-gcc-markets',
+  },
+  {
+    name: 'Reuters',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Reuters_240x.png?v=1791203945',
+    href: 'https://www.reuters.com/press-releases/pricing-discipline-online-sales-jewelry-retailers-economic-strain-2026-01-03/',
+  },
+  {
+    name: 'Gulf News',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Wonderwall-1_240x.png?v=1791203972',
+    href: 'https://gulfnews.com/friday/us-based-lab-grown-diamond-retailer-ouros-jewels-expands-to-the-uae-1.500460922',
+  },
+  {
+    name: 'Business Insider',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/Business_Insider_240x.png?v=1791204005',
+    href: 'https://markets.businessinsider.com/news/stocks/ouros-jewels-leads-global-labgrown-diamond-revolution-with-sustainable-jewelry-and-strategic-expansion-1034763905',
+  },
+  {
+    name: 'The Jerusalem Post',
+    logo: 'https://www.ourosjewels.com/cdn/shop/files/The_Jerusalem_Post_240x.png?v=1791204048',
+    href: 'https://www.jpost.com/consumerism/article-879506',
+  },
+];
+
+const GOOGLE_ICON =
+  'https://cdn.shopify.com/s/files/1/0527/7669/8040/files/logos_google.png?v=1790921703';
+const TRUSTPILOT_ICON =
+  'https://cdn.shopify.com/s/files/1/0527/7669/8040/files/trustpilot-seeklogo_1.png?v=1790921718';
+const GOOGLE_WORDMARK =
+  'https://cdn.shopify.com/s/files/1/0527/7669/8040/files/Google_2015_logo.svg_1.png?v=1779279334';
+const TRUSTPILOT_WORDMARK =
+  'https://cdn.shopify.com/s/files/1/0527/7669/8040/files/Trustpilot_Logo__2022_.svg_1.png?v=1779279335';
+
+const OUROS_REVIEWS = [
+  {
+    platform: 'Google',
+    initials: 'C.',
+    name: 'C. Lor',
+    quote:
+      "Bought this as a surprise for my mom! Can't wait to give it to her! It's very pretty, sparkly, and exactly what I asked for. Just a lovely company and great customer service.",
+  },
+  {
+    platform: 'Trustpilot',
+    initials: 'KE',
+    name: 'Kelly V',
+    quote:
+      'Obsessed with ouros jewels! Been buying my jewelry with them for years and been nothing but excellent customer service and amazing prices and quality diamonds.',
+  },
+  {
+    platform: 'Google',
+    initials: 'ME',
+    name: 'Merry Gibson',
+    quote:
+      'I have ordered two rings from Ouros Jewels (see below) and both are absolutely stunning! I was pleased by the excellent customer service as well as the beautiful end product. Vijay was a delight to work with and I will definitely do business with him again.',
+  },
+  {
+    platform: 'Trustpilot',
+    initials: 'CH',
+    name: 'chris crawford',
+    quote:
+      'Customer service is top notch, very attentive, all documentation is in order, igl certs are real. Price is good for custom build. I’m extremely happy with quality',
+  },
+  {
+    platform: 'Google',
+    initials: 'KI',
+    name: 'Kimberly Arcoleo',
+    quote:
+      "Vijay and his team did an outstanding job on my new emerald and diamond ring!!! Great communication during the design process and he even remade my ring because he wasn't happy with the quality of the first one. I will definitely purchase more items from his store!!",
+  },
+  {
+    platform: 'Trustpilot',
+    initials: 'DE',
+    name: 'Denise Cwik',
+    quote:
+      'Simply beautiful piece, constructed in a timely manner with constant notes keeping me informed on the entire process. Very comforting to receive such personal care and attention.',
+  },
+  {
+    platform: 'Google',
+    initials: 'ZA',
+    name: 'Zamarade Y',
+    quote:
+      'I ordered a custom ring from Ouros. It was beautifully done. Looks gorgeous. Very pleased with Vijay and team. This is my 2nd item from them and both times the process was easy. I will be going back for other pieces to Ouros.',
+  },
+  {
+    platform: 'Trustpilot',
+    initials: 'KI',
+    name: 'Kim Vaughan',
+    quote:
+      'Customer service from beginning to end was fantastic. The product is better than expected. In fact I put the earrings in my ears and have not taken them out.',
+  },
+];
+
+const HAPPY_CLIENT_IMAGES = [
+  'https://www.ourosjewels.com/cdn/shop/files/50.jpg?v=1791010545&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/49.jpg?v=1791010481&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/48.jpg?v=1791010461&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/47.jpg?v=1791010440&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/46.jpg?v=1791010416&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/45.jpg?v=1791010393&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/44.jpg?v=1791010376&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/43.jpg?v=1791010359&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/42.jpg?v=1791010345&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/41.jpg?v=1791010329&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/40.jpg?v=1791010273&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/39.jpg?v=1791010257&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/38.jpg?v=1791010235&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/37.jpg?v=1791010195&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/36.jpg?v=1791010179&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/35.jpg?v=1791010161&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/34.jpg?v=1791010146&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/33.jpg?v=1791010131&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/32.jpg?v=1791010116&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/31.jpg?v=1791010095&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/30.jpg?v=1791010074&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/29.jpg?v=1791010060&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/28.jpg?v=1791010046&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/27.jpg?v=1791010029&width=600',
+  'https://www.ourosjewels.com/cdn/shop/files/26.jpg?v=1791010016&width=600',
+];
+
+export default function OurosStoriesAndPress({
+  storeSettings = {},
+  happyClients = [],
+}) {
+  const [writeOpen, setWriteOpen] = useState(false);
+  const reviewTrackRef = useRef(null);
+  const galleryTrackRef = useRef(null);
+
+  const showHappyClients = storeSettings?.happyClients?.showOnStorefront !== false;
+
+  const clientGalleryItems = useMemo(() => {
+    const uploaded = (Array.isArray(happyClients) ? happyClients : [])
+      .filter((item) => item && item.image?.url && item.status !== 'inactive')
+      .map((item, idx) => ({
+        id: item._id || `hc-${idx}`,
+        imageUrl: item.image.url,
+        alt: item.caption || item.clientName || `Happy Client ${idx + 1}`,
+        linkUrl: String(item.linkUrl || '').trim(),
+      }));
+
+    if (uploaded.length > 0) return uploaded;
+
+    return HAPPY_CLIENT_IMAGES.map((url, idx) => ({
+      id: `default-hc-${idx}`,
+      imageUrl: url,
+      alt: `Happy Ouros Client ${idx + 1}`,
+      linkUrl: '',
+    }));
+  }, [happyClients]);
+
+  const scrollReviews = (dir) => {
+    const el = reviewTrackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * 340, behavior: 'smooth' });
+  };
+
+  const scrollGallery = (dir) => {
+    const el = galleryTrackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * el.clientWidth * 0.75, behavior: 'smooth' });
+  };
+
+  return (
+    <div>
+      {/* 1. Press / Company Logos Marquee */}
+      <section className="bg-white py-5 min-h-[100px] lg:min-h-[160px] flex items-center overflow-hidden">
+        <div className="w-full overflow-hidden">
+          <div className="fc-logo-marquee items-center">
+            {[...PRESS_LOGOS, ...PRESS_LOGOS].map((item, idx) => (
+              <a
+                key={`${item.name}-${idx}`}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={item.name}
+                className="flex items-center justify-center shrink-0 w-[160px] sm:w-[190px] px-4 py-2"
+              >
+                <img
+                  src={item.logo}
+                  alt={`${item.name} logo`}
+                  loading="eager"
+                  className="w-[95px] sm:w-[130px] h-auto object-contain lg:grayscale hover:grayscale-0 transition-all duration-300"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 2. "Stories Of Brilliance" Split Review Slider */}
+      <section className="py-[50px] mt-[30px] bg-[#DADAF8]/20 overflow-hidden">
+        <div className="mx-auto max-w-[1600px] px-3 sm:px-6 lg:px-10">
+          {/* Header */}
+          <div className="text-center mb-[30px]">
+            <h2 className="fc-tenor text-[22px] sm:text-[24px] font-normal uppercase text-[#0A0A0A]">
+              Stories Of Brilliance
+            </h2>
+            <p className="mt-2.5 text-[14px] text-[#6D6D6D] font-normal">
+              Trusted Worldwide by <strong className="text-black font-semibold">25,000+</strong> Happy Clients
+            </p>
+          </div>
+
+          {/* Split Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] gap-[25px] lg:gap-[35px] items-stretch">
+            {/* Left Rating Summary Box */}
+            <div className="bg-white p-[25px] flex flex-col justify-center items-center text-center">
+              <div className="flex items-center justify-center gap-[23px]">
+                <img
+                  src={GOOGLE_ICON}
+                  alt="Google"
+                  className="h-[30px] w-auto object-contain"
+                />
+                <img
+                  src={TRUSTPILOT_ICON}
+                  alt="Trustpilot"
+                  className="h-[30px] w-auto object-contain"
+                />
+              </div>
+
+              <div className="mt-5 flex items-center justify-center gap-1.5">
+                <span className="text-[24px] font-normal text-[#1C1A17]">5.0</span>
+                <div className="flex items-center text-[#f5b301]">
+                  {[...Array(5)].map((_, i) => (
+                    <HiStar key={i} className="w-5 h-5" />
+                  ))}
+                </div>
+                <span className="text-[12px] text-[#7D7568] ml-1">2500+ Reviews</span>
+              </div>
+
+              <div className="mt-5 flex flex-col gap-[7px] w-full items-center">
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setWriteOpen((prev) => !prev)}
+                    className="w-[210px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-[#2C2C54] text-white border border-[#2C2C54] hover:bg-white hover:text-[#2C2C54] transition-all cursor-pointer"
+                  >
+                    Write A Review
+                  </button>
+
+                  {writeOpen && (
+                    <div className="absolute top-[calc(100%+7px)] left-1/2 -translate-x-1/2 w-[160px] bg-white p-2 rounded-[5px] shadow-[0_12px_24px_rgba(0,0,0,0.2)] flex flex-col gap-2 z-20">
+                      <a
+                        href="https://share.google/lhCfXnT2sGUgdNMR3"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center py-1.5 px-2.5 hover:bg-[#2c2c54] rounded transition"
+                      >
+                        <img
+                          src={GOOGLE_WORDMARK}
+                          alt="Google"
+                          className="max-h-5 w-auto"
+                        />
+                      </a>
+                      <a
+                        href="https://www.trustpilot.com/review/ourosjewels.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center py-1.5 px-2.5 hover:bg-[#2c2c54] rounded transition"
+                      >
+                        <img
+                          src={TRUSTPILOT_WORDMARK}
+                          alt="Trustpilot"
+                          className="max-h-5 w-auto"
+                        />
+                      </a>
+                    </div>
+                  )}
+                </div>
+
+                <a
+                  href="https://www.trustpilot.com/review/ourosjewels.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-[210px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-white text-[#2C2C54] border border-[#2C2C54] hover:bg-[#2C2C54] hover:text-white transition-all text-center"
+                >
+                  Read Our Reviews
+                </a>
+              </div>
+            </div>
+
+            {/* Right Review Cards Slider */}
+            <div className="relative min-w-0 lg:pr-5">
+              <button
+                type="button"
+                onClick={() => scrollReviews(-1)}
+                aria-label="Previous review"
+                className="hidden lg:flex absolute -left-4 top-1/2 -translate-y-1/2 z-10 h-8 w-8 items-center justify-center rounded-full bg-white shadow-md text-[#2c2c54] hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
+              >
+                <svg width="11" height="17" viewBox="0 0 11 17" fill="none">
+                  <path
+                    d="M9 1.5L2 8.5L9 15.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+
+              <div
+                ref={reviewTrackRef}
+                className="flex gap-0 overflow-x-auto snap-x snap-mandatory no-scrollbar bg-white"
+              >
+                {OUROS_REVIEWS.map((rev) => (
+                  <div
+                    key={rev.name}
+                    className="shrink-0 w-[85%] sm:w-[48%] lg:w-[33.3333%] snap-start bg-white px-5 py-[22px] border-r border-[#E5E5E5] flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="h-[24px] flex items-center">
+                        <img
+                          src={rev.platform === 'Trustpilot' ? TRUSTPILOT_WORDMARK : GOOGLE_WORDMARK}
+                          alt={rev.platform}
+                          className="h-[22px] w-auto object-contain"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-[14px] mt-[15px]">
+                        <div className="w-[40px] h-[40px] min-w-[40px] rounded-full bg-[#F2EDE4] text-[#7D7568] flex items-center justify-center text-[13px] font-semibold">
+                          {rev.initials}
+                        </div>
+                        <div>
+                          <h4 className="text-[14px] font-medium text-[#1C1A17] leading-snug">
+                            {rev.name}
+                          </h4>
+                          <div className="flex items-center gap-0.5 text-[#f5b301] mt-0.5">
+                            {[...Array(5)].map((_, i) => (
+                              <HiStar key={i} className="w-3.5 h-3.5" />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <p className="mt-3.5 text-[13px] leading-[1.6] text-[#4A4A4A] font-normal">
+                        {rev.quote}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollReviews(1)}
+                aria-label="Next review"
+                className="hidden lg:flex absolute -right-1 top-1/2 -translate-y-1/2 z-10 h-8 w-8 items-center justify-center rounded-full bg-white shadow-md text-[#2c2c54] hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
+              >
+                <svg width="11" height="17" viewBox="0 0 11 17" fill="none">
+                  <path
+                    d="M2 1.5L9 8.5L2 15.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. "Feel the Love by Happy Clients" Gallery */}
+      {showHappyClients && clientGalleryItems.length > 0 && (
+        <section className="bg-white py-[35px] sm:py-[50px] lg:py-[60px]">
+          <h2 className="fc-tenor text-center text-[20px] sm:text-[30px] lg:text-[32px] font-medium uppercase tracking-[0.02em] text-black mb-7 sm:mb-[40px] px-4">
+            Feel the Love by Happy Clients
+          </h2>
+
+          <div className="relative flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scrollGallery(-1)}
+              aria-label="Previous client photos"
+              className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-md text-black hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
+            >
+              <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
+                <path
+                  d="M7.397 1.414L2.104 6.707L7.397 12L5.982 13.414L0 7.414V6L5.983 0L7.397 1.414Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+
+            <div
+              ref={galleryTrackRef}
+              className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory no-scrollbar w-full px-2"
+            >
+              {clientGalleryItems.map((item) => {
+                const imgEl = (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.alt}
+                    loading="lazy"
+                    className="w-full aspect-[4/5] object-cover block transition-transform duration-500 hover:scale-[1.03]"
+                  />
+                );
+
+                if (item.linkUrl) {
+                  const isExternal = /^https?:\/\//i.test(item.linkUrl);
+                  return isExternal ? (
+                    <a
+                      key={item.id}
+                      href={item.linkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="shrink-0 w-[68%] sm:w-[44%] lg:w-[20%] snap-start overflow-hidden block"
+                    >
+                      {imgEl}
+                    </a>
+                  ) : (
+                    <Link
+                      key={item.id}
+                      to={item.linkUrl.startsWith('/') ? item.linkUrl : `/${item.linkUrl}`}
+                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                      className="shrink-0 w-[68%] sm:w-[44%] lg:w-[20%] snap-start overflow-hidden block"
+                    >
+                      {imgEl}
+                    </Link>
+                  );
+                }
+
+                return (
+                  <div
+                    key={item.id}
+                    className="shrink-0 w-[68%] sm:w-[44%] lg:w-[20%] snap-start overflow-hidden"
+                  >
+                    {imgEl}
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => scrollGallery(1)}
+              aria-label="Next client photos"
+              className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-md text-black hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
+            >
+              <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
+                <path
+                  d="M7.397 6V7.414L1.415 13.414L0 12L5.293 6.707L0 1.414L1.414 0L7.397 6Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

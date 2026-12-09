@@ -1,0 +1,295 @@
+@font-face {
+  font-family: 'Adelia';
+  src:
+    url('https://www.ourosjewels.com/cdn/shop/t/172/assets/adelia.woff2?v=109795387706654073971788847393') format('woff2'),
+    url('https://www.ourosjewels.com/cdn/shop/t/172/assets/adelia.ttf?v=2407320909651994881788847393') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+.frontend-c {
+  --fc-header-bg: #ffffff;
+  --fc-topbar-bg: #2c2c54;
+  --fc-obsidian: #1b1830;
+  --fc-ink: #121212;
+  --fc-indigo: #2c2c54;
+  --fc-ink-muted: #5b5968;
+  --fc-accent: #2c2c54;
+  --fc-emerald: #345450;
+  --fc-lilac: #e9e5f7;
+  --fc-pill-bg: #f3f1fa;
+  --fc-surface: #ffffff;
+  --fc-alabaster: #faf9f9;
+  --fc-border: #e9e6ef;
+  font-family: 'Poppins', 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--fc-surface);
+  color: var(--fc-ink);
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.frontend-c .fc-tenor {
+  font-family: 'Tenor Sans', 'Playfair Display', sans-serif;
+}
+
+.frontend-c .fc-mulish {
+  font-family: 'Mulish', 'Poppins', sans-serif;
+}
+
+.frontend-c .fc-adelia {
+  font-family: 'Adelia', 'Great Vibes', cursive;
+}
+
+@keyframes fcLogoMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.frontend-c .fc-logo-marquee {
+  display: flex;
+  width: max-content;
+  animation: fcLogoMarquee 42s linear infinite;
+}
+
+.frontend-c .fc-logo-marquee:hover {
+  animation-play-state: paused;
+}
+
+.frontend-c .fc-serif,
+.frontend-c .fc-editorial-heading {
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+}
+
+.frontend-c .fb-brand-font {
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+}
+
+.frontend-c .fb-editorial-font {
+  font-family: 'Poppins', 'Montserrat', sans-serif;
+}
+
+.frontend-c .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.frontend-c .no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ─── Hero Ken Burns, Slide Transitions & Progress ─── */
+@keyframes fcKenBurns {
+  0% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes fcHeroSlideFade {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fcSlideProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fcFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fcTabEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fcAnnouncementHorizontal {
+  0% {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fcAnnouncementVertical {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.frontend-c .fb-hero-kenburns,
+.frontend-c .fc-hero-kenburns {
+  animation: fcKenBurns 7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.frontend-c .fb-hero-slide,
+.frontend-c .fc-hero-slide {
+  animation: fcHeroSlideFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.frontend-c .fb-slide-progress-fill,
+.frontend-c .fc-slide-progress-fill {
+  transform-origin: left center;
+  animation: fcSlideProgress 5.5s linear forwards;
+}
+
+.frontend-c .fb-fade-up,
+.frontend-c .fc-fade-up {
+  animation: fcFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.frontend-c .fb-tab-grid-enter > *,
+.frontend-c .fc-tab-grid-enter > * {
+  animation: fcTabEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.frontend-c .fb-announcement-horizontal {
+  animation: fcAnnouncementHorizontal 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.frontend-c .fb-announcement-vertical {
+  animation: fcAnnouncementVertical 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ─── Scroll Reveal & Staggered Cascade ─── */
+.frontend-c .fb-reveal,
+.frontend-c .fc-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.frontend-c .fb-reveal.is-visible,
+.frontend-c .fc-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.frontend-c .fb-reveal .fb-stagger-child {
+  opacity: 0;
+}
+
+.frontend-c .fb-reveal.is-visible .fb-stagger-child {
+  animation: fcFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--fc-stagger-delay, 0ms) both;
+}
+
+/* ─── Ouros Editorial Surface & Button Tokens ─── */
+.frontend-c .fc-ouros-surface {
+  background: linear-gradient(180deg, #faf9f9 0%, #f5f3fa 100%);
+}
+
+.frontend-c .fc-ouros-indigo-stage {
+  background: linear-gradient(135deg, #2c2c54 0%, #1b1830 100%);
+}
+
+.frontend-c .fc-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background-color: #2c2c54;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.8rem 1.75rem;
+  transition: background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.frontend-c .fc-btn-primary:hover {
+  background-color: #1b1830;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -10px rgba(44, 44, 84, 0.45);
+}
+
+.frontend-c .fc-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid #2c2c54;
+  background-color: transparent;
+  color: #2c2c54;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0.78rem 1.7rem;
+  transition: background-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
+}
+
+.frontend-c .fc-btn-outline:hover {
+  background-color: #2c2c54;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ─── Product Card Hover Zoom & Details Compatibility ─── */
+.frontend-c .fb-hover-zoom {
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.frontend-c .group:hover .fb-hover-zoom {
+  transform: scale(1.05);
+}
+
+.frontend-c .fb-product-detail-shell {
+  background-color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frontend-c .fb-reveal,
+  .frontend-c .fc-reveal,
+  .frontend-c .fb-hero-kenburns,
+  .frontend-c .fc-hero-kenburns,
+  .frontend-c .fb-tab-grid-enter > *,
+  .frontend-c .fc-tab-grid-enter > * {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
