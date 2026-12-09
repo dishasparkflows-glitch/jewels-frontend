@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const OUROS_CATEGORIES = [
@@ -39,10 +39,31 @@ const OUROS_CATEGORIES = [
   },
 ];
 
-export default function OurosVisionCategories() {
+export default function OurosVisionCategories({ categories = [] }) {
   const trackRef = useRef(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
+
+  const displayCategories = useMemo(() => {
+    const mapped = (Array.isArray(categories) ? categories : [])
+      .filter((c) => c && c.name)
+      .map((c) => ({
+        id: String(c._id || c.slug || c.name),
+        name: c.name,
+        image: c.icon?.url || c.image?.url || c.banner?.url || '',
+        to: `/shop?category=${encodeURIComponent(c.slug || c.name)}`,
+      }))
+      .filter((c) => Boolean(c.image));
+
+    return mapped.length > 0 ? mapped : OUROS_CATEGORIES;
+  }, [categories]);
+
+  const gridColsClass =
+    displayCategories.length === 6
+      ? 'md:grid md:grid-cols-6 md:overflow-visible'
+      : displayCategories.length <= 5
+      ? 'md:grid md:grid-cols-5 md:overflow-visible'
+      : 'md:flex md:overflow-x-auto';
 
   const updateArrows = () => {
     const el = trackRef.current;
@@ -72,31 +93,35 @@ export default function OurosVisionCategories() {
         </div>
       </section>
 
-      {/* 2. 5-Column Category Cards */}
-      <section className="bg-white mx-auto max-w-[1920px] px-0 md:px-[35px] pt-[10px] md:pt-[40px]">
+      {/* 2. Dynamic Category Cards */}
+      <section className="bg-white mx-auto max-w-[1920px] px-0 md:px-[35px] pt-[10px] md:pt-[40px] pb-6 md:pb-10">
         <div className="relative overflow-hidden">
           <div
             ref={trackRef}
             onScroll={updateArrows}
-            className="flex md:grid md:grid-cols-5 gap-[14px] sm:gap-[21px] lg:gap-[30px] overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-1 px-4 md:px-0"
+            className={`flex ${gridColsClass} gap-[14px] sm:gap-[21px] lg:gap-[24px] overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1 px-4 md:px-0`}
           >
-            {OUROS_CATEGORIES.map((cat) => (
+            {displayCategories.map((cat) => (
               <Link
                 key={cat.id}
                 to={cat.to}
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="group relative block shrink-0 w-[64%] sm:w-[32%] md:w-auto snap-start cursor-pointer"
+                className={`group relative block shrink-0 snap-start cursor-pointer ${
+                  displayCategories.length > 6
+                    ? 'w-[64%] sm:w-[32%] md:w-[22%]'
+                    : 'w-[64%] sm:w-[32%] md:w-auto'
+                }`}
               >
-                <div className="w-full overflow-hidden">
+                <div className="w-full aspect-[4/5] bg-[#f5f4f2] overflow-hidden">
                   <img
                     src={cat.image}
                     alt={cat.name}
                     loading="lazy"
-                    className="w-full h-auto block object-cover transition-transform duration-300 ease-out group-hover:scale-[1.07]"
+                    className="w-full h-full block object-cover transition-transform duration-300 ease-out group-hover:scale-[1.07]"
                   />
                 </div>
-                <div className="pt-[16px] sm:pt-[24px] lg:pt-[34px] px-2 md:px-4 text-center md:text-left">
-                  <h3 className="relative inline-block text-[15px] lg:text-[18px] font-normal uppercase tracking-[1px] text-[#2c2c54] whitespace-normal lg:whitespace-nowrap after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1px] after:w-0 after:bg-[#2C2C54] after:transition-all after:duration-300 group-hover:after:w-full">
+                <div className="pt-[16px] sm:pt-[22px] lg:pt-[26px] px-1 md:px-2 text-center md:text-left">
+                  <h3 className="relative inline-block text-[14px] lg:text-[16px] leading-[1.35] font-normal uppercase tracking-[0.8px] text-[#2c2c54] whitespace-normal after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1px] after:w-0 after:bg-[#2C2C54] after:transition-all after:duration-300 group-hover:after:w-full">
                     {cat.name}
                   </h3>
                 </div>

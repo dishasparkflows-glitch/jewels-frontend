@@ -54,7 +54,7 @@ export default function OurosHeartGiftSplit() {
   return (
     <>
       {/* 1. Gift Promo Banner: "A Gift From Our Heart To Yours" */}
-      <section className="relative bg-white rounded-[12px] pt-8 pb-8 md:pt-0 md:pb-10 lg:-mt-[20px]">
+      <section className="relative bg-white rounded-[12px] py-8 md:py-10">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-10">
           {/* Left: Pendant Stack + Caption */}
           <div

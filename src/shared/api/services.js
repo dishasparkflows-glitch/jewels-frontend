@@ -403,13 +403,6 @@ export const shiprocketAPI = {
   trackByOrderId: (orderId) => api.get(`/shiprocket/track/order/${orderId}`),
 };
 
-// ─── Birthstones ────────────────────────────────────
-export const birthstoneAPI = {
-  getAll: (params) => getOnce('/birthstones', { params }),
-  getLookup: () => getOnce('/birthstones/lookup'),
-  getByMonth: (month) => getOnce(`/birthstones/month/${month}`),
-};
-
 // ─── Newsletter ─────────────────────────────────────
 export const newsletterAPI = {
   subscribe: (data) => api.post('/newsletter/subscribe', data),
@@ -424,6 +417,16 @@ export const featuredInAPI = {
 // ─── Happy Clients (Client Photo Gallery) ─────────
 export const happyClientsAPI = {
   getLookup: (params) => getOnce('/happy-clients/lookup', { params }),
+};
+
+// ─── Gemstone Types ────────────────────────────────
+export const gemstoneTypesAPI = {
+  getLookup: (params) => getOnce('/gemstone-types/lookup', { params }),
+};
+
+// ─── Gemstone Shapes ───────────────────────────────
+export const gemstoneShapesAPI = {
+  getLookup: (params) => getOnce('/gemstone-shapes/lookup', { params }),
 };
 
 

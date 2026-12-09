@@ -1,5 +1,4 @@
 import HomeProductCard from '../../components/product/HomeProductCard';
-import BirthstonesSection from '../../components/home/BirthstonesSection';
 import SEO from '../../components/common/SEO';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
@@ -1076,13 +1075,6 @@ const Home = () => {
           </div>
         )}
       </section>
-
-      {/* ─────────────────────────────────────────────────────────────────
-          9.5. MAKE BIRTHDAYS MORE COLOURFUL (Birthstones Carousel)
-      ─────────────────────────────────────────────────────────────────── */}
-      {storeSettings?.featureFlags?.showBirthstones === true && (
-        <BirthstonesSection style={sectionStyle('birthstones')} />
-      )}
 
       {/* ─────────────────────────────────────────────────────────────────
           10. BOOK A VIRTUAL APPOINTMENT BANNER

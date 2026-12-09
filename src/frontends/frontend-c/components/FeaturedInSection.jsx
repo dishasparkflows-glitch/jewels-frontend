@@ -31,12 +31,12 @@ export default function FeaturedInSection({ storeSettings, items = [], className
         </h2>
 
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-5 sm:gap-x-10 lg:gap-x-12">
-          {visibleItems.map((item, idx) => (
-            <div
-              key={item._id || item.name}
-              style={{ '--fc-stagger-delay': `${idx * 65}ms` }}
-              className="fb-stagger-child"
-            >
+          {visibleItems.map((item, idx) => {
+            const rawLink = String(item.linkUrl || '').trim();
+            const resolvedHref = rawLink
+              ? (/^(https?:\/\/|\/)/i.test(rawLink) ? rawLink : `https://${rawLink}`)
+              : '';
+            const cardInner = (
               <div
                 title={item.name}
                 className="flex h-12 sm:h-14 items-center justify-center rounded-xl border border-transparent px-4 py-2 opacity-80 hover:opacity-100 hover:border-[#eceaf6] hover:bg-[#faf8ff] hover:-translate-y-1 hover:shadow-sm transition-all duration-300"
@@ -54,8 +54,29 @@ export default function FeaturedInSection({ storeSettings, items = [], className
                   className="max-h-8 sm:max-h-10 w-auto max-w-[140px] object-contain transition-transform duration-300 hover:scale-105"
                 />
               </div>
-            </div>
-          ))}
+            );
+
+            return (
+              <div
+                key={item._id || item.name}
+                style={{ '--fc-stagger-delay': `${idx * 65}ms` }}
+                className="fb-stagger-child"
+              >
+                {resolvedHref ? (
+                  <a
+                    href={resolvedHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block"
+                  >
+                    {cardInner}
+                  </a>
+                ) : (
+                  cardInner
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,6 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { HiStar } from 'react-icons/hi';
+import { HiCheckCircle, HiStar } from 'react-icons/hi';
+import { getProductDetailPath, getReviewImageUrl } from '../../utils/media';
+
+function normalizeExternalUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  if (/^(https?:\/\/|\/)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
 
 const PRESS_LOGOS = [
   {
@@ -221,15 +229,144 @@ const HAPPY_CLIENT_IMAGES = [
   'https://www.ourosjewels.com/cdn/shop/files/26.jpg?v=1791010016&width=600',
 ];
 
+function getReviewerInitials(name = '') {
+  const parts = String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return 'VC';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
+}
+
 export default function OurosStoriesAndPress({
   storeSettings = {},
+  featuredIn = [],
   happyClients = [],
+  reviews = [],
+  reviewsTotal = 0,
 }) {
   const [writeOpen, setWriteOpen] = useState(false);
+  const [brokenReviewImages, setBrokenReviewImages] = useState({});
+  const writeDropdownRef = useRef(null);
   const reviewTrackRef = useRef(null);
   const galleryTrackRef = useRef(null);
 
+  const showFeaturedIn = storeSettings?.featuredIn?.showOnStorefront !== false;
   const showHappyClients = storeSettings?.happyClients?.showOnStorefront !== false;
+
+  const marqueeLogos = useMemo(() => {
+    const dbLogos = (Array.isArray(featuredIn) ? featuredIn : [])
+      .filter((item) => item && item.logo?.url && item.status !== 'inactive')
+      .map((item, idx) => ({
+        id: item._id || `fi-${idx}`,
+        name: item.name || `Featured ${idx + 1}`,
+        logo: item.logo.url,
+        href: normalizeExternalUrl(item.linkUrl),
+      }));
+
+    const source = dbLogos.length > 0 ? dbLogos : PRESS_LOGOS;
+    if (source.length === 0) return [];
+
+    // Ensure a single half of the marquee is wide enough for large viewports
+    const baseTrack = [...source];
+    while (baseTrack.length < 12) {
+      baseTrack.push(...source);
+    }
+    return [...baseTrack, ...baseTrack];
+  }, [featuredIn]);
+
+  const rawGoogleReviewUrl =
+    storeSettings?.businessDetails?.googleReviewUrl || storeSettings?.googleReviewUrl;
+  const rawTrustpilotReviewUrl =
+    storeSettings?.businessDetails?.trustpilotReviewUrl || storeSettings?.trustpilotReviewUrl;
+
+  const googleReviewUrl = normalizeExternalUrl(rawGoogleReviewUrl);
+  const trustpilotReviewUrl = normalizeExternalUrl(rawTrustpilotReviewUrl);
+  const readReviewsUrl = trustpilotReviewUrl || googleReviewUrl;
+  const hasReviewPlatformLinks = Boolean(googleReviewUrl || trustpilotReviewUrl);
+
+  useEffect(() => {
+    if (!writeOpen) return undefined;
+    const handleOutsideClick = (event) => {
+      if (writeDropdownRef.current && !writeDropdownRef.current.contains(event.target)) {
+        setWriteOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setWriteOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('touchstart', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [writeOpen]);
+
+  const dbReviewItems = useMemo(() => {
+    return (Array.isArray(reviews) ? reviews : [])
+      .filter(
+        (rev) =>
+          rev &&
+          rev.status !== 'rejected' &&
+          rev.status !== 'pending' &&
+          (rev.review?.comment || rev.review?.title)
+      )
+      .map((rev, idx) => {
+        const name = String(rev.customer?.name || '').trim() || 'Verified Client';
+        const rating = Math.min(5, Math.max(1, Math.round(Number(rev.review?.rating) || 5)));
+        const dateRaw = rev.review?.reviewDate || rev.meta?.createdAt || '';
+        const dateObj = dateRaw ? new Date(dateRaw) : null;
+        const dateLabel =
+          dateObj && !Number.isNaN(dateObj.getTime())
+            ? dateObj.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })
+            : '';
+        const productTitle = String(rev.productId?.basicInfo?.title || '').trim();
+        const productPath = rev.productId ? getProductDetailPath(rev.productId) : '';
+        return {
+          id: rev._id || `db-rev-${idx}`,
+          isDb: true,
+          initials: getReviewerInitials(name),
+          name,
+          rating,
+          title: String(rev.review?.title || '').trim(),
+          quote: String(rev.review?.comment || '').trim(),
+          dateLabel,
+          imageUrl: getReviewImageUrl(rev),
+          productTitle,
+          productPath,
+        };
+      });
+  }, [reviews]);
+
+  const hasDbReviews = dbReviewItems.length > 0;
+  const displayedReviews = useMemo(
+    () => (hasDbReviews ? dbReviewItems : OUROS_REVIEWS),
+    [hasDbReviews, dbReviewItems]
+  );
+
+  const summaryRating = useMemo(() => {
+    if (!hasDbReviews) return '5.0';
+    const sum = dbReviewItems.reduce((acc, r) => acc + r.rating, 0);
+    return (sum / dbReviewItems.length).toFixed(1);
+  }, [hasDbReviews, dbReviewItems]);
+
+  const summaryStarCount = Math.min(5, Math.max(1, Math.round(Number(summaryRating) || 5)));
+
+  const summaryCountLabel = useMemo(() => {
+    if (!hasDbReviews) return '2500+ Reviews';
+    const count = Math.max(Number(reviewsTotal) || 0, dbReviewItems.length);
+    return `${count} ${count === 1 ? 'Review' : 'Reviews'}`;
+  }, [hasDbReviews, reviewsTotal, dbReviewItems.length]);
 
   const clientGalleryItems = useMemo(() => {
     const uploaded = (Array.isArray(happyClients) ? happyClients : [])
@@ -266,29 +403,62 @@ export default function OurosStoriesAndPress({
   return (
     <div>
       {/* 1. Press / Company Logos Marquee */}
-      <section className="bg-white py-5 min-h-[100px] lg:min-h-[160px] flex items-center overflow-hidden">
-        <div className="w-full overflow-hidden">
-          <div className="fc-logo-marquee items-center">
-            {[...PRESS_LOGOS, ...PRESS_LOGOS].map((item, idx) => (
-              <a
-                key={`${item.name}-${idx}`}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={item.name}
-                className="flex items-center justify-center shrink-0 w-[160px] sm:w-[190px] px-4 py-2"
-              >
-                <img
-                  src={item.logo}
-                  alt={`${item.name} logo`}
-                  loading="eager"
-                  className="w-[95px] sm:w-[130px] h-auto object-contain lg:grayscale hover:grayscale-0 transition-all duration-300"
-                />
-              </a>
-            ))}
+      {showFeaturedIn && marqueeLogos.length > 0 && (
+        <section className="bg-white py-5 min-h-[100px] lg:min-h-[160px] flex items-center overflow-hidden">
+          <div className="w-full overflow-hidden">
+            <div className="fc-logo-marquee items-center">
+              {marqueeLogos.map((item, idx) => {
+                const imgContent = (
+                  <img
+                    src={item.logo}
+                    alt={`${item.name} logo`}
+                    loading="eager"
+                    className="w-[95px] sm:w-[130px] h-auto max-h-[68px] object-contain lg:grayscale hover:grayscale-0 transition-all duration-300"
+                  />
+                );
+                const sharedClass =
+                  'flex items-center justify-center shrink-0 w-[160px] sm:w-[190px] px-4 py-2';
+
+                if (item.href) {
+                  const isInternal = item.href.startsWith('/') && !item.href.startsWith('//');
+                  return isInternal ? (
+                    <Link
+                      key={`${item.id || item.name}-${idx}`}
+                      to={item.href}
+                      title={item.name}
+                      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                      className={sharedClass}
+                    >
+                      {imgContent}
+                    </Link>
+                  ) : (
+                    <a
+                      key={`${item.id || item.name}-${idx}`}
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={item.name}
+                      className={sharedClass}
+                    >
+                      {imgContent}
+                    </a>
+                  );
+                }
+
+                return (
+                  <div
+                    key={`${item.id || item.name}-${idx}`}
+                    title={item.name}
+                    className={sharedClass}
+                  >
+                    {imgContent}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 2. "Stories Of Brilliance" Split Review Slider */}
       <section className="py-[50px] mt-[30px] bg-[#DADAF8]/20 overflow-hidden">
@@ -304,82 +474,104 @@ export default function OurosStoriesAndPress({
           </div>
 
           {/* Split Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] gap-[25px] lg:gap-[35px] items-stretch">
-            {/* Left Rating Summary Box */}
-            <div className="bg-white p-[25px] flex flex-col justify-center items-center text-center">
-              <div className="flex items-center justify-center gap-[23px]">
-                <img
-                  src={GOOGLE_ICON}
-                  alt="Google"
-                  className="h-[30px] w-auto object-contain"
-                />
-                <img
-                  src={TRUSTPILOT_ICON}
-                  alt="Trustpilot"
-                  className="h-[30px] w-auto object-contain"
-                />
-              </div>
-
-              <div className="mt-5 flex items-center justify-center gap-1.5">
-                <span className="text-[24px] font-normal text-[#1C1A17]">5.0</span>
-                <div className="flex items-center text-[#f5b301]">
-                  {[...Array(5)].map((_, i) => (
-                    <HiStar key={i} className="w-5 h-5" />
-                  ))}
-                </div>
-                <span className="text-[12px] text-[#7D7568] ml-1">2500+ Reviews</span>
-              </div>
-
-              <div className="mt-5 flex flex-col gap-[7px] w-full items-center">
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setWriteOpen((prev) => !prev)}
-                    className="w-[210px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-[#2C2C54] text-white border border-[#2C2C54] hover:bg-white hover:text-[#2C2C54] transition-all cursor-pointer"
-                  >
-                    Write A Review
-                  </button>
-
-                  {writeOpen && (
-                    <div className="absolute top-[calc(100%+7px)] left-1/2 -translate-x-1/2 w-[160px] bg-white p-2 rounded-[5px] shadow-[0_12px_24px_rgba(0,0,0,0.2)] flex flex-col gap-2 z-20">
-                      <a
-                        href="https://share.google/lhCfXnT2sGUgdNMR3"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center py-1.5 px-2.5 hover:bg-[#2c2c54] rounded transition"
-                      >
-                        <img
-                          src={GOOGLE_WORDMARK}
-                          alt="Google"
-                          className="max-h-5 w-auto"
-                        />
-                      </a>
-                      <a
-                        href="https://www.trustpilot.com/review/ourosjewels.com"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center py-1.5 px-2.5 hover:bg-[#2c2c54] rounded transition"
-                      >
-                        <img
-                          src={TRUSTPILOT_WORDMARK}
-                          alt="Trustpilot"
-                          className="max-h-5 w-auto"
-                        />
-                      </a>
-                    </div>
+          <div
+            className={`grid grid-cols-1 ${
+              hasReviewPlatformLinks ? 'lg:grid-cols-[350px_1fr] gap-[25px] lg:gap-[35px]' : ''
+            } items-stretch`}
+          >
+            {/* Left Rating Summary Box (shown only when Google or Trustpilot link is configured in Settings) */}
+            {hasReviewPlatformLinks && (
+              <div className="bg-white p-[25px] flex flex-col justify-center items-center text-center">
+                <div className="flex items-center justify-center gap-[23px]">
+                  {googleReviewUrl && (
+                    <img
+                      src={GOOGLE_ICON}
+                      alt="Google"
+                      className="h-[30px] w-auto object-contain"
+                    />
+                  )}
+                  {trustpilotReviewUrl && (
+                    <img
+                      src={TRUSTPILOT_ICON}
+                      alt="Trustpilot"
+                      className="h-[30px] w-auto object-contain"
+                    />
                   )}
                 </div>
 
-                <a
-                  href="https://www.trustpilot.com/review/ourosjewels.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-[210px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-white text-[#2C2C54] border border-[#2C2C54] hover:bg-[#2C2C54] hover:text-white transition-all text-center"
-                >
-                  Read Our Reviews
-                </a>
+                <div className="mt-5 flex items-center justify-center gap-1.5">
+                  <span className="text-[24px] font-normal text-[#1C1A17]">{summaryRating}</span>
+                  <div className="flex items-center">
+                    {[...Array(5)].map((_, i) => (
+                      <HiStar
+                        key={i}
+                        className={`w-5 h-5 ${i < summaryStarCount ? 'text-[#f5b301]' : 'text-[#E5E5E5]'}`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-[12px] text-[#7D7568] ml-1">{summaryCountLabel}</span>
+                </div>
+
+                <div className="mt-5 flex flex-col gap-[7px] w-full items-center">
+                  <div className="relative" ref={writeDropdownRef}>
+                    <button
+                      type="button"
+                      aria-expanded={writeOpen}
+                      onClick={() => setWriteOpen((prev) => !prev)}
+                      className="w-[210px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-[#2C2C54] text-white border border-[#2C2C54] hover:bg-white hover:text-[#2C2C54] transition-all cursor-pointer"
+                    >
+                      Write A Review
+                    </button>
+
+                    {writeOpen && (
+                      <div className="absolute top-[calc(100%+7px)] left-1/2 -translate-x-1/2 w-[160px] bg-white p-2 rounded-[5px] shadow-[0_12px_24px_rgba(0,0,0,0.2)] flex flex-col gap-2 z-20">
+                        {googleReviewUrl && (
+                          <a
+                            href={googleReviewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setWriteOpen(false)}
+                            className="flex items-center justify-center py-1.5 px-2.5 hover:bg-[#2c2c54] rounded transition"
+                          >
+                            <img
+                              src={GOOGLE_WORDMARK}
+                              alt="Google"
+                              className="max-h-5 w-auto"
+                            />
+                          </a>
+                        )}
+                        {trustpilotReviewUrl && (
+                          <a
+                            href={trustpilotReviewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setWriteOpen(false)}
+                            className="flex items-center justify-center py-1.5 px-2.5 hover:bg-[#2c2c54] rounded transition"
+                          >
+                            <img
+                              src={TRUSTPILOT_WORDMARK}
+                              alt="Trustpilot"
+                              className="max-h-5 w-auto"
+                            />
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {readReviewsUrl && (
+                    <a
+                      href={readReviewsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-[210px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-white text-[#2C2C54] border border-[#2C2C54] hover:bg-[#2C2C54] hover:text-white transition-all text-center"
+                    >
+                      Read Our Reviews
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Right Review Cards Slider */}
             <div className="relative min-w-0 lg:pr-5">
@@ -402,44 +594,102 @@ export default function OurosStoriesAndPress({
 
               <div
                 ref={reviewTrackRef}
-                className="flex gap-0 overflow-x-auto snap-x snap-mandatory no-scrollbar bg-white"
+                className="flex gap-0 overflow-x-auto snap-x snap-mandatory no-scrollbar bg-white h-full"
               >
-                {OUROS_REVIEWS.map((rev) => (
-                  <div
-                    key={rev.name}
-                    className="shrink-0 w-[85%] sm:w-[48%] lg:w-[33.3333%] snap-start bg-white px-5 py-[22px] border-r border-[#E5E5E5] flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="h-[24px] flex items-center">
-                        <img
-                          src={rev.platform === 'Trustpilot' ? TRUSTPILOT_WORDMARK : GOOGLE_WORDMARK}
-                          alt={rev.platform}
-                          className="h-[22px] w-auto object-contain"
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-[14px] mt-[15px]">
-                        <div className="w-[40px] h-[40px] min-w-[40px] rounded-full bg-[#F2EDE4] text-[#7D7568] flex items-center justify-center text-[13px] font-semibold">
-                          {rev.initials}
+                {displayedReviews.map((rev) => {
+                  const cardRating = Math.min(5, Math.max(1, Number(rev.rating) || 5));
+                  const hasThumb = Boolean(rev.imageUrl && !brokenReviewImages[rev.id]);
+                  return (
+                    <div
+                      key={rev.id || rev.name}
+                      className="shrink-0 w-[85%] sm:w-[48%] lg:w-[33.3333%] snap-start bg-white px-5 py-[22px] border-r border-[#E5E5E5] flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="h-[24px] flex items-center justify-between gap-2">
+                          {rev.isDb ? (
+                            <>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2C2C54] tracking-[0.02em]">
+                                <HiCheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span>Verified Review</span>
+                              </span>
+                              {rev.dateLabel && (
+                                <span className="text-[11px] text-[#8A8377] shrink-0">
+                                  {rev.dateLabel}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <img
+                              src={rev.platform === 'Trustpilot' ? TRUSTPILOT_WORDMARK : GOOGLE_WORDMARK}
+                              alt={rev.platform}
+                              className="h-[22px] w-auto object-contain"
+                            />
+                          )}
                         </div>
-                        <div>
-                          <h4 className="text-[14px] font-medium text-[#1C1A17] leading-snug">
-                            {rev.name}
-                          </h4>
-                          <div className="flex items-center gap-0.5 text-[#f5b301] mt-0.5">
-                            {[...Array(5)].map((_, i) => (
-                              <HiStar key={i} className="w-3.5 h-3.5" />
-                            ))}
+
+                        <div className="flex items-center gap-[14px] mt-[15px]">
+                          <div className="w-[40px] h-[40px] min-w-[40px] rounded-full bg-[#F2EDE4] text-[#7D7568] flex items-center justify-center text-[13px] font-semibold">
+                            {rev.initials}
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="text-[14px] font-medium text-[#1C1A17] leading-snug truncate">
+                              {rev.name}
+                            </h4>
+                            <div className="flex items-center gap-0.5 mt-0.5">
+                              {[...Array(5)].map((_, i) => (
+                                <HiStar
+                                  key={i}
+                                  className={`w-3.5 h-3.5 ${i < cardRating ? 'text-[#f5b301]' : 'text-[#E5E5E5]'}`}
+                                />
+                              ))}
+                            </div>
                           </div>
                         </div>
+
+                        {rev.title && (
+                          <p className="mt-3 text-[13px] font-semibold text-[#1C1A17] leading-snug line-clamp-1">
+                            {rev.title}
+                          </p>
+                        )}
+
+                        {rev.quote && (
+                          <p
+                            className={`${rev.title ? 'mt-1.5' : 'mt-3.5'} text-[13px] leading-[1.6] text-[#4A4A4A] font-normal line-clamp-5`}
+                          >
+                            {rev.quote}
+                          </p>
+                        )}
                       </div>
 
-                      <p className="mt-3.5 text-[13px] leading-[1.6] text-[#4A4A4A] font-normal">
-                        {rev.quote}
-                      </p>
+                      {(hasThumb || rev.productTitle) && (
+                        <div className="mt-4 pt-3 border-t border-[#F3F1ED] flex items-center justify-between gap-2.5">
+                          {rev.productTitle && rev.productPath ? (
+                            <Link
+                              to={rev.productPath}
+                              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                              className="text-[11px] font-medium text-[#6D6D6D] hover:text-[#2C2C54] truncate underline underline-offset-2"
+                            >
+                              {rev.productTitle}
+                            </Link>
+                          ) : (
+                            <span />
+                          )}
+                          {hasThumb && (
+                            <img
+                              src={rev.imageUrl}
+                              alt={rev.title || rev.name}
+                              loading="lazy"
+                              onError={() =>
+                                setBrokenReviewImages((prev) => ({ ...prev, [rev.id]: true }))
+                              }
+                              className="w-11 h-11 rounded object-cover border border-[#E5E5E5] shrink-0"
+                            />
+                          )}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <button

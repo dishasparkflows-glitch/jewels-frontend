@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { categoriesAPI, happyClientsAPI } from '../../../shared/api/services';
+import { productsAPI } from '../../../shared/api/services';
 import { useBootstrapData } from '../contexts/BootstrapContext';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -17,48 +17,61 @@ import OurosBoutiqueStage from '../components/home/OurosBoutiqueStage';
 import OurosStoriesAndPress from '../components/home/OurosStoriesAndPress';
 
 const EMPTY_OBJECT = {};
-
-function unwrapList(res) {
-  const payload = res?.data?.data ?? res?.data;
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.data)) return payload.data;
-  return [];
-}
+const EMPTY_ARRAY = [];
 
 export default function Home({ storeSettings = EMPTY_OBJECT }) {
   const bootstrapData = useBootstrapData();
-  const [categories, setCategories] = useState([]);
-  const [fetchedHappyClients, setFetchedHappyClients] = useState(null);
+  const [homeProducts, setHomeProducts] = useState([]);
+  const [loadingHomeProducts, setLoadingHomeProducts] = useState(true);
 
-  const bootstrapHappyClients = Array.isArray(bootstrapData?.happyClients)
+  const categories = Array.isArray(bootstrapData?.categories)
+    ? bootstrapData.categories
+    : EMPTY_ARRAY;
+  const happyClients = Array.isArray(bootstrapData?.happyClients)
     ? bootstrapData.happyClients
-    : null;
-  const happyClients = fetchedHappyClients ?? bootstrapHappyClients ?? [];
+    : EMPTY_ARRAY;
+  const featuredIn = Array.isArray(bootstrapData?.featuredIn)
+    ? bootstrapData.featuredIn
+    : EMPTY_ARRAY;
+  const reviews = Array.isArray(bootstrapData?.reviews)
+    ? bootstrapData.reviews
+    : EMPTY_ARRAY;
+  const reviewsTotal = Number(bootstrapData?.reviewsTotal) || reviews.length;
+  const gemstoneTypes = Array.isArray(bootstrapData?.gemstoneTypes)
+    ? bootstrapData.gemstoneTypes
+    : EMPTY_ARRAY;
+  const gemstoneShapes = Array.isArray(bootstrapData?.gemstoneShapes)
+    ? bootstrapData.gemstoneShapes
+    : EMPTY_ARRAY;
 
   useEffect(() => {
     let active = true;
-    categoriesAPI
-      .getLookup({ status: 'active' })
+
+    productsAPI
+      .getHomeProducts()
       .then((res) => {
         if (!active) return;
-        setCategories(unwrapList(res));
+        const payload = res?.data?.data || {};
+        const items = Array.isArray(payload.items) && payload.items.length > 0
+          ? payload.items
+          : Array.isArray(payload.sections?.gold) && payload.sections.gold.length > 0
+          ? payload.sections.gold
+          : Array.isArray(payload.trending)
+          ? payload.trending
+          : [];
+        setHomeProducts(items);
       })
-      .catch(() => {});
-
-    if (bootstrapHappyClients === null) {
-      happyClientsAPI
-        .getLookup()
-        .then((res) => {
-          if (!active) return;
-          setFetchedHappyClients(unwrapList(res));
-        })
-        .catch(() => {});
-    }
+      .catch(() => {
+        if (active) setHomeProducts([]);
+      })
+      .finally(() => {
+        if (active) setLoadingHomeProducts(false);
+      });
 
     return () => {
       active = false;
     };
-  }, [bootstrapHappyClients]);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#121212]">
@@ -68,17 +81,17 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
         {/* 1. Hero Banner Carousel */}
         <OurosHeroBanner />
 
-        {/* 2. "Your Vision. Our Craftsmanship" + 5-Column Category Showcase */}
-        <OurosVisionCategories />
+        {/* 2. "Your Vision. Our Craftsmanship" + Category Showcase */}
+        <OurosVisionCategories categories={categories} />
 
         {/* 3. "A Gift From Our Heart To Yours" + Twin Promo Split */}
         <OurosHeartGiftSplit />
 
-        {/* 4. "CUSTOMIZED STUD EARRINGS" 10-Shape Selector + Lifestyle Image */}
-        <OurosCustomizedStuds />
+        {/* 4. "CUSTOMIZED STUD EARRINGS" Gemstone Shapes Selector + Lifestyle Image */}
+        <OurosCustomizedStuds gemstoneShapes={gemstoneShapes} />
 
         {/* 5. "Gemstone Collection" Tabbed Product Showcase */}
-        <OurosGemstoneShowcase />
+        <OurosGemstoneShowcase gemstoneTypes={gemstoneTypes} />
 
         {/* 6. Diamond Cut Interactive Tabs (Brilliant, Old, Antique, Matching Pair, Color) */}
         <OurosDiamondCuts />
@@ -87,7 +100,10 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
         <OurosCustomAtelier />
 
         {/* 8. "The Art of Custom Jewelry" Asymmetric Product Carousel */}
-        <OurosArtOfCustomJewelry />
+        <OurosArtOfCustomJewelry
+          products={homeProducts}
+          loading={loadingHomeProducts}
+        />
 
         {/* 9. "Signature Collection" Two-Stage Slider */}
         <OurosSignatureStage />
@@ -101,7 +117,10 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
         {/* 12. Press Logos, "Stories Of Brilliance" 5.0 Reviews & Happy Client Gallery */}
         <OurosStoriesAndPress
           storeSettings={storeSettings}
+          featuredIn={featuredIn}
           happyClients={happyClients}
+          reviews={reviews}
+          reviewsTotal={reviewsTotal}
         />
       </main>
 

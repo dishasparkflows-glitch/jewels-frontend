@@ -965,13 +965,6 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               </div>
             );
           })}
-          <Link
-            to="/custom-design"
-            onClick={handleNavLinkClick}
-            className="relative inline-flex items-center gap-1 py-1 text-[11px] font-medium uppercase tracking-[0.11em] text-[#345450] hover:text-[#2c2c54] transition whitespace-nowrap shrink-0"
-          >
-            Bespoke Atelier
-          </Link>
         </div>
 
         {/* Full-Width Luxury Mega Menu Drawer (Kisna / CaratLane / Eloralab inspired) */}

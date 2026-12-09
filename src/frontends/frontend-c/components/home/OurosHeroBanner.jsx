@@ -104,7 +104,6 @@ export default function OurosHeroBanner() {
                   src={slide.desktop}
                   alt={slide.alt}
                   loading={idx === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={idx === 0 ? 'high' : 'auto'}
                   className="block w-full h-auto object-contain"
                 />
               </picture>
