@@ -9,70 +9,6 @@ import {
   inrToDisplayInput,
 } from '../../../../shared/utils/priceFilterCurrency';
 
-/**
- * Shape Silhouette Line-Art Icon matching Angara Reference
- */
-function ShapeSilhouette({ name = '', code = '' }) {
-  const lower = (code || name).toLowerCase();
-  let path = null;
-
-  if (lower.includes('heart')) {
-    path = (
-      <path
-        d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    );
-  } else if (lower.includes('round')) {
-    path = <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('oval')) {
-    path = <ellipse cx="12" cy="12" rx="5.5" ry="8" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('cushion') && lower.includes('rectangular')) {
-    path = <rect x="5" y="4" width="14" height="16" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('cushion')) {
-    path = <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('emerald') || lower.includes('rectangular')) {
-    path = <rect x="5.5" y="3.5" width="13" height="17" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('pear')) {
-    path = (
-      <path
-        d="M12 3.5C9.5 8 6 12.5 6 16a6 6 0 0012 0c0-3.5-3.5-8-6-12.5z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    );
-  } else if (lower.includes('marquise')) {
-    path = (
-      <path
-        d="M12 2.5C7.5 7 4 12 4 12s3.5 5 8 9.5c4.5-4.5 8-9.5 8-9.5s-3.5-5-8-9.5z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    );
-  } else if (lower.includes('princess')) {
-    path = <rect x="4.5" y="4.5" width="15" height="15" rx="0.5" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('melon')) {
-    path = (
-      <g fill="none" stroke="currentColor" strokeWidth="1.5">
-        <circle cx="12" cy="12" r="8" />
-        <path d="M12 4v16M4 12h16" strokeWidth="1" strokeDasharray="1 1" />
-      </g>
-    );
-  }
-
-  if (!path) return null;
-
-  return (
-    <svg viewBox="0 0 24 24" className="w-4 h-4 text-stone-700 shrink-0">
-      {path}
-    </svg>
-  );
-}
-
 const formatStoneName = (name) => {
   if (!name) return '';
   return String(name)
@@ -183,12 +119,6 @@ function FilterOptionsList({ filter, isOptionSelected, handleToggleOption }) {
             const optName = opt.name || opt.value || opt._id;
             const isChecked = isOptionSelected(filter.key, optVal, optName);
 
-            // Gemstone swatch background
-            const isGradient = opt.colorCode && opt.colorCodeEnd && opt.colorCode !== opt.colorCodeEnd;
-            const swatchBg = isGradient
-              ? `linear-gradient(135deg, ${opt.colorCode} 0%, ${opt.colorCodeEnd} 100%)`
-              : opt.colorCode || '#8A4F7D';
-
             return (
               <label
                 key={opt._id || optVal}
@@ -209,17 +139,28 @@ function FilterOptionsList({ filter, isOptionSelected, handleToggleOption }) {
                     className="h-4 w-4 rounded border-stone-300 cursor-pointer shrink-0"
                   />
 
-                  {/* Gemstone Swatch Badge (Screenshot 1) */}
-                  {filter.key === 'gemstone' && (
-                    <span
-                      style={{ background: swatchBg }}
-                      className="w-4 h-4 rounded-full border border-stone-300/80 shadow-2xs shrink-0 group-hover/item:scale-110 transition-transform"
-                    />
+                  {/* Gemstone Image */}
+                  {filter.key === 'gemstone' && opt.swatchImage && (
+                    <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden border border-stone-200/80 group-hover/item:scale-110 transition-transform">
+                      <img
+                        src={opt.swatchImage}
+                        alt={optName}
+                        className="w-full h-full object-contain"
+                        loading="lazy"
+                      />
+                    </span>
                   )}
 
-                  {/* Gemstone Shape Silhouette Icon (Screenshot 2) */}
-                  {filter.key === 'gemstoneShape' && (
-                    <ShapeSilhouette name={optName} code={opt.code || optVal} />
+                  {/* Gemstone Shape Image */}
+                  {filter.key === 'gemstoneShape' && opt.imageUrl && (
+                    <span className="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden border border-stone-200/80 group-hover/item:scale-110 transition-transform">
+                      <img
+                        src={opt.imageUrl}
+                        alt={optName}
+                        className="w-full h-full object-contain"
+                        loading="lazy"
+                      />
+                    </span>
                   )}
 
                   {/* Birthstone Gem Swatch / Image */}

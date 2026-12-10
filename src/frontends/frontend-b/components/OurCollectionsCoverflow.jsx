@@ -57,7 +57,7 @@ export default function OurCollectionsCoverflow({ banners = [] }) {
     };
 
     const allCollectionBanners = Array.isArray(banners)
-      ? banners.filter((b) => b?.display?.type === 'collectionbanner')
+      ? banners.filter((b) => b?.type === 'collectionbanner')
       : [];
 
     if (allCollectionBanners.length < 2) return [];
@@ -74,7 +74,7 @@ export default function OurCollectionsCoverflow({ banners = [] }) {
         const catKey = cat?.slug || cat?._id || '';
         pushSlide({
           id: `col-${targetBanner._id}-${tile?._id || idx}`,
-          title: cat?.name || targetBanner?.content?.title || '',
+          title: tile?.title || cat?.name || targetBanner?.content?.title || '',
           image: tile?.url,
           link: catKey ? `/shop?category=${encodeURIComponent(catKey)}` : '/shop',
         });

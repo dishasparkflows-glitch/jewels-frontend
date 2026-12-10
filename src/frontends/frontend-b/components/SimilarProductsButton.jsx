@@ -50,26 +50,18 @@ export default function SimilarProductsButton({
   return (
     <>
       {variant === 'pill' ? (
-        <div className={`relative group ${className}`}>
-          <button
-            type="button"
-            onClick={handleClick}
-            aria-label="View similar products"
-            title="View Similar Products"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#dcd7f3] hover:border-[#6f57d2] bg-[#faf9ff] hover:bg-[#f1eeff] text-[#241b52] hover:text-[#6f57d2] transition-all cursor-pointer text-xs font-medium active:scale-95 shadow-2xs"
-          >
-            <SimilarCardsIcon className="w-4 h-4 shrink-0 text-[#6f57d2]" />
-            <span className="text-[11px] sm:text-xs font-semibold tracking-wide">
-              Similar
-            </span>
-          </button>
-          <div className="absolute bottom-full right-0 mb-2 hidden md:group-hover:flex flex-col items-end pointer-events-none z-30">
-            <div className="bg-[#241b52] text-white text-[11px] font-medium px-2.5 py-1 rounded shadow-lg whitespace-nowrap">
-              View Similar Products
-            </div>
-            <div className="w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-[#241b52] mr-4" />
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={handleClick}
+          aria-label="View similar products"
+          title="View Similar Products"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#dcd7f3] hover:border-[#6f57d2] bg-[#faf9ff] hover:bg-[#f1eeff] text-[#241b52] hover:text-[#6f57d2] transition-all cursor-pointer text-xs font-medium active:scale-95 shadow-2xs ${className}`}
+        >
+          <SimilarCardsIcon className="w-4 h-4 shrink-0 text-[#6f57d2]" />
+          <span className="text-[11px] sm:text-xs font-semibold tracking-wide">
+            Similar
+          </span>
+        </button>
       ) : (
         <button
           type="button"

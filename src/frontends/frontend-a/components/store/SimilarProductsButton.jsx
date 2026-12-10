@@ -50,27 +50,19 @@ export default function SimilarProductsButton({
   return (
     <>
       {variant === 'pill' ? (
-        <div className={`relative group ${className}`}>
-          <button
-            type="button"
-            onClick={handleClick}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border border-stone-200 hover:border-[color-mix(in_srgb,var(--btn-primary-bg,#8b6f4e)_60%,transparent)] bg-stone-50/80 hover:bg-[color-mix(in_srgb,var(--btn-primary-bg,#8b6f4e)_8%,#ffffff)] text-stone-700 hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-all cursor-pointer text-xs font-medium active:scale-95 shadow-2xs"
-            aria-label="View similar products"
-            title="View Similar Products"
-          >
-            <SimilarCardsIcon
-              className="w-4 h-4 shrink-0"
-              style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
-            />
-            <span className="text-[11px] sm:text-[11.5px] font-semibold tracking-wide">Similar</span>
-          </button>
-          <div className="absolute bottom-full right-0 mb-2 hidden md:group-hover:flex flex-col items-end pointer-events-none z-30">
-            <div className="bg-black text-white text-[11px] font-medium px-2.5 py-1 rounded shadow-lg whitespace-nowrap">
-              View Similar Products
-            </div>
-            <div className="w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-black mr-4" />
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={handleClick}
+          className={`inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full border border-stone-200 hover:border-[color-mix(in_srgb,var(--btn-primary-bg,#8b6f4e)_60%,transparent)] bg-stone-50/80 hover:bg-[color-mix(in_srgb,var(--btn-primary-bg,#8b6f4e)_8%,#ffffff)] text-stone-700 hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-all cursor-pointer text-xs font-medium active:scale-95 shadow-2xs ${className}`}
+          aria-label="View similar products"
+          title="View Similar Products"
+        >
+          <SimilarCardsIcon
+            className="w-4 h-4 shrink-0"
+            style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
+          />
+          <span className="text-[11px] sm:text-[11.5px] font-semibold tracking-wide">Similar</span>
+        </button>
       ) : (
         <button
           type="button"

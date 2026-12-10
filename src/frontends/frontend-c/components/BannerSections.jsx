@@ -16,7 +16,7 @@ function resolveBannerLink(banner, fallback = '/shop') {
   return catKey ? `/shop?category=${encodeURIComponent(catKey)}` : fallback;
 }
 
-export default function BannerSections({ allBanners = [] }) {
+export default function BannerSections({ allBanners = [], storeSettings = null }) {
   const activeTiltCardRef = useRef(null);
 
   const resetTiltCard = useCallback((el) => {
@@ -65,9 +65,9 @@ export default function BannerSections({ allBanners = [] }) {
   );
 
   const offerBanners = allBanners.filter((b) =>
-    ['offerbanner', 'websitebanner'].includes(b.display?.type)
+    ['offerbanner', 'websitebanner'].includes(b.type)
   );
-  const allCollectionBanners = allBanners.filter((b) => b.display?.type === 'collectionbanner');
+  const allCollectionBanners = allBanners.filter((b) => b.type === 'collectionbanner');
   const coverflowCollectionBanner =
     allCollectionBanners.length > 1
       ? allCollectionBanners.find((b) => Number(b.display?.order) === 2) || allCollectionBanners[1]
@@ -75,7 +75,7 @@ export default function BannerSections({ allBanners = [] }) {
   const collectionBanners = coverflowCollectionBanner
     ? allCollectionBanners.filter((b) => b._id !== coverflowCollectionBanner._id)
     : allCollectionBanners;
-  const mobileAppBanners = allBanners.filter((b) => b.display?.type === 'mobileappbanner');
+  const mobileAppBanners = allBanners.filter((b) => b.type === 'mobileappbanner');
 
   if (
     offerBanners.length === 0 &&
@@ -168,7 +168,7 @@ export default function BannerSections({ allBanners = [] }) {
                   return {
                     id: tile._id || idx,
                     url: tile.url,
-                    categoryName: cat?.name || '',
+                    categoryName: tile.title || cat?.name || '',
                     link: catKey
                       ? `/shop?category=${encodeURIComponent(catKey)}`
                       : resolveBannerLink(banner),
@@ -215,7 +215,10 @@ export default function BannerSections({ allBanners = [] }) {
           if (!desktopUrl && !mobileUrl) return null;
 
           const alt = banner.content?.title || 'Download Our App';
-          const appUrl = banner.appStoreUrl || banner.googlePlayUrl || '';
+          const appUrl =
+            storeSettings?.businessDetails?.playStoreUrl ||
+            storeSettings?.businessDetails?.appStoreUrl ||
+            '';
           const mediaContent = (
             <>
               {desktopUrl && (

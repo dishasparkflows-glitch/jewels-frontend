@@ -14,57 +14,6 @@ import {
   inrToDisplayInput,
 } from '../../../shared/utils/priceFilterCurrency';
 
-function ShapeSilhouette({ name = '', code = '' }) {
-  const lower = String(code || name).toLowerCase();
-  let path = null;
-
-  if (lower.includes('heart')) {
-    path = (
-      <path
-        d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    );
-  } else if (lower.includes('round')) {
-    path = <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('oval')) {
-    path = <ellipse cx="12" cy="12" rx="5.5" ry="8" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('cushion')) {
-    path = <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('emerald') || lower.includes('rectangular')) {
-    path = <rect x="5.5" y="3.5" width="13" height="17" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  } else if (lower.includes('pear')) {
-    path = (
-      <path
-        d="M12 3.5C9.5 8 6 12.5 6 16a6 6 0 0012 0c0-3.5-3.5-8-6-12.5z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    );
-  } else if (lower.includes('marquise')) {
-    path = (
-      <path
-        d="M12 2.5C7.5 7 4 12 4 12s3.5 5 8 9.5c4.5-4.5 8-9.5 8-9.5s-3.5-5-8-9.5z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    );
-  } else if (lower.includes('princess')) {
-    path = <rect x="4.5" y="4.5" width="15" height="15" rx="0.5" fill="none" stroke="currentColor" strokeWidth="1.5" />;
-  }
-
-  if (!path) return null;
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 text-[#2c2c54]/80 shrink-0">
-      {path}
-    </svg>
-  );
-}
-
 function formatStoneName(name) {
   if (!name) return '';
   return String(name)
@@ -221,11 +170,6 @@ function FilterOptionsList({ filter, isOptionSelected, handleToggleOption }) {
             const optVal = opt.value || opt.name || opt._id;
             const optName = opt.name || opt.value || opt._id;
             const isChecked = isOptionSelected(filter.key, optVal, optName);
-            const isGradient =
-              opt.colorCode && opt.colorCodeEnd && opt.colorCode !== opt.colorCodeEnd;
-            const swatchBg = isGradient
-              ? `linear-gradient(135deg, ${opt.colorCode} 0%, ${opt.colorCodeEnd} 100%)`
-              : opt.colorCode || '#8A4F7D';
 
             return (
               <ThemeCheckbox
@@ -235,14 +179,25 @@ function FilterOptionsList({ filter, isOptionSelected, handleToggleOption }) {
                 count={opt.count}
                 labelContent={
                   <>
-                    {filter.key === 'gemstone' && (
-                      <span
-                        style={{ background: swatchBg }}
-                        className="h-4 w-4 rounded-full border border-[#dcd7f3] shrink-0"
-                      />
+                    {filter.key === 'gemstone' && opt.swatchImage && (
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#eceaf6] bg-white">
+                        <img
+                          src={opt.swatchImage}
+                          alt={optName}
+                          className="h-full w-full object-contain"
+                          loading="lazy"
+                        />
+                      </span>
                     )}
-                    {filter.key === 'gemstoneShape' && (
-                      <ShapeSilhouette name={optName} code={opt.code || optVal} />
+                    {filter.key === 'gemstoneShape' && opt.imageUrl && (
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#eceaf6] bg-white">
+                        <img
+                          src={opt.imageUrl}
+                          alt={optName}
+                          className="h-full w-full object-contain"
+                          loading="lazy"
+                        />
+                      </span>
                     )}
                     {filter.key === 'birthMonth' && (
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#eceaf6] bg-[#faf9ff]">

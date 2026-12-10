@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { commonAPI } from './shared/api/services';
+import GlobalTooltipLayer from './shared/components/GlobalTooltipLayer';
 
 /**
  * Auto-discover all isolated frontend packages under ./frontends/<key>/index.js.
@@ -186,6 +187,8 @@ export default function FrontendResolver() {
           activeFrontendKey={activeKey}
         />
       </Suspense>
+
+      <GlobalTooltipLayer activeFrontendKey={activeKey} />
 
       {previewKey && (
         <div className="fixed bottom-4 right-4 z-[99999] flex items-center gap-2.5 rounded-full border border-amber-300/60 bg-stone-950/90 px-4 py-2 text-xs text-white shadow-xl backdrop-blur-md">

@@ -396,11 +396,11 @@ export const storesAPI = {
   getBySlug: (slug) => getOnce(`/stores/slug/${slug}`),
 };
 
-// ─── Shiprocket Logistics ──────────────────────────
+// ─── Logistics (Shiprocket) ───────────────────────
 export const shiprocketAPI = {
-  checkServiceability: (params) => api.get('/shiprocket/serviceability', { params }),
-  trackByAwb: (awb) => api.get(`/shiprocket/track/awb/${awb}`),
-  trackByOrderId: (orderId) => api.get(`/shiprocket/track/order/${orderId}`),
+  checkServiceability: (params) => api.get('/logistics/serviceability', { params }),
+  trackByAwb: (awb) => api.get(`/logistics/track/awb/${awb}`),
+  trackByOrderId: (orderId) => api.get(`/logistics/track/order/${orderId}`),
 };
 
 // ─── Newsletter ─────────────────────────────────────

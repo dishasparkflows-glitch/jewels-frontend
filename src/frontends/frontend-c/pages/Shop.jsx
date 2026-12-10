@@ -454,9 +454,6 @@ export default function Shop({ storeSettings }) {
         {/* Top Catalog Header & Sort Toolbar */}
         <div className="mb-5 sm:mb-6 flex flex-wrap items-end justify-between gap-3 sm:gap-4 border-b border-[#eceaf6] pb-4">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#2c2c54]">
-              Fine Jewellery Catalog
-            </p>
             <div className="flex flex-wrap items-baseline gap-2 mt-0.5">
               <h1 className="fb-brand-font text-xl sm:text-2xl font-medium text-[#2c2c54] capitalize">
                 {pageTitle}

@@ -77,7 +77,7 @@ export default function Home({ storeSettings, bootstrapData }) {
   }, []);
 
   const heroBanners = useMemo(
-    () => banners.filter((b) => b.display?.type === 'herobanner'),
+    () => banners.filter((b) => b.type === 'herobanner'),
     [banners]
   );
 
@@ -95,7 +95,7 @@ export default function Home({ storeSettings, bootstrapData }) {
         </RevealSection>
 
         {/* 3. All Other Banner API Sections (offer, collection, mobileapp) */}
-        <BannerSections allBanners={banners} />
+        <BannerSections allBanners={banners} storeSettings={storeSettings} />
 
         {/* 3.5. Interactive 3D Stacked Coverflow ("Our Collections" - Order 2 Collection Banner) */}
         <RevealSection>

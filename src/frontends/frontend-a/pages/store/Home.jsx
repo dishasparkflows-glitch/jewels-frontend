@@ -141,7 +141,7 @@ const Home = () => {
     };
   };
 
-  // ─── 1. BANNERS API (Single web call, filtered by display.type) ─────
+  // ─── 1. BANNERS API (Single web call, filtered by type) ─────
   useEffect(() => {
     let mounted = true;
     bannersAPI.getActive({ platform: 'web' })
@@ -150,7 +150,7 @@ const Home = () => {
         const allBanners = Array.isArray(webRes?.data?.data) ? webRes.data.data : [];
 
         // 1. Hero banners
-        const heroList = allBanners.filter((b) => b.display?.type === 'herobanner');
+        const heroList = allBanners.filter((b) => b.type === 'herobanner');
         setHeroBanners(
           heroList.map((banner) => {
             const url = banner.image?.url || '';
@@ -158,7 +158,6 @@ const Home = () => {
             return {
               _id: banner._id,
               title: banner.content?.title || '',
-              link: banner.appStoreUrl || '',
               image: !isVid ? url : '',
               video: isVid ? url : '',
               mediaType: isVid ? 'video' : 'image',
@@ -168,7 +167,7 @@ const Home = () => {
         );
 
         // 2. Curated collection banners
-        const collectionList = allBanners.filter((b) => b.display?.type === 'collectionbanner');
+        const collectionList = allBanners.filter((b) => b.type === 'collectionbanner');
         setCollectionBanners(
           collectionList
             .map((banner) => ({
@@ -181,7 +180,7 @@ const Home = () => {
                 const catKey = cat?.slug || cat?._id || '';
                 return {
                   url: img.url || '',
-                  categoryName: cat?.name || '',
+                  categoryName: img.title || cat?.name || '',
                   link: catKey ? `/shop?category=${encodeURIComponent(catKey)}` : '/shop',
                   order: img.order ?? idx + 1,
                 };
@@ -198,7 +197,7 @@ const Home = () => {
         );
 
         // 3. Customize banner
-        const customData = allBanners.find((b) => b.display?.type === 'customizebanner');
+        const customData = allBanners.find((b) => b.type === 'customizebanner');
         setCustomBanner(
           customData?.image?.url
             ? {
@@ -211,21 +210,19 @@ const Home = () => {
         );
 
         // 4. Mobile app banner
-        const mobileData = allBanners.find((b) => b.display?.type === 'mobileappbanner');
+        const mobileData = allBanners.find((b) => b.type === 'mobileappbanner');
         setMobileAppBanner(
           mobileData?.image?.url
             ? {
                 title: mobileData.content?.title || '',
                 image: mobileData.image.url,
                 mobileImage: mobileData.mobileImage?.url || mobileData.image.url,
-                appStoreUrl: mobileData.appStoreUrl || '',
-                googlePlayUrl: mobileData.googlePlayUrl || '',
               }
             : null
         );
 
         // 5. Book appointment banner
-        const appointData = allBanners.find((b) => b.display?.type === 'bookappointbanner');
+        const appointData = allBanners.find((b) => b.type === 'bookappointbanner');
         setBookAppointBanner(
           appointData?.image?.url
             ? {
@@ -600,13 +597,7 @@ const Home = () => {
                 )
               );
 
-              return currentHero.link ? (
-                <Link to={currentHero.link} className="block w-full">
-                  {mediaContent}
-                </Link>
-              ) : (
-                <div className="block w-full">{mediaContent}</div>
-              );
+              return <div className="block w-full">{mediaContent}</div>;
             })()}
           </div>
 
@@ -993,11 +984,11 @@ const Home = () => {
               />
 
               {/* Clickable hotspots for Google Play and App Store buttons in banner artwork */}
-              {((mobileAppBanner.googlePlayUrl || storeSettings?.googlePlayUrl) || (mobileAppBanner.appStoreUrl || storeSettings?.appStoreUrl)) && (
+              {(storeSettings?.businessDetails?.playStoreUrl || storeSettings?.businessDetails?.appStoreUrl) && (
                 <div className="absolute right-4 sm:right-8 md:right-12 lg:right-16 bottom-5 sm:bottom-7 lg:bottom-9 z-10 flex items-center gap-2 sm:gap-3">
-                  {(mobileAppBanner.googlePlayUrl || storeSettings?.googlePlayUrl) && (
+                  {storeSettings?.businessDetails?.playStoreUrl && (
                     <a
-                      href={mobileAppBanner.googlePlayUrl || storeSettings?.googlePlayUrl}
+                      href={storeSettings.businessDetails.playStoreUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-28 sm:w-32 lg:w-36 h-9 sm:h-10 lg:h-12 cursor-pointer"
@@ -1005,9 +996,9 @@ const Home = () => {
                       aria-label="Google Play"
                     />
                   )}
-                  {(mobileAppBanner.appStoreUrl || storeSettings?.appStoreUrl) && (
+                  {storeSettings?.businessDetails?.appStoreUrl && (
                     <a
-                      href={mobileAppBanner.appStoreUrl || storeSettings?.appStoreUrl}
+                      href={storeSettings.businessDetails.appStoreUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-28 sm:w-32 lg:w-36 h-9 sm:h-10 lg:h-12 cursor-pointer"
