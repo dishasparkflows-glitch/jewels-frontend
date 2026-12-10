@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HiOutlineChevronRight } from 'react-icons/hi';
 import CollectionBannerLayout from '../../../shared/components/CollectionBannerLayout';
+import { buildCollectionTileCtaLabel, buildCollectionTileLink } from '../../../shared/utils/bannerLinks';
 import RevealSection from './RevealSection';
 
 function SafeBannerImage({ src, alt, className = '' }) {
@@ -70,7 +71,19 @@ export default function BannerSections({ allBanners = [], storeSettings = null }
   const allCollectionBanners = allBanners.filter((b) => b.type === 'collectionbanner');
   const coverflowCollectionBanner =
     allCollectionBanners.length > 1
-      ? allCollectionBanners.find((b) => Number(b.display?.order) === 2) || allCollectionBanners[1]
+      ? allCollectionBanners.find(
+          (b) =>
+            !['signature_spotlight', 'twin_split_hero', 'coverflow_carousel'].includes(
+              b.collectionLayout
+            ) && Number(b.display?.order) === 2
+        ) ||
+        allCollectionBanners.find(
+          (b) =>
+            !['signature_spotlight', 'twin_split_hero', 'coverflow_carousel'].includes(
+              b.collectionLayout
+            )
+        ) ||
+        null
       : null;
   const collectionBanners = coverflowCollectionBanner
     ? allCollectionBanners.filter((b) => b._id !== coverflowCollectionBanner._id)
@@ -164,14 +177,12 @@ export default function BannerSections({ allBanners = [], storeSettings = null }
                 .filter((img) => img?.url)
                 .map((tile, idx) => {
                   const cat = tile.categoryId || banner.display?.categoryId;
-                  const catKey = cat?.slug || cat?._id || '';
                   return {
                     id: tile._id || idx,
                     url: tile.url,
                     categoryName: tile.title || cat?.name || '',
-                    link: catKey
-                      ? `/shop?category=${encodeURIComponent(catKey)}`
-                      : resolveBannerLink(banner),
+                    ctaLabel: buildCollectionTileCtaLabel(tile, banner),
+                    link: buildCollectionTileLink(tile, banner),
                   };
                 });
 

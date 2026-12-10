@@ -17,6 +17,7 @@ import {
 import InstagramEmbed from '../../components/common/InstagramEmbed';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
 import CollectionBannerLayout from '../../../../shared/components/CollectionBannerLayout';
+import { buildCollectionTileCtaLabel, buildCollectionTileLink } from '../../../../shared/utils/bannerLinks';
 import { getMediaUrl } from '../../utils/imageUrl';
 
 function SectionHeading({
@@ -177,23 +178,31 @@ const Home = () => {
               layoutConfig: banner.collectionLayoutConfig || null,
               images: (banner.collectionImages || []).map((img, idx) => {
                 const cat = img.categoryId || banner.display?.categoryId;
-                const catKey = cat?.slug || cat?._id || '';
                 return {
                   url: img.url || '',
                   categoryName: img.title || cat?.name || '',
-                  link: catKey ? `/shop?category=${encodeURIComponent(catKey)}` : '/shop',
+                  ctaLabel: buildCollectionTileCtaLabel(img, banner),
+                  link: buildCollectionTileLink(img, banner),
                   order: img.order ?? idx + 1,
                 };
               }).filter((img) => img.url),
               link: '/shop',
             }))
-            .filter((collection) =>
-              collection.layout === 'editorial_split'
-                ? collection.images.length >= 2
-                : collection.layout === 'custom'
-                ? collection.images.length >= 1
-                : collection.images.length >= 4
-            )
+            .filter((collection) => {
+              if (['editorial_split', 'twin_split_hero'].includes(collection.layout)) return collection.images.length >= 2;
+              if (
+                [
+                  'bento_collage',
+                  'bento_collage_reverse',
+                  'hero_left',
+                  'hero_top',
+                  'center_spotlight',
+                ].includes(collection.layout)
+              ) {
+                return collection.images.length >= 4;
+              }
+              return collection.images.length >= 1;
+            })
         );
 
         // 3. Customize banner

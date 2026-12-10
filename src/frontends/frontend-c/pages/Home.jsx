@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { productsAPI } from '../../../shared/api/services';
+import { bannersAPI, productsAPI } from '../../../shared/api/services';
 import { useBootstrapData } from '../contexts/BootstrapContext';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -23,6 +23,7 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
   const bootstrapData = useBootstrapData();
   const [homeProducts, setHomeProducts] = useState([]);
   const [loadingHomeProducts, setLoadingHomeProducts] = useState(true);
+  const [collectionBanners, setCollectionBanners] = useState([]);
 
   const categories = Array.isArray(bootstrapData?.categories)
     ? bootstrapData.categories
@@ -68,6 +69,20 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
         if (active) setLoadingHomeProducts(false);
       });
 
+    bannersAPI
+      .getActive({ platform: 'web' })
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res?.data?.data) ? res.data.data : [];
+        const sorted = list
+          .filter((b) => b?.type === 'collectionbanner')
+          .sort((a, b) => Number(a.display?.order ?? 0) - Number(b.display?.order ?? 0));
+        setCollectionBanners(sorted);
+      })
+      .catch(() => {
+        if (active) setCollectionBanners([]);
+      });
+
     return () => {
       active = false;
     };
@@ -105,8 +120,8 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
           loading={loadingHomeProducts}
         />
 
-        {/* 9. "Signature Collection" Two-Stage Slider */}
-        <OurosSignatureStage />
+        {/* 9. Collection Banners Stage (Controlled by Admin Layout Selector) */}
+        <OurosSignatureStage collectionBanners={collectionBanners} />
 
         {/* 10. "The Perfect Gift — Because Every Special Moment Deserves to Shine." */}
         <OurosPerfectGift />

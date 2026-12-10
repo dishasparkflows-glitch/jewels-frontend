@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
+import { buildCollectionTileLink } from '../../../shared/utils/bannerLinks';
 
 function getShortestSignedDiff(index, activeIndex, total) {
   let diff = index - activeIndex;
@@ -71,12 +72,11 @@ export default function OurCollectionsCoverflow({ banners = [] }) {
     if (Array.isArray(targetBanner.collectionImages) && targetBanner.collectionImages.length > 0) {
       targetBanner.collectionImages.forEach((tile, idx) => {
         const cat = tile?.categoryId || targetBanner?.display?.categoryId;
-        const catKey = cat?.slug || cat?._id || '';
         pushSlide({
           id: `col-${targetBanner._id}-${tile?._id || idx}`,
           title: tile?.title || cat?.name || targetBanner?.content?.title || '',
           image: tile?.url,
-          link: catKey ? `/shop?category=${encodeURIComponent(catKey)}` : '/shop',
+          link: buildCollectionTileLink(tile, targetBanner),
         });
       });
     } else if (targetBanner.image?.url) {

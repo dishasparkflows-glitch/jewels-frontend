@@ -1,11 +1,451 @@
-import { useId } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
+import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
 import { getMediaUrl } from '../../frontends/frontend-a/utils/imageUrl';
 import {
   DEFAULT_CUSTOM_LAYOUT_CONFIG,
   resolveShapePresentation,
 } from '../utils/collectionShapeStyles';
+
+function SignatureSpotlightSlider({ tiles = [], collectionTitle = '' }) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const count = tiles.length;
+  if (count === 0) return null;
+
+  const safeIdx = activeIdx % count;
+  const activeSlide = tiles[safeIdx];
+  const nextSlide = tiles[(safeIdx + 1) % count];
+  const hasMultiple = count > 1;
+
+  const handlePrev = () => setActiveIdx((prev) => (prev - 1 + count) % count);
+  const handleNext = () => setActiveIdx((prev) => (prev + 1) % count);
+
+  const renderSlideCaption = (slide, isSide = false) => (
+    <div
+      className={`${
+        isSide ? 'hidden sm:block left-5 lg:left-[42px] right-5' : 'left-5 sm:left-[44px] right-6'
+      } absolute bottom-6 sm:bottom-[42px] z-10`}
+    >
+      {slide.categoryName && (
+        <h3
+          className={`font-serif ${
+            isSide ? 'text-[20px] lg:text-[28px] truncate' : 'text-[20px] sm:text-[28px]'
+          } font-normal leading-[1.15] text-white mb-2`}
+        >
+          {slide.categoryName}
+        </h3>
+      )}
+      <span
+        className={`relative inline-block ${
+          isSide ? 'text-[15px] lg:text-[17px]' : 'text-[14px] sm:text-[17px]'
+        } font-normal text-white pb-1.5 after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-full after:h-px after:bg-white after:origin-left after:scale-x-0 after:transition-transform after:duration-500 group-hover:after:scale-x-100`}
+      >
+        Shop Now
+      </span>
+    </div>
+  );
+
+  return (
+    <div className="w-full overflow-hidden">
+      {collectionTitle && (
+        <div className="w-full text-center px-4 pb-5 sm:pb-7">
+          <h2 className="font-serif text-[22px] sm:text-[28px] font-normal uppercase tracking-[0.08em] leading-[1.2] text-[#111]">
+            {collectionTitle}
+          </h2>
+        </div>
+      )}
+
+      <div className="relative w-full sm:px-[48px]">
+        {hasMultiple && (
+          <button
+            type="button"
+            onClick={handlePrev}
+            aria-label="Previous collection"
+            className="hidden sm:flex absolute left-0.5 top-1/2 -translate-y-1/2 z-10 w-[40px] h-[40px] items-center justify-center bg-transparent border-0 cursor-pointer hover:opacity-60 transition"
+          >
+            <svg width="32" height="8" viewBox="0 0 34 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M0 4L6 0.5V7.5L0 4ZM34 4V4.7H5.2V4V3.3H34V4Z"
+                fill="#0A0A0A"
+              />
+            </svg>
+          </button>
+        )}
+
+        <div className="flex w-full gap-[10px] sm:gap-[14px]">
+          <Link
+            to={activeSlide.link}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="group relative flex-1 min-w-0 h-[300px] sm:h-[420px] lg:h-[590px] overflow-hidden block text-white bg-stone-100"
+          >
+            <img
+              key={`${activeSlide.url}-${safeIdx}`}
+              src={getMediaUrl(activeSlide.url)}
+              alt={activeSlide.categoryName || collectionTitle || 'Collection Spotlight'}
+              loading="eager"
+              className="signature-slide-fade absolute inset-0 w-full h-full object-cover object-center transition-transform duration-600 ease-out group-hover:scale-[1.06]"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 to-transparent" />
+            {renderSlideCaption(activeSlide, false)}
+          </Link>
+
+          {hasMultiple && (
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label={`Next collection${nextSlide.categoryName ? `: ${nextSlide.categoryName}` : ''}`}
+              className="group relative w-[25%] sm:w-[240px] lg:w-[370px] xl:w-[440px] shrink-0 h-[300px] sm:h-[420px] lg:h-[590px] overflow-hidden block text-white text-left border-0 p-0 cursor-pointer bg-stone-100"
+            >
+              <img
+                key={`${nextSlide.url}-${(safeIdx + 1) % count}-side`}
+                src={getMediaUrl(nextSlide.url)}
+                alt={nextSlide.categoryName || collectionTitle || 'Next Collection'}
+                loading="lazy"
+                className="signature-slide-fade absolute inset-0 w-full h-full object-cover object-center transition-transform duration-600 ease-out group-hover:scale-[1.06]"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/40 to-transparent" />
+              {renderSlideCaption(nextSlide, true)}
+            </button>
+          )}
+        </div>
+
+        {hasMultiple && (
+          <button
+            type="button"
+            onClick={handleNext}
+            aria-label="Next collection"
+            className="hidden sm:flex absolute right-0.5 top-1/2 -translate-y-1/2 z-10 w-[40px] h-[40px] items-center justify-center bg-transparent border-0 cursor-pointer hover:opacity-60 transition"
+          >
+            <svg width="32" height="8" viewBox="0 0 34 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M34 4L28 0.5V7.5L34 4ZM0 4V4.7H28.8V4V3.3H0V4Z"
+                fill="#0A0A0A"
+              />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {hasMultiple && (
+        <div className="flex sm:hidden items-center justify-center gap-2 pt-3">
+          {tiles.map((tile, idx) => (
+            <button
+              key={`dot-${idx}`}
+              type="button"
+              onClick={() => setActiveIdx(idx)}
+              aria-label={`View slide ${idx + 1}${tile.categoryName ? `: ${tile.categoryName}` : ''}`}
+              className={`h-1.5 rounded-full transition-all cursor-pointer border-0 p-0 ${
+                idx === safeIdx ? 'w-6 bg-stone-900' : 'w-1.5 bg-stone-300'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+SignatureSpotlightSlider.propTypes = {
+  tiles: PropTypes.array,
+  collectionTitle: PropTypes.string,
+};
+
+function getCoverflowSignedDiff(index, activeIndex, total) {
+  let diff = index - activeIndex;
+  if (diff > total / 2) diff -= total;
+  if (diff < -total / 2) diff += total;
+  return diff;
+}
+
+function getCoverflowSlot(diff) {
+  if (diff === 0) return '0';
+  if (diff === -1) return '-1';
+  if (diff === 1) return '1';
+  if (diff === -2) return '-2';
+  if (diff === 2) return '2';
+  return diff < 0 ? 'hidden-left' : 'hidden-right';
+}
+
+function CoverflowCarouselSlider({ tiles = [], collectionTitle = '', idPrefix = 'col' }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const dragRef = useRef({ active: false, startX: 0, moved: false });
+  const touchStartXRef = useRef(null);
+  const manualPauseUntilRef = useRef(0);
+
+  const baseSlides = useMemo(
+    () =>
+      (Array.isArray(tiles) ? tiles : [])
+        .filter((t) => t?.url)
+        .map((tile, idx) => ({
+          id: tile.id || `${idPrefix}-cf-${idx}`,
+          title: String(tile.categoryName || '').trim(),
+          url: getMediaUrl(tile.url),
+          link: tile.link || '/shop',
+        })),
+    [tiles, idPrefix]
+  );
+
+  // Repeat shorter lists cleanly so stepped left/right offscreen cards wrap seamlessly
+  const renderSlides = useMemo(() => {
+    if (baseSlides.length <= 1) {
+      return baseSlides.map((s) => ({ ...s, renderKey: s.id, dotIndex: 0 }));
+    }
+    const targetMin = baseSlides.length <= 6 ? Math.max(8, baseSlides.length * 2) : baseSlides.length;
+    const copies = Math.ceil(targetMin / baseSlides.length);
+    const expanded = [];
+    for (let copy = 0; copy < copies; copy += 1) {
+      baseSlides.forEach((slide, idx) => {
+        expanded.push({
+          ...slide,
+          renderKey: `${slide.id}-copy-${copy}`,
+          dotIndex: idx,
+        });
+      });
+    }
+    return expanded;
+  }, [baseSlides]);
+
+  const totalRender = renderSlides.length;
+
+  useEffect(() => {
+    if (totalRender > 0 && activeIndex >= totalRender) {
+      setActiveIndex(0);
+    }
+  }, [totalRender, activeIndex]);
+
+  useEffect(() => {
+    if (totalRender <= 1 || paused) return undefined;
+    const timer = window.setInterval(() => {
+      if (Date.now() < manualPauseUntilRef.current) return;
+      setActiveIndex((prev) => (prev + 1) % totalRender);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [totalRender, paused]);
+
+  const goStep = useCallback(
+    (delta) => {
+      if (totalRender <= 1) return;
+      manualPauseUntilRef.current = Date.now() + 3500;
+      setActiveIndex((prev) => ((prev + delta) % totalRender + totalRender) % totalRender);
+    },
+    [totalRender]
+  );
+
+  const goToDot = useCallback(
+    (dotIdx) => {
+      if (totalRender <= 1 || baseSlides.length === 0) return;
+      manualPauseUntilRef.current = Date.now() + 3500;
+      let bestTarget = dotIdx;
+      let bestDistance = Infinity;
+      renderSlides.forEach((slide, rIdx) => {
+        if (slide.dotIndex !== dotIdx) return;
+        const dist = Math.abs(getCoverflowSignedDiff(rIdx, activeIndex, totalRender));
+        if (dist < bestDistance) {
+          bestDistance = dist;
+          bestTarget = rIdx;
+        }
+      });
+      setActiveIndex(bestTarget);
+    },
+    [activeIndex, baseSlides.length, renderSlides, totalRender]
+  );
+
+  if (baseSlides.length === 0) return null;
+
+  const activeSlide = renderSlides[activeIndex] || baseSlides[0];
+  const activeDotIndex = activeSlide?.dotIndex ?? (activeIndex % baseSlides.length);
+
+  return (
+    <div
+      className="w-full"
+      onMouseLeave={() => {
+        setPaused(false);
+        dragRef.current.active = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') goStep(-1);
+        if (e.key === 'ArrowRight') goStep(1);
+      }}
+    >
+      {collectionTitle && (
+        <div className="w-full text-center px-4 pb-5 sm:pb-7">
+          <h2 className="font-serif text-[22px] sm:text-[28px] font-normal uppercase tracking-[0.08em] leading-[1.2] text-[#111]">
+            {collectionTitle}
+          </h2>
+        </div>
+      )}
+
+      <div
+        className="relative mx-auto h-[230px] sm:h-[315px] md:h-[365px] lg:h-[420px] w-full overflow-hidden select-none"
+        onMouseDown={(e) => {
+          if (totalRender <= 1 || e.button !== 0) return;
+          setPaused(true);
+          dragRef.current = { active: true, startX: e.clientX, moved: false };
+        }}
+        onMouseMove={(e) => {
+          if (!dragRef.current.active) return;
+          if (Math.abs(e.clientX - dragRef.current.startX) > 10) {
+            dragRef.current.moved = true;
+          }
+        }}
+        onMouseUp={(e) => {
+          if (!dragRef.current.active) return;
+          const dx = e.clientX - dragRef.current.startX;
+          dragRef.current.active = false;
+          setPaused(false);
+          if (Math.abs(dx) > 42) {
+            goStep(dx < 0 ? 1 : -1);
+          }
+          window.setTimeout(() => {
+            dragRef.current.moved = false;
+          }, 0);
+        }}
+        onTouchStart={(e) => {
+          if (e.touches.length === 1) {
+            touchStartXRef.current = e.touches[0].clientX;
+            setPaused(true);
+          }
+        }}
+        onTouchEnd={(e) => {
+          const startX = touchStartXRef.current;
+          touchStartXRef.current = null;
+          setPaused(false);
+          if (startX === null || totalRender <= 1 || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - startX;
+          if (Math.abs(dx) > 40) {
+            goStep(dx < 0 ? 1 : -1);
+          }
+        }}
+      >
+        {renderSlides.map((slide, idx) => {
+          const diff =
+            totalRender === 1 ? 0 : getCoverflowSignedDiff(idx, activeIndex, totalRender);
+          const slot = getCoverflowSlot(diff);
+          const isCenter = slot === '0';
+
+          const cardBody = (
+            <div className="relative h-full w-full overflow-hidden rounded-2xl bg-stone-100">
+              <img
+                src={slide.url}
+                alt={slide.title || collectionTitle || 'Collection Spotlight'}
+                draggable={false}
+                className={`h-full w-full object-cover select-none transition-transform duration-700 ${
+                  isCenter ? 'group-hover/card:scale-[1.03]' : ''
+                }`}
+              />
+            </div>
+          );
+
+          const sharedClass = `collection-coverflow-card group/card text-left w-[76%] sm:w-[60%] md:w-[52%] lg:w-[46%] max-w-[660px] h-[205px] sm:h-[285px] md:h-[335px] lg:h-[385px] rounded-2xl border overflow-hidden transition-shadow ${
+            isCenter
+              ? 'border-stone-200/90 shadow-[0_24px_60px_-18px_rgba(0,0,0,0.28)] cursor-pointer'
+              : 'border-white/75 shadow-[0_14px_34px_-14px_rgba(0,0,0,0.18)] cursor-pointer'
+          }`;
+
+          if (isCenter) {
+            return (
+              <Link
+                key={slide.renderKey}
+                to={slide.link}
+                data-slot={slot}
+                draggable={false}
+                onClick={(e) => {
+                  if (dragRef.current.moved) {
+                    e.preventDefault();
+                  } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                className={sharedClass}
+              >
+                {cardBody}
+              </Link>
+            );
+          }
+
+          return (
+            <button
+              key={slide.renderKey}
+              type="button"
+              data-slot={slot}
+              aria-label={`View ${slide.title || 'collection'}`}
+              onClick={() => {
+                if (!dragRef.current.moved && slot !== 'hidden-left' && slot !== 'hidden-right') {
+                  goStep(diff);
+                }
+              }}
+              className={sharedClass}
+            >
+              {cardBody}
+            </button>
+          );
+        })}
+
+        {totalRender > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => goStep(-1)}
+              aria-label="Previous collection"
+              className="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-40 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-800 shadow-md backdrop-blur-sm hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
+            >
+              <HiOutlineChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => goStep(1)}
+              aria-label="Next collection"
+              className="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-40 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-stone-200/90 bg-white/95 text-stone-800 shadow-md backdrop-blur-sm hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
+            >
+              <HiOutlineChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {activeSlide?.title && (
+        <div className="mt-3.5 flex justify-center">
+          <Link
+            to={activeSlide.link}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="group inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-4 py-1 text-xs font-medium text-stone-800 hover:border-stone-400 hover:text-stone-950 transition-all duration-300 shadow-2xs"
+          >
+            <span>{activeSlide.title}</span>
+            <HiOutlineChevronRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      )}
+
+      {baseSlides.length > 1 && (
+        <div className="mt-3 sm:mt-3.5 flex items-center justify-center gap-2" role="tablist" aria-label="Collection slides">
+          {baseSlides.map((slide, dotIdx) => {
+            const isActive = dotIdx === activeDotIndex;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                onClick={() => goToDot(dotIdx)}
+                aria-label={`Show ${slide.title || `collection ${dotIdx + 1}`}`}
+                aria-selected={isActive}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                  isActive ? 'w-6 bg-stone-900' : 'w-2 bg-stone-300 hover:bg-stone-500 hover:w-3'
+                }`}
+              />
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+CoverflowCarouselSlider.propTypes = {
+  tiles: PropTypes.array,
+  collectionTitle: PropTypes.string,
+  idPrefix: PropTypes.string,
+};
 
 const SHAPED_GRID_PRESETS = {
   diamond_tiles: 'diamond',
@@ -173,6 +613,64 @@ export default function CollectionBannerLayout({
 
   const tileClass =
     'group relative block overflow-hidden rounded-2xl sm:rounded-[22px] bg-stone-100 shadow-2xs hover:shadow-md transition-shadow duration-300';
+
+  if (layout === 'signature_spotlight') {
+    return <SignatureSpotlightSlider tiles={tiles} collectionTitle={collectionTitle} />;
+  }
+
+  if (layout === 'coverflow_carousel') {
+    return (
+      <CoverflowCarouselSlider
+        tiles={tiles}
+        collectionTitle={collectionTitle}
+        idPrefix={idPrefix}
+      />
+    );
+  }
+
+  if (layout === 'twin_split_hero') {
+    const visibleTiles = tiles.slice(0, 4);
+    const splitCols = visibleTiles.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2';
+    return (
+      <div className="w-full overflow-hidden">
+        {collectionTitle && (
+          <div className="w-full text-center px-4 pb-5 sm:pb-7">
+            <h2 className="font-serif text-[22px] sm:text-[28px] font-normal uppercase tracking-[0.08em] leading-[1.2] text-[#111]">
+              {collectionTitle}
+            </h2>
+          </div>
+        )}
+        <div className={`grid ${splitCols} gap-0 w-full`}>
+          {visibleTiles.map((img, idx) => (
+            <Link
+              key={`${idPrefix}-twin-${idx}`}
+              to={img.link}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="group relative block w-full h-[360px] sm:h-[460px] lg:h-[580px] overflow-hidden bg-stone-100 text-white"
+            >
+              <img
+                src={getMediaUrl(img.url)}
+                alt={img.categoryName || collectionTitle || `Collection ${idx + 1}`}
+                loading={idx < 2 ? 'eager' : 'lazy'}
+                className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-black/65 via-black/25 to-transparent" />
+              <div className="relative z-10 flex h-full flex-col items-center justify-end px-6 pb-8 sm:pb-10 lg:pb-12 text-center">
+                {img.categoryName && (
+                  <h3 className="font-serif text-[18px] sm:text-[22px] lg:text-[25px] font-normal tracking-[0.02em] text-white mb-3.5 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]">
+                    {img.categoryName}
+                  </h3>
+                )}
+                <span className="inline-flex items-center justify-center min-w-[200px] sm:min-w-[240px] px-7 py-2.5 border border-white/85 text-[12px] sm:text-[13px] font-normal tracking-[0.06em] text-white bg-black/10 backdrop-blur-[2px] transition-all duration-300 group-hover:bg-white group-hover:text-stone-900 group-hover:border-white">
+                  {img.ctaLabel || 'Shop Now'}
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (layout === 'custom') {
     const cfg = { ...DEFAULT_CUSTOM_LAYOUT_CONFIG, ...(layoutConfig || {}) };

@@ -129,9 +129,43 @@ export const currenciesAPI = {
 };
 
 // ─── Coupons ───────────────────────────────────────
+const serializeCouponItems = (items) => {
+  if (!Array.isArray(items)) return [];
+  return items
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const refId =
+        item.refId?._id ||
+        item.refId ||
+        item.productId?._id ||
+        item.productId ||
+        item._id ||
+        item.id;
+      if (!refId) return null;
+      const quantity = Math.max(1, Number(item.quantity) || 1);
+      const price = Number(item.price) || 0;
+      const totalItemPrice =
+        item.totalItemPrice !== undefined && item.totalItemPrice !== null
+          ? Number(item.totalItemPrice) || 0
+          : price * quantity;
+      return {
+        refId: String(refId),
+        price,
+        quantity,
+        totalItemPrice,
+      };
+    })
+    .filter(Boolean);
+};
+
 export const couponsAPI = {
   getLookup: (params) => getOnce('/coupons/lookup', { params }),
-  validate: (code, cartAmount) => api.post('/coupons/validate', { code, cartAmount }),
+  validate: (code, cartAmount, items = []) =>
+    api.post('/coupons/validate', {
+      code,
+      cartAmount,
+      items: serializeCouponItems(items),
+    }),
 };
 
 // ─── Addresses ─────────────────────────────────────
@@ -146,7 +180,8 @@ export const addressesAPI = {
 
 // ─── Checkout ──────────────────────────────────────
 export const checkoutAPI = {
-  validateCoupon: (code, cartAmount) => couponsAPI.validate(code, cartAmount),
+  validateCoupon: (code, cartAmount, items = []) =>
+    couponsAPI.validate(code, cartAmount, items),
   calculateCodFee: (amount) => getOnce('/cod-sequences/calculate', { params: { amount } }),
   getAddresses: () => addressesAPI.getAll(),
   getPaymentConfig: () => paymentsAPI.getConfig(),

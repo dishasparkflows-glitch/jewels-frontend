@@ -328,7 +328,7 @@ export default function Checkout() {
     setCouponError('');
     setCouponLoading(true);
     try {
-      const data = unwrapResponse(await checkoutAPI.validateCoupon(code, subtotal));
+      const data = unwrapResponse(await checkoutAPI.validateCoupon(code, subtotal, cart));
       setAppliedCoupon(data);
       setCouponCode(data?.coupon?.code || code.toUpperCase());
       setCouponError('');

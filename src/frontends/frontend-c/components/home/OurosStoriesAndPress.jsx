@@ -283,6 +283,7 @@ export default function OurosStoriesAndPress({
   const trustpilotReviewUrl = normalizeExternalUrl(rawTrustpilotReviewUrl);
   const readReviewsUrl = trustpilotReviewUrl || googleReviewUrl;
   const hasReviewPlatformLinks = Boolean(googleReviewUrl || trustpilotReviewUrl);
+  const trustedClientsCount = String(storeSettings?.socialProof?.trustedClientsCount || '').trim();
 
   useEffect(() => {
     if (!writeOpen) return undefined;
@@ -460,15 +461,18 @@ export default function OurosStoriesAndPress({
 
       {/* 2. "Stories Of Brilliance" Split Review Slider */}
       <section className="py-[50px] mt-[30px] bg-[#DADAF8]/20 overflow-hidden">
-        <div className="mx-auto max-w-[1600px] px-3 sm:px-6 lg:px-10">
+        <div className="w-full px-3 sm:px-6 lg:px-8">
           {/* Header */}
           <div className="text-center mb-[30px]">
             <h2 className="fc-tenor text-[22px] sm:text-[24px] font-normal uppercase text-[#0A0A0A]">
               Stories Of Brilliance
             </h2>
-            <p className="mt-2.5 text-[14px] text-[#6D6D6D] font-normal">
-              Trusted Worldwide by <strong className="text-black font-semibold">25,000+</strong> Happy Clients
-            </p>
+            {trustedClientsCount && (
+              <p className="mt-2.5 text-[14px] text-[#6D6D6D] font-normal">
+                Trusted Worldwide by{' '}
+                <strong className="text-black font-semibold">{trustedClientsCount}</strong> Happy Clients
+              </p>
+            )}
           </div>
 
           {/* Split Grid */}
@@ -572,7 +576,7 @@ export default function OurosStoriesAndPress({
             )}
 
             {/* Right Review Cards Slider */}
-            <div className="relative min-w-0 lg:pr-5">
+            <div className="relative min-w-0">
               <button
                 type="button"
                 onClick={() => scrollReviews(-1)}
@@ -694,7 +698,7 @@ export default function OurosStoriesAndPress({
                 type="button"
                 onClick={() => scrollReviews(1)}
                 aria-label="Next review"
-                className="hidden lg:flex absolute -right-1 top-1/2 -translate-y-1/2 z-10 h-8 w-8 items-center justify-center rounded-full bg-white shadow-md text-[#2c2c54] hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
+                className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 h-8 w-8 items-center justify-center rounded-full bg-white shadow-md text-[#2c2c54] hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
               >
                 <svg width="11" height="17" viewBox="0 0 11 17" fill="none">
                   <path

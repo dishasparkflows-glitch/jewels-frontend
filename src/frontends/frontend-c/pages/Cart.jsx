@@ -228,7 +228,7 @@ export default function Cart({ storeSettings }) {
     setCouponError('');
     setCouponLoading(true);
     try {
-      const res = await checkoutAPI.validateCoupon(code, totals.subtotal);
+      const res = await checkoutAPI.validateCoupon(code, totals.subtotal, items);
       const data = res?.data?.data ?? res?.data;
       setAppliedCoupon(data);
       setCouponCode(data?.coupon?.code || code.toUpperCase());

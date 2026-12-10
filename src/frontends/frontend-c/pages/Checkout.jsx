@@ -529,7 +529,7 @@ export default function Checkout({ storeSettings }) {
     setCouponError('');
     setCouponLoading(true);
     try {
-      const data = unwrapResponse(await checkoutAPI.validateCoupon(code, totals.subtotal));
+      const data = unwrapResponse(await checkoutAPI.validateCoupon(code, totals.subtotal, cart));
       setAppliedCoupon(data);
       setCouponCode(data?.coupon?.code || code.toUpperCase());
       try {
