@@ -17,6 +17,7 @@ import {
 import InstagramEmbed from '../../components/common/InstagramEmbed';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
 import CollectionBannerLayout from '../../../../shared/components/CollectionBannerLayout';
+import BannerMedia from '../../../../shared/components/BannerMedia';
 import { buildCollectionTileCtaLabel, buildCollectionTileLink } from '../../../../shared/utils/bannerLinks';
 import { getMediaUrl } from '../../utils/imageUrl';
 
@@ -687,7 +688,7 @@ const Home = () => {
                   className="celebrate-card group relative overflow-hidden aspect-[4/5] w-[calc((100%-12px)/2.2)] sm:w-[calc((100%-18px)/2.5)] md:w-[calc((100%-40px)/3.5)] lg:w-[calc((100%-54px)/4)] xl:w-[calc((100%-60px)/4)] 2xl:w-[calc((100%-60px)/4)] min-w-0 bg-stone-100 border border-stone-200/80 shadow-xs hover:shadow-xl transition-all duration-500 shrink-0 snap-start flex flex-col justify-end cursor-pointer isolate"
                 >
                   {item.image && (
-                    <img
+                    <BannerMedia
                       src={getMediaUrl(item.image)}
                       alt={item.name}
                       style={{ borderRadius: '22px' }}
@@ -882,7 +883,7 @@ const Home = () => {
               to={customBanner.link}
               className="block w-full h-full cursor-pointer"
             >
-              <img
+              <BannerMedia
                 src={getMediaUrl(customBanner.image)}
                 alt={customBanner.title || 'Custom Jewellery Journey'}
                 className="w-full h-auto block"
@@ -897,7 +898,7 @@ const Home = () => {
                 to={customBanner.link}
                 className="block w-full h-full cursor-pointer"
               >
-                <img
+                <BannerMedia
                   src={getMediaUrl(customBanner.mobileImage || customBanner.image)}
                   alt={customBanner.title || 'Custom Jewellery Journey'}
                   className="w-full h-auto object-cover"
@@ -944,7 +945,7 @@ const Home = () => {
                   className="gifts-card group relative overflow-hidden aspect-[4/5] w-[calc((100%-12px)/2.2)] sm:w-[calc((100%-18px)/2.5)] md:w-[calc((100%-40px)/3.5)] lg:w-[calc((100%-54px)/4)] xl:w-[calc((100%-60px)/4)] 2xl:w-[calc((100%-60px)/4)] min-w-0 bg-stone-100 border border-stone-200/80 shadow-xs hover:shadow-xl transition-all duration-500 shrink-0 snap-start flex flex-col justify-end cursor-pointer isolate"
                 >
                   {gift.image && (
-                    <img
+                    <BannerMedia
                       src={getMediaUrl(gift.image)}
                       alt={gift.name}
                       style={{ borderRadius: '22px' }}
@@ -986,7 +987,7 @@ const Home = () => {
           <div className="w-full max-w-[95%] 2xl:max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
             {/* Desktop view */}
             <div className="hidden md:block relative w-full aspect-[1440/420] rounded-[24px] lg:rounded-[30px] overflow-hidden shadow-sm border border-[#F0E6D8]/80 bg-[#FBF3EB]">
-              <img
+              <BannerMedia
                 src={getMediaUrl(mobileAppBanner.image)}
                 alt={`${brandName} Mobile App`}
                 className="w-full h-full object-cover object-left lg:object-center select-none"
@@ -1021,7 +1022,7 @@ const Home = () => {
 
             {/* Mobile view */}
             <div className="block md:hidden relative w-full rounded-[20px] overflow-hidden bg-[#FBF3EB] border border-[#EADAC8]/70 shadow-sm">
-              <img
+              <BannerMedia
                 src={getMediaUrl(mobileAppBanner.mobileImage || mobileAppBanner.image)}
                 alt={`${brandName} Mobile App`}
                 className="w-full h-auto object-cover"
@@ -1087,7 +1088,7 @@ const Home = () => {
               onClick={openAppointmentModal}
               className="w-full h-full cursor-pointer"
             >
-              <img
+              <BannerMedia
                 src={getMediaUrl(bookAppointBanner.image)}
                 alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
                 className="w-full h-full object-cover"
@@ -1102,7 +1103,7 @@ const Home = () => {
                 onClick={openAppointmentModal}
                 className="w-full h-full cursor-pointer"
               >
-                <img
+                <BannerMedia
                   src={getMediaUrl(bookAppointBanner.mobileImage || bookAppointBanner.image)}
                   alt={bookAppointBanner.title || 'Book A Virtual Appointment'}
                   className="w-full h-auto object-cover"
@@ -1128,7 +1129,7 @@ const Home = () => {
               >
                 <div className="h-44 sm:h-48 bg-[#f5efe6] relative overflow-hidden flex items-center justify-center shrink-0">
                   {rev.image ? (
-                    <img
+                    <BannerMedia
                       src={getMediaUrl(rev.image)}
                       alt={rev.title || rev.clientName}
                       className="w-full h-full object-cover"

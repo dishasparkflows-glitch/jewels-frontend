@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
 import { getMediaUrl } from '../../frontends/frontend-a/utils/imageUrl';
+import { isVideoUrl } from '../utils/media';
+import BannerMedia from './BannerMedia';
 import {
   DEFAULT_CUSTOM_LAYOUT_CONFIG,
   resolveShapePresentation,
@@ -79,7 +81,7 @@ function SignatureSpotlightSlider({ tiles = [], collectionTitle = '' }) {
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="group relative flex-1 min-w-0 h-[300px] sm:h-[420px] lg:h-[590px] overflow-hidden block text-white bg-stone-100"
           >
-            <img
+            <BannerMedia
               key={`${activeSlide.url}-${safeIdx}`}
               src={getMediaUrl(activeSlide.url)}
               alt={activeSlide.categoryName || collectionTitle || 'Collection Spotlight'}
@@ -97,7 +99,7 @@ function SignatureSpotlightSlider({ tiles = [], collectionTitle = '' }) {
               aria-label={`Next collection${nextSlide.categoryName ? `: ${nextSlide.categoryName}` : ''}`}
               className="group relative w-[25%] sm:w-[240px] lg:w-[370px] xl:w-[440px] shrink-0 h-[300px] sm:h-[420px] lg:h-[590px] overflow-hidden block text-white text-left border-0 p-0 cursor-pointer bg-stone-100"
             >
-              <img
+              <BannerMedia
                 key={`${nextSlide.url}-${(safeIdx + 1) % count}-side`}
                 src={getMediaUrl(nextSlide.url)}
                 alt={nextSlide.categoryName || collectionTitle || 'Next Collection'}
@@ -327,8 +329,8 @@ function CoverflowCarouselSlider({ tiles = [], collectionTitle = '', idPrefix = 
 
           const cardBody = (
             <div className="relative h-full w-full overflow-hidden rounded-2xl bg-stone-100">
-              <img
-                src={slide.url}
+              <BannerMedia
+                src={getMediaUrl(slide.url)}
                 alt={slide.title || collectionTitle || 'Collection Spotlight'}
                 draggable={false}
                 className={`h-full w-full object-cover select-none transition-transform duration-700 ${
@@ -565,13 +567,13 @@ ShapedMediaFrame.propTypes = {
  */
 function TileMedia({ src, alt, imgClassName = '', cover = false }) {
   const resolved = getMediaUrl(src);
-  if (cover) {
+  if (cover || isVideoUrl(resolved)) {
     return (
-      <img
+      <BannerMedia
         src={resolved}
         alt={alt}
         loading="lazy"
-        className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03] ${imgClassName}`}
+        className={`h-full w-full ${cover ? 'object-cover' : 'object-contain bg-stone-900'} transition-transform duration-700 group-hover:scale-[1.03] ${imgClassName}`}
       />
     );
   }
@@ -648,7 +650,7 @@ export default function CollectionBannerLayout({
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className="group relative block w-full h-[360px] sm:h-[460px] lg:h-[580px] overflow-hidden bg-stone-100 text-white"
             >
-              <img
+              <BannerMedia
                 src={getMediaUrl(img.url)}
                 alt={img.categoryName || collectionTitle || `Collection ${idx + 1}`}
                 loading={idx < 2 ? 'eager' : 'lazy'}

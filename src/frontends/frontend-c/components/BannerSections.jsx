@@ -1,14 +1,14 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { HiOutlineChevronRight } from 'react-icons/hi';
 import CollectionBannerLayout from '../../../shared/components/CollectionBannerLayout';
+import BannerMedia from '../../../shared/components/BannerMedia';
 import { buildCollectionTileCtaLabel, buildCollectionTileLink } from '../../../shared/utils/bannerLinks';
+import { getMediaUrl } from '../../frontend-a/utils/imageUrl';
 import RevealSection from './RevealSection';
 
 function SafeBannerImage({ src, alt, className = '' }) {
-  const [broken, setBroken] = useState(false);
-  if (!src || broken) return null;
-  return <img src={src} alt={alt} onError={() => setBroken(true)} className={className} />;
+  return <BannerMedia src={getMediaUrl(src)} alt={alt} className={className} hideOnError />;
 }
 
 function resolveBannerLink(banner, fallback = '/shop') {
