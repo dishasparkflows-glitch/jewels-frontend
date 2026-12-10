@@ -9,7 +9,7 @@ import {
   prefetchWishlist,
   readCachedWishlist,
   writeWishlistCache,
-} from '../utils/storefrontCache';
+} from '../../../shared/utils/storefrontCache';
 
 export default function WishlistHeartButton({ product, className = '' }) {
   const { isAuthenticated } = useAuth();

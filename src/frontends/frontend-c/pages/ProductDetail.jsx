@@ -30,7 +30,7 @@ import {
   getProductMediaList,
   getProductPrice,
   getProductTitle,
-} from '../utils/media';
+} from '../../../shared/utils/media';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import {
@@ -39,7 +39,7 @@ import {
   readCachedWishlist,
   writeCartCache,
   writeWishlistCache,
-} from '../utils/storefrontCache';
+} from '../../../shared/utils/storefrontCache';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ExploreCategoriesSection from '../components/ExploreCategoriesSection';

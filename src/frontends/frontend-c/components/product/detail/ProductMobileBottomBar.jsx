@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import { HiOutlineShoppingBag } from 'react-icons/hi';
-import { formatInr } from '../../../utils/media';
+import { formatInr } from '../../../../../shared/utils/media';
 import { useCurrency } from '../../../contexts/CurrencyContext';
 
 /**

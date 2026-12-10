@@ -15,7 +15,7 @@ import {
   getProductPrimaryImage,
   getProductPrice,
   getProductTitle,
-} from '../utils/media';
+} from '../../../shared/utils/media';
 import ProductCardMedia from './ProductCardMedia';
 import WishlistHeartButton from './WishlistHeartButton';
 import { useCurrency } from '../contexts/CurrencyContext';
@@ -269,7 +269,7 @@ export default function SimilarProductsDrawer({
                 const itemPrice = getProductPrice(item);
                 return (
                   <Link
-                    key={item._id || item.id || item.slug}
+                    key={item._id || item.id || item.basicInfo?.slug}
                     to={getProductDetailPath(item)}
                     state={{ previewProduct: item }}
                     onClick={() => onClose?.()}

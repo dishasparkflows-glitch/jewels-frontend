@@ -12,7 +12,7 @@ import {
 import { appointmentsAPI } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
 import DatePicker from './DatePicker';
-import { formatDateToISO } from '../utils/date';
+import { formatDateToISO } from '../../../shared/utils/date';
 
 const TIME_SLOTS = [
   '10:00 AM',

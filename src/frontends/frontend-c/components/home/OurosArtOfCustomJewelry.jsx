@@ -6,7 +6,7 @@ import {
   getProductDetailPath,
   getProductPrice,
   getProductTitle,
-} from '../../utils/media';
+} from '../../../../shared/utils/media';
 import ProductCardMedia from '../ProductCardMedia';
 
 const AUTO_SCROLL_PX_PER_SEC = 28;

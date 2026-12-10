@@ -7,7 +7,7 @@ import {
   getProductDetailPath,
   getProductPrice,
   getProductTitle,
-} from '../../utils/media';
+} from '../../../../shared/utils/media';
 import ProductCardMedia from '../ProductCardMedia';
 
 const FEATURE_IMAGE =

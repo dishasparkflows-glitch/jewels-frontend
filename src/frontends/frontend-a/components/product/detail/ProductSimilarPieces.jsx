@@ -18,7 +18,7 @@ export default function ProductSimilarPieces({ mostLikedProducts = [] }) {
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-3.5 md:gap-4">
         {mostLikedProducts.map((item) => (
           <ProductCard
-            key={item._id || item.id || item.basicInfo?.slug || item.slug}
+            key={item._id || item.id || item.basicInfo?.slug}
             product={item}
             showSimilarButton={false}
           />

@@ -13,8 +13,8 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { ordersAPI } from '../../../shared/api/services';
 import { useCurrency } from '../contexts/CurrencyContext';
-import { formatInrExact } from '../utils/cartSpecs';
-import { getOrderItemProductPath, getProductPrimaryImage } from '../utils/media';
+import { formatInrExact } from '../../../shared/utils/cartSpecs';
+import { getOrderItemProductPath, getProductPrimaryImage } from '../../../shared/utils/media';
 
 export default function OrderSuccess({ storeSettings }) {
   useCurrency();

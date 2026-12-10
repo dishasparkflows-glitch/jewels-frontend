@@ -30,7 +30,7 @@ export default function ProductShareModal({
   if (!isOpen) return null;
 
   const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
-  const productTitle = product?.basicInfo?.title || product?.name || `${brandName} Jewellery`;
+  const productTitle = product?.basicInfo?.title || `${brandName} Jewellery`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(currentUrl).then(() => {

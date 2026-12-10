@@ -1,4 +1,4 @@
-import { getProductCardMedia } from '../utils/media';
+import { getProductCardMedia } from '../../../shared/utils/media';
 
 /**
  * Shared product card media viewport showing primary image with hover video/secondary image swap.

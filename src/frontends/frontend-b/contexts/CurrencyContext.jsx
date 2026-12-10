@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { currenciesAPI } from '../../../shared/api/services';
 import { useBootstrapData } from './BootstrapContext';
-import { DEFAULT_CURRENCY, setActiveCurrency } from '../utils/currency';
+import { DEFAULT_CURRENCY, setActiveCurrency } from '../../../shared/utils/currency';
 
 const STORAGE_KEY = 'neirah_selected_currency';
 

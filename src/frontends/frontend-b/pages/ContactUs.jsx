@@ -12,7 +12,7 @@ import {
 import { FaWhatsapp } from 'react-icons/fa';
 import { staticPagesAPI } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
-import { resolveWhatsAppNumber } from '../utils/media';
+import { resolveWhatsAppNumber } from '../../../shared/utils/media';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 

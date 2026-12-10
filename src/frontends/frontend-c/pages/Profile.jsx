@@ -33,13 +33,13 @@ import {
   getProductPrice,
   getProductPrimaryImage,
   getProductTitle,
-} from '../utils/media';
+} from '../../../shared/utils/media';
 import {
   fetchCartSWR,
   fetchWishlistSWR,
   readCachedWishlist,
   writeWishlistCache,
-} from '../utils/storefrontCache';
+} from '../../../shared/utils/storefrontCache';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ProfileOrdersSection from '../components/profile/ProfileOrdersSection';
@@ -340,9 +340,7 @@ export default function Profile({ storeSettings }) {
         const refDoc = item.refId && typeof item.refId === 'object' ? item.refId : null;
         const refId =
           refDoc?._id ||
-          (typeof item.refId === 'string' ? item.refId : '') ||
-          item.productId?._id ||
-          (typeof item.productId === 'string' ? item.productId : '');
+          (typeof item.refId === 'string' ? item.refId : '');
 
         if (!refId) continue;
 
@@ -714,7 +712,7 @@ export default function Profile({ storeSettings }) {
                     ) : (
                       <div className="space-y-2.5">
                         {orders.slice(0, 3).map((ord) => {
-                          const badge = getStatusBadgeMeta(ord.orderStatus || ord.status);
+                          const badge = getStatusBadgeMeta(ord.orderStatus);
                           return (
                             <button
                               key={ord._id}
@@ -729,14 +727,13 @@ export default function Profile({ storeSettings }) {
                                 <p className="text-[11px] text-[#5a527a]">
                                   {formatOrderDateTime(
                                     ord.meta?.createdAt ||
-                                      ord.orderTimeline?.placed?.at ||
-                                      ord.createdAt
+                                      ord.orderTimeline?.placed?.at
                                   )}
                                 </p>
                               </div>
                               <div className="text-right space-y-1">
                                 <p className="font-semibold text-[#2c2c54] tabular-nums">
-                                  {formatInr(ord.pricing?.total ?? ord.totalAmount ?? ord.total ?? 0)}
+                                  {formatInr(ord.pricing?.total ?? 0)}
                                 </p>
                                 <span
                                   className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}
@@ -816,7 +813,7 @@ export default function Profile({ storeSettings }) {
                           <div>
                             <p className="font-semibold text-[#2c2c54]">Order #{ord.orderNumber}</p>
                             <p className="text-[11px] text-[#5a527a]">
-                              {formatOrderDateTime(ord.meta?.createdAt || ord.createdAt)}
+                              {formatOrderDateTime(ord.meta?.createdAt)}
                             </p>
                           </div>
                           <div className="flex items-center gap-3">

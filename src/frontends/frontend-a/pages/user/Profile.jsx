@@ -87,7 +87,6 @@ const formatOrderDate = (dateVal) => {
 
 const resolveItemImage = (item) => {
   if (item?.image) return item.image;
-  if (item?.thumbnail) return item.thumbnail;
   const prod = item?.refId;
   if (!prod) return '';
   if (prod.image?.url) return prod.image.url;
@@ -104,14 +103,10 @@ const resolveItemImage = (item) => {
       }
     }
   }
-  if (Array.isArray(prod.media) && prod.media.length > 0) {
-    const found = prod.media.find((m) => m?.url);
-    if (found?.url) return found.url;
+  if (Array.isArray(prod.images) && prod.images.length > 0) {
+    const firstImg = prod.images[0];
+    return typeof firstImg === 'string' ? firstImg : firstImg?.url || '';
   }
-  if (Array.isArray(prod.basicInfo?.images) && prod.basicInfo.images.length > 0) {
-    return prod.basicInfo.images[0];
-  }
-  if (prod.assets?.thumbnail) return prod.assets.thumbnail;
   return '';
 };
 
@@ -119,10 +114,8 @@ const resolveProductLink = (item) => {
   const refDoc = item?.refId && typeof item.refId === 'object' ? item.refId : null;
   const slug =
     refDoc?.basicInfo?.slug ||
-    refDoc?.slug ||
-    refDoc?.sku ||
-    item?.sku ||
-    item?.slug;
+    refDoc?.basicInfo?.sku ||
+    item?.sku;
   if (slug) {
     return `/product/${encodeURIComponent(slug)}`;
   }
@@ -467,13 +460,13 @@ const Profile = () => {
       const isMultiItem = Array.isArray(order.items) && order.items.length > 1;
 
       for (const item of order.items) {
-        const prodObj = (typeof item.productId === 'object' && item.productId !== null)
-          ? item.productId
+        const prodObj = (typeof item.refId === 'object' && item.refId !== null)
+          ? item.refId
           : null;
         const resolvedId = String(
           prodObj?._id ||
           prodObj?.id ||
-          (typeof item.productId === 'string' ? item.productId : '') ||
+          (typeof item.refId === 'string' ? item.refId : '') ||
           item._id ||
           item.id ||
           ''
@@ -1477,8 +1470,8 @@ const Profile = () => {
 
                     <div className={`space-y-3.5 transition-opacity duration-200 ${ordersLoading ? 'opacity-60 pointer-events-none' : ''}`}>
                       {orders.map((order) => {
-                        const orderDate = formatOrderDate(order.meta?.createdAt || order.createdAt);
-                        const totalAmount = order.pricing?.total ?? order.totalAmount ?? 0;
+                        const orderDate = formatOrderDate(order.meta?.createdAt || order.orderTimeline?.placed?.at);
+                        const totalAmount = order.pricing?.total ?? 0;
                         const status = String(order.orderStatus || 'pending').toLowerCase();
                         const orderItems = Array.isArray(order.items) ? order.items : [];
                         const itemCount = orderItems.reduce((sum, it) => sum + (Number(it?.quantity) || 1), 0);
@@ -1531,7 +1524,7 @@ const Profile = () => {
                                 const itemThumb = resolveItemImage(item);
                                 const itemSku =
                                   item.sku ||
-                                  item.productId?.basicInfo?.sku || '';
+                                  item.refId?.basicInfo?.sku || '';
                                 const productLink = resolveProductLink(item);
                                 const itemTotal = Number(item.totalItemPrice || item.price || 0);
 
@@ -2358,7 +2351,7 @@ const Profile = () => {
                     {Array.isArray(selectedOrder.items) &&
                       selectedOrder.items.map((item, idx) => {
                         const itemThumb = resolveItemImage(item);
-                        const itemSku = item.sku || item.productId?.basicInfo?.sku || '';
+                        const itemSku = item.sku || item.refId?.basicInfo?.sku || '';
                         const productLink = resolveProductLink(item);
                         const specs = getItemSpecs(item);
                         const inlineSpecs = [

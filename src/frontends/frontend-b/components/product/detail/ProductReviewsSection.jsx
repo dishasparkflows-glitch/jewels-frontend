@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { HiStar } from 'react-icons/hi';
-import { getReviewImageUrl } from '../../../utils/media';
+import { getReviewImageUrl } from '../../../../../shared/utils/media';
 
 /**
  * Patron Reviews showcase section.

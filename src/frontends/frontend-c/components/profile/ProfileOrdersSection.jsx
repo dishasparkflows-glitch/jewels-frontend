@@ -14,8 +14,8 @@ import {
   HiOutlineStar,
   HiOutlineX,
 } from 'react-icons/hi';
-import { extractCartItemSpecs, formatInrExact } from '../../utils/cartSpecs';
-import { getOrderItemProductPath } from '../../utils/media';
+import { extractCartItemSpecs, formatInrExact } from '../../../../shared/utils/cartSpecs';
+import { getOrderItemProductPath } from '../../../../shared/utils/media';
 import {
   formatOrderDateTime,
   getStatusBadgeMeta,
@@ -288,13 +288,13 @@ export default function ProfileOrdersSection({
         <div className={`space-y-4 transition-opacity ${loadingOrders ? 'opacity-65' : ''}`}>
           {orders.map((ord) => {
             const ordId = ord._id || ord.id;
-            const orderStatus = String(ord.orderStatus || ord.status || 'pending').toLowerCase();
+            const orderStatus = String(ord.orderStatus || 'pending').toLowerCase();
             const badge = getStatusBadgeMeta(orderStatus);
             const BadgeIcon = badge.Icon;
             const placedDate = formatOrderDateTime(
-              ord.meta?.createdAt || ord.orderTimeline?.placed?.at || ord.createdAt
+              ord.meta?.createdAt || ord.orderTimeline?.placed?.at
             );
-            const orderTotal = ord.pricing?.total ?? ord.totalAmount ?? ord.total ?? 0;
+            const orderTotal = ord.pricing?.total ?? 0;
             const items = Array.isArray(ord.items) ? ord.items : [];
             const isDelivered = ['delivered', 'completed'].includes(orderStatus);
             const isCancelled = ['cancelled', 'failed'].includes(orderStatus);

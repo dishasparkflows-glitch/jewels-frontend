@@ -108,8 +108,8 @@ export function extractCartItemSpecs(item) {
   const diamondShape = isSilver ? '' : cleanAttr(attrs.diamondShape || item?.shape);
   const sizeDisplay = cleanAttr(attrs.size || attrs.sizeRange || item?.selectedSize);
 
-  const title = item?.basicInfo?.title || item?.title || item?.name || '';
-  const slugOrCode = item?.basicInfo?.slug || item?.slug || item?.sku || refId;
+  const title = item?.basicInfo?.title || item?.title || '';
+  const slugOrCode = item?.basicInfo?.slug || item?.sku || refId;
   const productLink = slugOrCode ? `/product/${encodeURIComponent(slugOrCode)}` : '/shop';
   const image = item?.image || getProductPrimaryImage(item) || '';
   const categoryLabel = formatCategoryLabel(item?.category);

@@ -5,12 +5,12 @@ import { HiOutlineChevronDown } from 'react-icons/hi';
 import { getImageUrl, getMediaUrl } from '../../utils/imageUrl';
 
 const categoryLink = (category) => `/shop?category=${encodeURIComponent(category.slug || category._id)}`;
-const itemLink = (category, item) => `${categoryLink(category)}&menuItem=${encodeURIComponent(item._id || item.slug || item.name)}`;
+const itemLink = (category, item) => `${categoryLink(category)}&menuItem=${encodeURIComponent(item._id || item.name)}`;
 const safeLink = (value, fallback) => (/^(https?:\/\/|\/(?!\/))/i.test(value || '') ? value : fallback);
 
 function MenuContents({ category, onNavigate, mobile = false }) {
   const sections = (category.menuSections || []).filter((section) => section.menuItems?.length);
-  const banners = (category.promoBanners || []).filter((banner) => banner.media?.url || banner.image?.url || (typeof (banner.media || banner.image) === 'string' && (banner.media || banner.image)));
+  const banners = (category.promoBanners || []).filter((banner) => banner.image?.url);
 
   const showcaseCards = banners.map((b) => {
     const bannerId = b._id || b.id;
@@ -21,7 +21,7 @@ function MenuContents({ category, onNavigate, mobile = false }) {
     return {
       title: b.title || category.name,
       link: safeLink(b.link, defaultBannerLink),
-      image: getImageUrl(b.media?.url || b.image?.url || b.media || b.image),
+      image: getImageUrl(b.image?.url),
     };
   }).filter((c) => c.image);
 

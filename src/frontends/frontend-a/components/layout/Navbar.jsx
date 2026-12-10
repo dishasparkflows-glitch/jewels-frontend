@@ -49,10 +49,9 @@ function StoreLocationPinIcon({ className = 'w-4 h-4' }) {
 }
 
 const getSearchProductMeta = (item) => {
-  const title = item.basicInfo?.title || item.title || item.name || '';
+  const title = item.basicInfo?.title || item.title || '';
   const targetSlug =
     item.basicInfo?.slug ||
-    item.slug ||
     (title ? title.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-') : '');
   const productHref = `/product/${encodeURIComponent(targetSlug)}`;
   const isSilver =

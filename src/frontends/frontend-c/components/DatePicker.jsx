@@ -7,7 +7,7 @@ import {
   HiOutlineChevronRight,
   HiOutlineX,
 } from 'react-icons/hi';
-import { formatDateToISO } from '../utils/date';
+import { formatDateToISO } from '../../../shared/utils/date';
 
 const POPUP_MAX_WIDTH = 312;
 const POPUP_ESTIMATED_HEIGHT = 336;

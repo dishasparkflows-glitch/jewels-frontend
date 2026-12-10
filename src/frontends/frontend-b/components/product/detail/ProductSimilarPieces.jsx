@@ -6,7 +6,7 @@ import {
   getProductDetailPath,
   getProductPrice,
   getProductTitle,
-} from '../../../utils/media';
+} from '../../../../../shared/utils/media';
 import WishlistHeartButton from '../../WishlistHeartButton';
 import ProductCardMedia from '../../ProductCardMedia';
 import { useCurrency } from '../../../contexts/CurrencyContext';

@@ -20,7 +20,7 @@ import {
 } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
 import { categoriesAPI, newsletterAPI } from '../../../shared/api/services';
-import { resolveWhatsAppNumber } from '../utils/media';
+import { resolveWhatsAppNumber } from '../../../shared/utils/media';
 
 const SOCIAL_ITEMS = [
   { key: 'instagram', label: 'Instagram', icon: FaInstagram },

@@ -21,7 +21,7 @@ import { cartAPI, categoriesAPI, productsAPI, storesAPI } from '../../../shared/
 import HeaderSearch from './HeaderSearch';
 import VirtualAppointmentModal from './VirtualAppointmentModal';
 import { joinUserSocketRooms, onCartCountUpdate, onWishlistCountUpdate } from '../../../shared/services/socket';
-import { formatInr, getProductDetailPath, getProductPrimaryImage, getProductPrice, getProductTitle } from '../utils/media';
+import { formatInr, getProductDetailPath, getProductPrimaryImage, getProductPrice, getProductTitle } from '../../../shared/utils/media';
 import { useAuth } from '../contexts/AuthContext';
 import { useBootstrapData } from '../contexts/BootstrapContext';
 import { useCurrency } from '../contexts/CurrencyContext';
@@ -30,7 +30,7 @@ import {
   prefetchWishlist,
   readCachedCart,
   readCachedWishlist,
-} from '../utils/storefrontCache';
+} from '../../../shared/utils/storefrontCache';
 
 const EMPTY_ARRAY = [];
 const NAV_CATEGORIES_CACHE_KEY = 'neirah_fb_nav_categories_v1';

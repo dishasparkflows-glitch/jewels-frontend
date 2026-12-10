@@ -21,7 +21,7 @@ import {
   getProductDetailPath,
   getProductPrice,
   getProductTitle,
-} from '../utils/media';
+} from '../../../shared/utils/media';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import WishlistHeartButton from '../components/WishlistHeartButton';

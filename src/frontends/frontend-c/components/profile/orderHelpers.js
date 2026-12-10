@@ -5,7 +5,7 @@ import {
   HiOutlineTruck,
   HiOutlineXCircle,
 } from 'react-icons/hi';
-import { getProductPrimaryImage } from '../../utils/media';
+import { getProductPrimaryImage } from '../../../../shared/utils/media';
 
 export function formatOrderDateTime(val) {
   if (!val) return '';
@@ -32,17 +32,12 @@ export function formatOrderDateTime(val) {
 
 export function resolveOrderItemImage(item) {
   const refDoc = item?.refId && typeof item.refId === 'object' ? item.refId : null;
-  return (
-    item?.image?.url ||
-    (typeof item?.image === 'string' ? item.image : '') ||
-    getProductPrimaryImage(refDoc) ||
-    ''
-  );
+  return getProductPrimaryImage(refDoc) || '';
 }
 
 export function resolveOrderItemSku(item) {
   const refDoc = item?.refId && typeof item.refId === 'object' ? item.refId : null;
-  return item?.sku || refDoc?.basicInfo?.sku || refDoc?.sku || '';
+  return item?.sku || refDoc?.basicInfo?.sku || '';
 }
 
 export function getStatusBadgeMeta(status) {

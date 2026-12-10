@@ -1388,8 +1388,8 @@ export default function ProductDetail() {
   // Share handler: uses native browser/OS share sheet when supported, else copies link
   const handleShare = async () => {
     const shareUrl = window.location.href;
-    const shareTitle = product?.basicInfo?.title || product?.name || `${brandName} Luxury Jewellery`;
-    const shareText = `Discover ${product?.basicInfo?.title || product?.name || 'this luxury piece'} on ${brandName}`;
+    const shareTitle = product?.basicInfo?.title || `${brandName} Luxury Jewellery`;
+    const shareText = `Discover ${product?.basicInfo?.title || 'this luxury piece'} on ${brandName}`;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {

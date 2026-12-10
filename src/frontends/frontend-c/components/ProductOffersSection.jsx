@@ -7,7 +7,7 @@ import {
   HiOutlineTag,
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
-import { formatInr } from '../utils/media';
+import { formatInr } from '../../../shared/utils/media';
 import { useCurrency } from '../contexts/CurrencyContext';
 
 /**

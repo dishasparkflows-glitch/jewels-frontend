@@ -36,14 +36,14 @@ import {
   extractCartItemSpecs,
   formatInrExact,
   getRefId,
-} from '../utils/cartSpecs';
-import { formatInr } from '../utils/media';
+} from '../../../shared/utils/cartSpecs';
+import { formatInr } from '../../../shared/utils/media';
 import {
   fetchCartSWR,
   invalidateCartCache,
   readCachedCart,
   writeCartCache,
-} from '../utils/storefrontCache';
+} from '../../../shared/utils/storefrontCache';
 
 const INDIAN_STATES = [
   'Andhra Pradesh',

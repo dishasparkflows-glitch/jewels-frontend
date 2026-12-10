@@ -10,7 +10,7 @@ import {
   getProductPrice,
   getProductTitle,
   getReviewImageUrl,
-} from '../utils/media';
+} from '../../../shared/utils/media';
 import { useCurrency } from '../contexts/CurrencyContext';
 import ProductCardMedia from './ProductCardMedia';
 import RevealSection from './RevealSection';

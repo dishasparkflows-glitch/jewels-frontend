@@ -17,19 +17,19 @@ import Footer from '../components/Footer';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { cartAPI, checkoutAPI } from '../../../shared/api/services';
-import { formatInr } from '../utils/media';
+import { formatInr } from '../../../shared/utils/media';
 import {
   COUPON_STORAGE_KEY,
   computeCartTotals as computeTotals,
   extractCartItemSpecs,
   getRefId,
-} from '../utils/cartSpecs';
+} from '../../../shared/utils/cartSpecs';
 import {
   fetchCartSWR,
   invalidateCartCache,
   readCachedCart,
   writeCartCache,
-} from '../utils/storefrontCache';
+} from '../../../shared/utils/storefrontCache';
 
 export default function Cart({ storeSettings }) {
   const navigate = useNavigate();

@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import { formatBreakdownWeight } from '../../../../../shared/utils/productPricing';
-import { formatPriceWithDecimals } from '../../../utils/currency';
+import { formatPriceWithDecimals } from '../../../../../shared/utils/currency';
 import { useCurrency } from '../../../contexts/CurrencyContext';
 
 function formatBreakdownValue(val) {

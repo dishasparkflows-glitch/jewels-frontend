@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HiCheckCircle, HiStar } from 'react-icons/hi';
-import { getProductDetailPath, getReviewImageUrl } from '../../utils/media';
+import { getProductDetailPath, getReviewImageUrl } from '../../../../shared/utils/media';
 
 function normalizeExternalUrl(rawUrl) {
   const trimmed = String(rawUrl || '').trim();
@@ -276,10 +276,8 @@ export default function OurosStoriesAndPress({
     return [...baseTrack, ...baseTrack];
   }, [featuredIn]);
 
-  const rawGoogleReviewUrl =
-    storeSettings?.businessDetails?.googleReviewUrl || storeSettings?.googleReviewUrl;
-  const rawTrustpilotReviewUrl =
-    storeSettings?.businessDetails?.trustpilotReviewUrl || storeSettings?.trustpilotReviewUrl;
+  const rawGoogleReviewUrl = storeSettings?.businessDetails?.googleReviewUrl;
+  const rawTrustpilotReviewUrl = storeSettings?.businessDetails?.trustpilotReviewUrl;
 
   const googleReviewUrl = normalizeExternalUrl(rawGoogleReviewUrl);
   const trustpilotReviewUrl = normalizeExternalUrl(rawTrustpilotReviewUrl);

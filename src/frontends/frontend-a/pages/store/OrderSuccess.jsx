@@ -128,10 +128,8 @@ export default function OrderSuccess() {
                       const refDoc = item.refId && typeof item.refId === 'object' ? item.refId : null;
                       const slug =
                         refDoc?.basicInfo?.slug ||
-                        refDoc?.slug ||
-                        refDoc?.sku ||
-                        item.sku ||
-                        item.slug;
+                        refDoc?.basicInfo?.sku ||
+                        item.sku;
                       const id =
                         refDoc?._id ||
                         (typeof item.refId === 'string' ? item.refId : null) ||

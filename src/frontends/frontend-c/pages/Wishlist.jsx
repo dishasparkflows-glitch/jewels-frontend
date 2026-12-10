@@ -8,13 +8,13 @@ import ProductCardMedia from '../components/ProductCardMedia';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { cartAPI, wishlistAPI } from '../../../shared/api/services';
-import { formatInr, getProductDetailPath, getProductPrice, getProductTitle } from '../utils/media';
+import { formatInr, getProductDetailPath, getProductPrice, getProductTitle } from '../../../shared/utils/media';
 import {
   fetchWishlistSWR,
   readCachedWishlist,
   writeCartCache,
   writeWishlistCache,
-} from '../utils/storefrontCache';
+} from '../../../shared/utils/storefrontCache';
 
 function getItemId(item) {
   return String(item?.refId || item?._id || item?.id || '');
@@ -175,16 +175,17 @@ export default function Wishlist({ storeSettings }) {
     );
     const isSilver = cardItem?.productType === 'silver';
     const isDiamond = cardItem?.productType === 'diamond';
+    const primaryMetal = cardItem?.metalColors?.[0];
     const selectedMetal =
-      cardItem?.defaultColor?.name || (isSilver ? 'Silver' : (!isDiamond ? 'Gold' : ''));
+      primaryMetal?.name || (isSilver ? 'Silver' : (!isDiamond ? 'Gold' : ''));
     const selectedAttributes = {};
     if (cardItem.diamondType) selectedAttributes.diamondType = cardItem.diamondType;
     if (cardItem.shape) selectedAttributes.diamondShape = cardItem.shape;
     if (cardItem.color) selectedAttributes.diamondColor = cardItem.color;
     if (cardItem.clarity) selectedAttributes.diamondClarity = cardItem.clarity;
     if (cardItem.carat) selectedAttributes.caratWeight = cardItem.carat;
-    if (cardItem?.defaultColor?._id) {
-      selectedAttributes.metalColor = cardItem.defaultColor._id;
+    if (primaryMetal?._id) {
+      selectedAttributes.metalColor = primaryMetal._id;
     }
 
     setBusyId(refId);

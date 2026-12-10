@@ -15,8 +15,8 @@ import {
   HiStar,
 } from 'react-icons/hi';
 import { reviewsAPI } from '../../../../shared/api/services';
-import { extractCartItemSpecs, formatInrExact } from '../../utils/cartSpecs';
-import { getOrderItemProductPath } from '../../utils/media';
+import { extractCartItemSpecs, formatInrExact } from '../../../../shared/utils/cartSpecs';
+import { getOrderItemProductPath } from '../../../../shared/utils/media';
 import {
   formatOrderDateTime,
   getStatusBadgeMeta,
@@ -34,11 +34,11 @@ export function OrderDetailsModal({
   if (!order) return null;
 
   const ordId = order._id || order.id;
-  const status = String(order.orderStatus || order.status || 'pending').toLowerCase();
+  const status = String(order.orderStatus || 'pending').toLowerCase();
   const badge = getStatusBadgeMeta(status);
   const BadgeIcon = badge.Icon;
   const placedDate = formatOrderDateTime(
-    order.meta?.createdAt || order.orderTimeline?.placed?.at || order.createdAt
+    order.meta?.createdAt || order.orderTimeline?.placed?.at
   );
   const isDelivered = ['delivered', 'completed'].includes(status);
   const isCancelled = ['cancelled', 'failed'].includes(status);
@@ -257,7 +257,7 @@ export function OrderDetailsModal({
               <div className="flex items-center justify-between rounded-lg bg-[#eae6f7] px-3 py-2 font-bold text-[#241b52]">
                 <span>Total Paid</span>
                 <span className="text-sm text-[#351c75] tabular-nums">
-                  {formatInrExact(order.pricing?.total ?? order.totalAmount ?? 0)}
+                  {formatInrExact(order.pricing?.total ?? 0)}
                 </span>
               </div>
             </div>

@@ -63,7 +63,7 @@ export default function HomeProductCard({ product, isSilver: isSilverProp }) {
           totalItemPrice: price,
           quantity: 1,
           image: activeImage,
-          category: product.category || product.categoryIds?.[0]?.name || "",
+          category: product.categoryIds?.[0]?.name || "",
           productType: product.productType || "",
           selectedAttributes,
           selectedMetal: activeColorName || color?.name || "",

@@ -17,7 +17,7 @@ import {
   getProductPrimaryImage,
   getProductPrice,
   getProductTitle,
-} from '../utils/media';
+} from '../../../shared/utils/media';
 
 let cachedCuratedProducts = null;
 

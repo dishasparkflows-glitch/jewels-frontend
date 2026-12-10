@@ -57,10 +57,9 @@ export function getItemSpecs(item) {
   const hasRightCol = Boolean(metalColor || caratWeight != null || (metalDisplay && sizeDisplay));
   const hasSpecs = Boolean(metalDisplay || metalColor || clarityDisplay || caratWeight != null || diamondShape || sizeDisplay);
 
-  const displayName = item.basicInfo?.title || item.title || item.name || 'Fine Jewellery';
+  const displayName = item.basicInfo?.title || item.title || 'Fine Jewellery';
   const targetIdentifier =
     item.basicInfo?.slug ||
-    item.slug ||
     item.basicInfo?.sku ||
     item.sku ||
     item.refId ||

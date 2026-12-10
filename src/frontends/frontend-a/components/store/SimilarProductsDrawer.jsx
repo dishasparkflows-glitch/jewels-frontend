@@ -264,7 +264,7 @@ export default function SimilarProductsDrawer({
             >
               {products.map((item) => (
                 <div
-                  key={item._id || item.id || item.slug}
+                  key={item._id || item.id || item.basicInfo?.slug}
                   className="w-[190px] sm:w-[220px] md:w-[240px] shrink-0"
                   onClick={() => onClose?.()}
                 >

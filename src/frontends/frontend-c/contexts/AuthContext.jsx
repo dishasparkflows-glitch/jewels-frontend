@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { authAPI, cartAPI, wishlistAPI } from '../../../shared/api/services';
 import { setAnalyticsUser } from '../../../shared/config/firebase';
-import { clearStorefrontCaches } from '../utils/storefrontCache';
+import { clearStorefrontCaches } from '../../../shared/utils/storefrontCache';
 
 const AuthContext = createContext(null);
 

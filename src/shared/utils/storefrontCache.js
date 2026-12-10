@@ -1,4 +1,4 @@
-import { cartAPI, wishlistAPI } from '../../../shared/api/services';
+import { cartAPI, wishlistAPI } from '../api/services';
 
 const SWR_TTL_MS = 15_000;
 
