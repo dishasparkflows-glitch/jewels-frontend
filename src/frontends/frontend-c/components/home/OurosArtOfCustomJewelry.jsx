@@ -67,8 +67,6 @@ export default function OurosArtOfCustomJewelry({
       return undefined;
     }
     if (!canAutoScroll) return undefined;
-    const el = trackRef.current;
-    if (!el) return undefined;
 
     if (
       typeof window !== 'undefined' &&
