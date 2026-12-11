@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
 
 export default function Login({ storeSettings }) {
   const { login, loginWithGoogle, isAuthenticated } = useAuth();
@@ -125,6 +126,7 @@ export default function Login({ storeSettings }) {
 
   return (
     <div className="frontend-c flex flex-col">
+      <SEO storeSettings={storeSettings} title="Sign In" noindex />
       <Header storeSettings={storeSettings} />
 
       <main className="flex-1 bg-[#faf9ff] py-8 sm:py-14 px-3 sm:px-6">

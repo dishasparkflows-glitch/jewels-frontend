@@ -395,6 +395,7 @@ export default function CustomJewellery() {
       <SEO
         title="Bespoke Custom Jewellery Design | Handcrafted Heirloom Pieces"
         description={`Design one-of-a-kind bespoke jewellery, custom engagement rings, and personalised fine jewellery with ${brandName} master artisans.`}
+        keywords={`custom jewellery, bespoke engagement ring, CAD jewellery design, handmade fine jewellery, ${brandName}`}
         type="website"
       />
       {/* ─── Header ─── */}

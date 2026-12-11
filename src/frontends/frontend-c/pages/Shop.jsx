@@ -24,6 +24,8 @@ import {
 } from '../../../shared/utils/media';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
+import { buildShopSeoProps } from '../../../shared/utils/seo';
 import WishlistHeartButton from '../components/WishlistHeartButton';
 import ProductCardMedia from '../components/ProductCardMedia';
 import ShopFilterSidebar from '../components/ShopFilterSidebar';
@@ -445,9 +447,11 @@ export default function Shop({ storeSettings }) {
     (search
       ? `Search: "${search}"`
       : category?.name || (categoryParam ? categoryParam.replace(/-/g, ' ') : 'All Jewellery'));
+  const shopSeoProps = buildShopSeoProps({ storeSettings, pageTitle, category, search });
 
   return (
     <div className="frontend-c flex min-h-screen flex-col">
+      <SEO {...shopSeoProps} />
       <Header storeSettings={storeSettings} />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-6 lg:px-10 py-6 sm:py-8">

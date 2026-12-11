@@ -42,6 +42,7 @@ import {
 } from '../../../shared/utils/storefrontCache';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
 import ProfileOrdersSection from '../components/profile/ProfileOrdersSection';
 import {
   formatOrderDateTime,
@@ -534,6 +535,7 @@ export default function Profile({ storeSettings }) {
 
   return (
     <div className="frontend-c flex flex-col min-h-screen">
+      <SEO storeSettings={storeSettings} title="My Account & Orders" noindex />
       <Header storeSettings={storeSettings} />
 
       <main className="flex-1 bg-[#faf9ff] py-7 sm:py-10">

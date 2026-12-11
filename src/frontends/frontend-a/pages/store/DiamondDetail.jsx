@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
+import { buildDiamondSeoProps } from '../../../../shared/utils/seo';
 import {
   HiOutlineHeart,
   HiHeart,
@@ -360,6 +361,7 @@ export default function DiamondDetail() {
   if (loading) {
     return (
       <div className="bg-white min-h-[70vh] flex items-center justify-center">
+        <SEO />
         <div className="text-center space-y-3">
           <div className="w-10 h-10 border-[3px] border-stone-200 border-t-[#8f6d43] rounded-full animate-spin mx-auto" />
           <p className="text-xs uppercase tracking-widest font-bold text-stone-400">
@@ -373,6 +375,7 @@ export default function DiamondDetail() {
   if (!diamond) {
     return (
       <div className="bg-white min-h-[70vh] flex flex-col items-center justify-center gap-4 px-4 text-center">
+        <SEO title="Diamond Not Found" noindex />
         <IoDiamondOutline className="w-10 h-10 text-stone-300" />
         <p className="text-stone-600">Diamond details are unavailable.</p>
         <Link to="/shop?category=diamond" className="text-sm font-semibold text-[#8f6d43] hover:underline">
@@ -399,51 +402,30 @@ export default function DiamondDetail() {
     { label: 'Rate per Carat', value: ratePerCarat > 0 ? `${formatPrice(ratePerCarat)} / ct` : '' },
   ].filter((r) => Boolean(r.value));
 
-  const seoTitle = diamond.basicInfo?.title
-    ? `${diamond.basicInfo.title} | Certified Diamond`
-    : `${caratWeight ? `${caratWeight} CT ` : ''}${diamondShapeName || ''} Certified Diamond`;
-  const seoDescription =
-    diamond.basicInfo?.description ||
-    `Certified ${caratWeight || ''} CT ${diamondShapeName || ''} diamond with ${diamondColorName || ''} color and ${diamondClarityName || ''} clarity. Hand-selected for brilliance and certified authenticity.`;
   const seoPrice = currentPrice || diamond?.price || 0;
-  const canonicalUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/diamond/${diamond.basicInfo?.slug || diamond.basicInfo?.sku || identifier}`
-      : undefined;
-
-  const diamondSchema = {
-    '@context': 'https://schema.org/',
-    '@type': 'Product',
-    name: diamond.basicInfo?.title || seoTitle,
-    image: galleryImages?.filter(Boolean) || [],
-    description: seoDescription,
-    sku: diamond.basicInfo?.sku || identifier,
-    brand: {
-      '@type': 'Brand',
-      name: brandName,
+  const seoProps = buildDiamondSeoProps({
+    diamond,
+    caratWeight,
+    diamondShapeName,
+    diamondTypeName,
+    diamondColorName,
+    diamondClarityName,
+    brandName,
+    storeSettings,
+    identifier,
+    primaryImage: galleryImages?.[0] || '',
+    galleryImages,
+    price: seoPrice,
+    currency: 'INR',
+    reviewStats: {
+      total: reviews.length,
+      average: '5.0',
     },
-    offers: {
-      '@type': 'Offer',
-      url: canonicalUrl,
-      priceCurrency: 'INR',
-      price: seoPrice,
-      availability: 'https://schema.org/InStock',
-      itemCondition: 'https://schema.org/NewCondition',
-    },
-  };
+  });
 
   return (
     <div className="bg-white text-stone-900 min-h-screen pb-24 lg:pb-12">
-      <SEO
-        title={seoTitle}
-        description={seoDescription}
-        type="product"
-        price={seoPrice}
-        currency="INR"
-        sku={diamond.basicInfo?.sku}
-        canonical={canonicalUrl}
-        schema={diamondSchema}
-      />
+      <SEO {...seoProps} />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-1.5 sm:py-2.5">
         {/* ─── Breadcrumb Navigation ─── */}
         <nav className="text-[10px] sm:text-[11px] text-stone-400 py-1.5 sm:py-2 flex items-center gap-1.5 overflow-hidden whitespace-nowrap border-b border-stone-100 mb-3 sm:mb-4">

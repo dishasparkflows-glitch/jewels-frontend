@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
+import { buildContentPageSeoProps } from '../../../../shared/utils/seo';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
 import {
   HiOutlineChevronRight,
@@ -149,6 +150,7 @@ export default function StaticPageView() {
   if (loading) {
     return (
       <div className="min-h-[60vh] bg-[#fbfaf8] py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+        <SEO />
         <div className={`${isPolicyPage ? 'max-w-5xl' : 'max-w-4xl'} mx-auto space-y-6 animate-pulse`}>
           <div className="h-4 w-48 bg-stone-200 rounded" />
           <div className="h-10 w-72 bg-stone-300 rounded mx-auto" />
@@ -176,6 +178,7 @@ export default function StaticPageView() {
   if (error || !page) {
     return (
       <div className="min-h-[60vh] bg-[#fbfaf8] flex flex-col items-center justify-center py-20 px-4 text-center">
+        <SEO title="Page Not Found" noindex />
         <h1 className="font-serif text-3xl font-bold text-stone-900 mb-3">Page Not Found</h1>
         <p className="text-sm text-stone-500 mb-6 max-w-md">
           The requested page could not be found or is currently unavailable.
@@ -393,10 +396,12 @@ export default function StaticPageView() {
   return (
     <div className="min-h-screen bg-[#fbfaf8] text-[#1c1917] pb-20 sm:pb-24">
       <SEO
-        title={page.seo?.metaTitle || page.title}
-        description={page.seo?.metaDescription}
-        keywords={page.seo?.keywords}
-        type="article"
+        {...buildContentPageSeoProps({
+          page,
+          defaultTitle: page.title,
+          storeSettings: settings,
+          type: 'article',
+        })}
       />
 
       {/* ─── Header Band ────────────────────────────────────── */}

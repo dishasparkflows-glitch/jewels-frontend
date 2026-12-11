@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
+import { buildProductSeoProps } from '../../../../shared/utils/seo';
 import {
   HiOutlineHeart,
   HiHeart,
@@ -1476,6 +1477,7 @@ export default function ProductDetail() {
   if (loading) {
     return (
       <div className="bg-white min-h-[70vh] flex items-center justify-center">
+        <SEO />
         <div className="text-center space-y-3">
           <div className="w-10 h-10 border-[3px] border-stone-200 border-t-[#8f6d43] rounded-full animate-spin mx-auto" />
           <p className="text-xs uppercase tracking-widest font-bold text-stone-400">
@@ -1489,81 +1491,35 @@ export default function ProductDetail() {
   if (!product) {
     return (
       <div className="bg-white min-h-[70vh] flex flex-col items-center justify-center gap-4 px-4 text-center">
+        <SEO title="Creation Not Found" noindex />
         <p className="text-stone-600">Product details are unavailable.</p>
         <Link to="/shop" className="text-sm font-semibold text-[#8f6d43] hover:underline">Back to shop</Link>
       </div>
     );
   }
 
-  const seoTitle = product.seo?.metaTitle || product.basicInfo?.title || 'Fine Jewellery';
-  const seoDescription =
-    product.seo?.metaDescription ||
-    product.basicInfo?.description ||
-    `${product.basicInfo?.title || 'Fine Jewellery Piece'} - Handcrafted luxury fine jewellery piece from ${brandName} featuring certified materials and timeless craftsmanship.`;
-  const seoKeywords = product.seo?.keywords || '';
   const seoPrimaryImage = getPrimaryProductImage(product) || galleryImages?.[0]?.url || '';
   const seoPrice =
     currentPrice ||
     product.pricing?.calculatedPrice ||
     product.pricing?.salePrice ||
     0;
-  const productSku = product.basicInfo?.sku || identifier;
-  const canonicalUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/product/${product.basicInfo?.slug || identifier}`
-      : undefined;
-
-  const productSchema = {
-    '@context': 'https://schema.org/',
-    '@type': 'Product',
-    name: product.basicInfo?.title || 'Fine Jewellery',
-    image:
-      galleryImages?.map((img) => img.url).filter(Boolean).length > 0
-        ? galleryImages.map((img) => img.url).filter(Boolean)
-        : seoPrimaryImage
-          ? [seoPrimaryImage]
-          : [],
-    description: seoDescription,
-    sku: productSku,
-    brand: {
-      '@type': 'Brand',
-      name: brandName,
-    },
-    offers: {
-      '@type': 'Offer',
-      url: canonicalUrl,
-      priceCurrency: 'INR',
-      price: seoPrice,
-      availability: 'https://schema.org/InStock',
-      itemCondition: 'https://schema.org/NewCondition',
-    },
-    ...(reviewStats.total > 0
-      ? {
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: reviewStats.average,
-            reviewCount: reviewStats.total,
-            bestRating: '5',
-            worstRating: '1',
-          },
-        }
-      : {}),
-  };
+  const seoProps = buildProductSeoProps({
+    product,
+    title: product.basicInfo?.title,
+    brandName,
+    storeSettings,
+    identifier,
+    primaryImage: seoPrimaryImage,
+    galleryImages,
+    price: seoPrice,
+    currency: 'INR',
+    reviewStats,
+  });
 
   return (
     <div className="bg-white text-stone-900 min-h-screen pb-24 lg:pb-12">
-      <SEO
-        title={seoTitle}
-        description={seoDescription}
-        keywords={seoKeywords}
-        image={seoPrimaryImage}
-        type="product"
-        price={seoPrice}
-        currency="INR"
-        sku={productSku}
-        canonical={canonicalUrl}
-        schema={productSchema}
-      />
+      <SEO {...seoProps} />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-1.5 sm:py-2.5">
         {/* ─── Breadcrumb Navigation ─── */}
         <nav className="text-[10px] sm:text-[11px] text-stone-400 py-1.5 sm:py-2 flex items-center gap-1.5 overflow-hidden whitespace-nowrap border-b border-stone-100 mb-3 sm:mb-4">

@@ -13,6 +13,8 @@ import { customInquiryAPI } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
+import { normalizeSeoKeywords } from '../../../shared/utils/seo';
 
 const JEWELLERY_TYPES = [
   'Ring / Band',
@@ -281,6 +283,15 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
 
   return (
     <div className="frontend-b flex min-h-screen flex-col">
+      <SEO
+        storeSettings={storeSettings}
+        title="Custom Bespoke Jewellery Design"
+        description="Design your custom handcrafted jewellery or engagement ring with bespoke CAD consultation."
+        keywords={
+          normalizeSeoKeywords(storeSettings?.seo?.keywords || storeSettings?.seo?.metaKeywords) ||
+          'custom jewellery, bespoke engagement ring, CAD jewellery design, handcrafted fine jewellery'
+        }
+      />
       <Header storeSettings={storeSettings} categories={categories} />
 
       <main className="flex-1 bg-white">

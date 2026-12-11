@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import SEO from '../../components/common/SEO';
 import { categoriesAPI } from '../../../../shared/api/services';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import { slugify, CATEGORY_ALIASES as aliases, getResponseItems as getItems } from '../../utils/common';
@@ -108,6 +109,7 @@ export default function DynamicSlugView() {
   if (effectiveResolution.loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center bg-white">
+        <SEO />
         <div className="w-8 h-8 border-2 border-stone-200 border-t-[#8b6f4e] rounded-full animate-spin" />
       </div>
     );

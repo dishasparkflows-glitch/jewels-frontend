@@ -14,6 +14,8 @@ import HomeShowcaseSections from '../components/HomeShowcaseSections';
 import FeaturedInSection from '../components/FeaturedInSection';
 import RevealSection from '../components/RevealSection';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
+import { buildHomeSeoProps } from '../../../shared/utils/seo';
 
 export default function Home({ storeSettings, bootstrapData }) {
   const [banners, setBanners] = useState([]);
@@ -83,6 +85,7 @@ export default function Home({ storeSettings, bootstrapData }) {
 
   return (
     <div className="frontend-b flex flex-col">
+      <SEO {...buildHomeSeoProps({ storeSettings, bootstrapData })} />
       <Header storeSettings={storeSettings} categories={categories} />
 
       <main className="flex-1 bg-white">

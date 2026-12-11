@@ -1,27 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import PropTypes from 'prop-types';
 import toast from 'react-hot-toast';
+import BannerMedia from '../../../../shared/components/BannerMedia';
+import { getMediaUrl } from '../../../frontend-a/utils/imageUrl';
 
-const VIDEO_SOURCES = {
-  desktop: {
-    src: 'https://www.ourosjewels.com/cdn/shop/videos/c/vp/459f70c2047643b791a92c1fb5d4524f/459f70c2047643b791a92c1fb5d4524f.HD-720p-1.6Mbps-96301194.mp4?v=0',
-    poster:
-      'https://www.ourosjewels.com/cdn/shop/files/preview_images/459f70c2047643b791a92c1fb5d4524f.thumbnail.0000000000.jpg?v=1791027111&width=1920',
-  },
-  tablet: {
-    src: 'https://www.ourosjewels.com/cdn/shop/videos/c/vp/5a27de68772849cabebb9716fd70cb79/5a27de68772849cabebb9716fd70cb79.SD-480p-0.9Mbps-96301193.mp4?v=0',
-    poster:
-      'https://www.ourosjewels.com/cdn/shop/files/preview_images/5a27de68772849cabebb9716fd70cb79.thumbnail.0000000000.jpg?v=1791027081&width=1400',
-  },
-  mobile: {
-    src: 'https://www.ourosjewels.com/cdn/shop/videos/c/vp/61b5833131d84ca9a987614c6706c02f/61b5833131d84ca9a987614c6706c02f.SD-480p-0.9Mbps-96301192.mp4?v=0',
-    poster:
-      'https://www.ourosjewels.com/cdn/shop/files/preview_images/61b5833131d84ca9a987614c6706c02f.thumbnail.0000000000.jpg?v=1791027073&width=900',
-  },
-};
-
-export default function OurosCustomAtelier() {
-  const [textHidden, setTextHidden] = useState(false);
+export default function OurosCustomAtelier({ banner = null }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -33,13 +17,6 @@ export default function OurosCustomAtelier() {
     metal: '18K Yellow Gold',
     notes: '',
   });
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setTextHidden(true);
-    }, 4000);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     if (!drawerOpen) return undefined;
@@ -73,104 +50,47 @@ export default function OurosCustomAtelier() {
     }, 500);
   };
 
+  if (!banner?.image?.url) {
+    return null;
+  }
+
+  const desktopMediaUrl = getMediaUrl(banner.image.url);
+  const mobileMediaUrl = getMediaUrl(banner.mobileImage?.url || banner.image.url);
+  const bannerAlt = banner.content?.title || 'Custom Jewellery';
+
   return (
     <>
       <section className="bg-white w-full max-w-[1800px] mx-auto px-0 lg:px-[60px] pb-[27px] md:pb-[36px] lg:py-[70px]">
-        {/* Video Hero Frame */}
-        <div
-          className="relative w-full aspect-[11/9] sm:aspect-[16/7] min-h-[260px] sm:min-h-[320px] lg:min-h-[540px] max-h-[90vh] overflow-hidden flex bg-black"
-          onMouseEnter={() => setTextHidden(false)}
-          onMouseLeave={() => setTextHidden(true)}
-        >
-          {/* Responsive Video */}
-          <div className="absolute inset-0">
-            <video
-              className="hidden lg:block w-full h-full object-cover"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              aria-label="Designed by You, Crafted by Ouros"
-              poster={VIDEO_SOURCES.desktop.poster}
-            >
-              <source src={VIDEO_SOURCES.desktop.src} type="video/mp4" />
-            </video>
-            <video
-              className="hidden sm:block lg:hidden w-full h-full object-cover"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              aria-label="Designed by You, Crafted by Ouros"
-              poster={VIDEO_SOURCES.tablet.poster}
-            >
-              <source src={VIDEO_SOURCES.tablet.src} type="video/mp4" />
-            </video>
-            <video
-              className="block sm:hidden w-full h-full object-cover"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              aria-label="Designed by You, Crafted by Ouros"
-              poster={VIDEO_SOURCES.mobile.poster}
-            >
-              <source src={VIDEO_SOURCES.mobile.src} type="video/mp4" />
-            </video>
-          </div>
-
-          {/* Scrim */}
-          <div className="pointer-events-none absolute inset-0 bg-black/20" />
-
-          {/* Center Overlay Copy */}
-          <div
-            className={`relative z-10 w-full max-w-[920px] m-auto px-6 flex flex-col items-center text-center gap-3 sm:gap-4 transition-all duration-600 ${
-              textHidden
-                ? 'sm:opacity-0 sm:invisible sm:pointer-events-none'
-                : 'opacity-100 visible'
-            }`}
-          >
-            <h2 className="fc-tenor text-[24px] sm:text-[34px] lg:text-[40px] font-normal uppercase tracking-[0.02em] leading-[1.2] text-white">
-              Designed by You, Crafted by Ouros
-            </h2>
-            <p className="text-[14px] sm:text-[18px] tracking-[0.01em] text-white/95 font-normal">
-              Expert craftsmanship meets your unique vision
-            </p>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="hidden sm:inline-block relative overflow-hidden bg-white text-[#2C2C54] font-medium text-[16px] tracking-[0.5px] px-[25px] py-[18px] mt-1 transition-colors duration-300 hover:text-white before:content-[''] before:absolute before:inset-0 before:bg-[#2C2C54] before:-translate-x-full before:transition-transform before:duration-400 hover:before:translate-x-0 z-10 before:-z-10 cursor-pointer"
-            >
-              <span>Start Customization</span>
-            </button>
-          </div>
-
-          {/* Bottom-Right Corner Button (appears when center text fades after 4s) */}
+        {/* Desktop Customize Banner */}
+        <div className="hidden md:block relative w-full">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className={`hidden sm:inline-block absolute right-[24px] bottom-[24px] z-20 overflow-hidden bg-white text-[#2C2C54] font-medium text-[16px] tracking-[0.5px] px-[25px] py-[18px] transition-all duration-600 hover:text-white before:content-[''] before:absolute before:inset-0 before:bg-[#2C2C54] before:-translate-x-full before:transition-transform before:duration-400 hover:before:translate-x-0 before:-z-10 cursor-pointer ${
-              textHidden
-                ? 'opacity-100 visible'
-                : 'opacity-0 invisible pointer-events-none'
-            }`}
+            className="block w-full cursor-pointer text-left"
           >
-            Start Customization
+            <BannerMedia
+              src={desktopMediaUrl}
+              alt={bannerAlt}
+              className="w-full h-auto block"
+            />
           </button>
         </div>
 
-        {/* Mobile Outside CTA */}
-        <div className="sm:hidden flex justify-center mt-4 px-4">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="bg-[#2C2C54] text-white text-[14px] font-medium tracking-[0.5px] px-7 py-3.5 cursor-pointer"
-          >
-            Start Customization
-          </button>
+        {/* Mobile Customize Banner */}
+        <div className="md:hidden px-3 sm:px-4">
+          <div className="relative w-full rounded-[20px] overflow-hidden border border-[#E8E0D8]/80 shadow-md bg-[#FAF6F0]">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="block w-full cursor-pointer text-left"
+            >
+              <BannerMedia
+                src={mobileMediaUrl}
+                alt={bannerAlt}
+                className="w-full h-auto object-cover"
+              />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -345,3 +265,7 @@ export default function OurosCustomAtelier() {
     </>
   );
 }
+
+OurosCustomAtelier.propTypes = {
+  banner: PropTypes.object,
+};

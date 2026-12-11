@@ -13,6 +13,8 @@ import {
 import { storesAPI } from '../../../shared/api/services';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
+import { normalizeSeoKeywords } from '../../../shared/utils/seo';
 
 function StateLandmarkIcon({ variant = 0 }) {
   const idx = variant % 4;
@@ -242,6 +244,15 @@ export default function Stores({ storeSettings }) {
 
   return (
     <div className="frontend-b flex flex-col min-h-screen">
+      <SEO
+        storeSettings={storeSettings}
+        title="Our Stores & Boutiques"
+        description="Visit our fine jewellery boutiques across India for personalized diamond consultations and showroom appointments."
+        keywords={
+          normalizeSeoKeywords(storeSettings?.seo?.keywords || storeSettings?.seo?.metaKeywords) ||
+          'jewellery stores, diamond showroom, store locator, fine jewellery boutiques'
+        }
+      />
       <Header storeSettings={storeSettings} />
 
       <main className="flex-1 bg-white pb-16">

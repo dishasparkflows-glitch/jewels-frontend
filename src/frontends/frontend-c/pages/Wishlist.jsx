@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { HiOutlineHeart, HiOutlineShoppingBag, HiOutlineTrash, HiOutlineX } from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
 import ProductCardMedia from '../components/ProductCardMedia';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
@@ -224,6 +225,7 @@ export default function Wishlist({ storeSettings }) {
 
   return (
     <div className="frontend-c flex min-h-screen flex-col">
+      <SEO storeSettings={storeSettings} title="My Wishlist" noindex />
       <Header storeSettings={storeSettings} />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-10 py-8">

@@ -42,6 +42,8 @@ import {
 } from '../../../shared/utils/storefrontCache';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
+import { buildProductSeoProps } from '../../../shared/utils/seo';
 import ExploreCategoriesSection from '../components/ExploreCategoriesSection';
 import SimilarProductsButton from '../components/SimilarProductsButton';
 import FeaturedInSection from '../components/FeaturedInSection';
@@ -917,6 +919,7 @@ export default function ProductDetail({ storeSettings }) {
   if (loading && !product) {
     return (
       <div className="frontend-b flex flex-col">
+        <SEO storeSettings={storeSettings} />
         <Header storeSettings={storeSettings} />
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 sm:px-6 lg:px-10 py-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -937,6 +940,7 @@ export default function ProductDetail({ storeSettings }) {
   if (!product) {
     return (
       <div className="frontend-b flex flex-col">
+        <SEO storeSettings={storeSettings} title="Creation Not Found" noindex />
         <Header storeSettings={storeSettings} />
         <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-6 py-24 text-center space-y-4">
           <HiOutlineSparkles className="h-10 w-10 text-[#6f57d2]" />
@@ -961,9 +965,22 @@ export default function ProductDetail({ storeSettings }) {
   const categoryObj = rawCategory && typeof rawCategory === 'object' ? rawCategory : null;
   const activeMedia = gallerySlides[activeMediaIdx] || gallerySlides[0] || null;
   const activeSku = selectedVariant?.sku || product?.basicInfo?.sku || '';
+  const seoImageUrls = mediaList.filter((m) => m.mediaType !== 'video').map((m) => m.url);
+  const seoProps = buildProductSeoProps({
+    product,
+    title,
+    storeSettings,
+    identifier,
+    primaryImage: seoImageUrls[0] || '',
+    galleryImages: seoImageUrls,
+    price: currentPrice,
+    currency: 'INR',
+    reviewStats,
+  });
 
   return (
     <div className="frontend-b flex flex-col pb-16 sm:pb-0">
+      <SEO {...seoProps} />
       <Header storeSettings={storeSettings} />
 
       <main className="flex-1 bg-white">

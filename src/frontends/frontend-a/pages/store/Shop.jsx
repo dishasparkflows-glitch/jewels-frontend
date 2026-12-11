@@ -2,6 +2,7 @@ import api from '../../../../shared/api/axios';
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
+import { buildShopSeoProps } from '../../../../shared/utils/seo';
 import { slugify, CATEGORY_ALIASES as aliases, getResponseItems as getItems } from '../../utils/common';
 import { HiOutlineAdjustments, HiOutlineX, HiOutlineTrash, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineTag, HiOutlineCheck, HiOutlineInformationCircle } from 'react-icons/hi';
 import toast from 'react-hot-toast';
@@ -18,7 +19,7 @@ import {
 } from '../../../../shared/utils/priceFilterCurrency';
 
 export default function Shop({ defaultCategory = '' }) {
-  const { brandName } = useStoreSettings();
+  const { brandName, settings: storeSettings } = useStoreSettings();
   const { selectedCurrency } = useCurrency();
   const [params, setParams] = useSearchParams();
 
@@ -270,7 +271,7 @@ export default function Shop({ defaultCategory = '' }) {
 
     const requests = [
       api.get('/filters', { params: catQuery ? { category: catQuery } : {} }),
-      ...(isDiamondCategory ? [diamondsAPI.getAttributes().catch(() => null)] : []),
+      ...(isDiamondCategory ? [diamondsAPI.getMasters().catch(() => null)] : []),
     ];
 
     Promise.all(requests)
@@ -647,20 +648,18 @@ export default function Shop({ defaultCategory = '' }) {
     (selectedBirthMonth ? `Birthstone: ${selectedBirthMonth}` : '') ||
     (search ? `Search: "${search}"` : (selectedCollection || 'All Jewellery'));
 
-  const seoTitle = pageTitle ? `${pageTitle} | Fine Jewellery Collection` : 'Shop Fine Jewellery & Certified Diamonds';
-  const seoDescription = category?.name
-    ? `Explore our exclusive collection of handcrafted ${category.name}. Certified lab-grown diamonds, pure gold, and sterling silver pieces from ${brandName}.`
-    : isDiamondCategory
-      ? 'Browse certified lab-grown diamonds in all shapes and sizes. Sustainable luxury with exceptional brilliance, certified by leading gemological institutes.'
-      : `Discover handcrafted luxury fine jewellery, rings, earrings, bracelets, and necklaces made with certified gold and precious diamonds at ${brandName}.`;
+  const shopSeoProps = buildShopSeoProps({
+    storeSettings,
+    pageTitle,
+    category,
+    search,
+    brandName,
+    isDiamondCategory,
+  });
 
   return (
     <div className="min-h-[75vh] bg-white">
-      <SEO
-        title={seoTitle}
-        description={seoDescription}
-        type="website"
-      />
+      <SEO {...shopSeoProps} />
       {/* ─── Top Category Banner Image (Exact Match: 100% full width, max-h-[360px], object-cover, bg-[#FAF7F2]) ─── */}
       {displayBanner && (
         <div className="w-full relative overflow-hidden bg-[#FAF7F2]">

@@ -285,6 +285,7 @@ export default function Stores() {
       <SEO
         title={`Store Locator | ${brandName} Stores`}
         description={`Find ${brandName} fine jewellery boutiques and showrooms near you across states, cities, and areas.`}
+        keywords={`jewellery stores, diamond showroom, store locator, fine jewellery boutiques, ${brandName}`}
         type="website"
       />
 

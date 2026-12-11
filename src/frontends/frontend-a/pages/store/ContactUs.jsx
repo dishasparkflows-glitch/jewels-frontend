@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
+import { buildContentPageSeoProps } from '../../../../shared/utils/seo';
 import { HiOutlineChevronRight, HiOutlinePhone, HiOutlineMail, HiOutlineLocationMarker } from 'react-icons/hi';
 import ContactForm from '../../components/common/ContactForm';
 import { staticPagesAPI } from '../../../../shared/api/services';
@@ -35,9 +36,15 @@ export default function ContactUs() {
   return (
     <div className="min-h-screen bg-[#fbfaf8] text-[#1c1917] pb-24">
       <SEO
-        title={page?.seoTitle || page?.title || 'Contact Us | Neirah Luxury Jewellery'}
-        description={page?.metaDescription || 'Reach our concierge for inquiries, custom orders, or personal appointments.'}
-        type="website"
+        {...buildContentPageSeoProps({
+          page,
+          defaultTitle: 'Contact Us',
+          defaultDescription:
+            'Reach our concierge for inquiries, custom orders, or personal appointments.',
+          defaultKeywords:
+            'contact jewellery store, diamond consultation, custom jewellery inquiry, customer concierge',
+          storeSettings: settings,
+        })}
       />
 
       {/* ─── Breadcrumb ────────────────────────────────────── */}

@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { HiOutlinePhone, HiOutlineRefresh, HiOutlineXCircle } from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
 
 export default function OrderFailed({ storeSettings }) {
   const [searchParams] = useSearchParams();
@@ -11,6 +12,7 @@ export default function OrderFailed({ storeSettings }) {
 
   return (
     <div className="frontend-c flex min-h-screen flex-col bg-[#faf9ff]">
+      <SEO storeSettings={storeSettings} title="Order Incomplete" noindex />
       <Header storeSettings={storeSettings} />
 
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 py-14 text-center sm:px-6">

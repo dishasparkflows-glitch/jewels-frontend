@@ -318,6 +318,7 @@ export const productsAPI = {
 export const diamondsAPI = {
   getAll: (params) => getOnce('/diamonds', { params: { forweb: true, status: 'active', ...params } }),
   getAttributes: () => getOnce('/diamonds/attributes'),
+  getMasters: () => getOnce('/diamonds/masters'),
   getLookup: (params) => getOnce('/diamonds/lookup', { params }),
   getById: (id) => getOnce(`/diamonds/${encodeURIComponent(id)}`),
   getBySku: (sku) => getOnce(`/diamonds/sku/${encodeURIComponent(sku)}`),

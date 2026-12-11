@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
+import { normalizeSeoKeywords } from '../../../../shared/utils/seo';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
 import {
   HiOutlineClock,
@@ -142,6 +143,7 @@ export default function BlogDetail() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#faf8f5] pb-20">
+        <SEO />
         <div className="border-b border-stone-200/80 bg-white">
           <div className="max-w-4xl mx-auto px-4 py-3">
             <div className="h-3.5 w-60 bg-stone-200/80 rounded animate-pulse" />
@@ -165,6 +167,7 @@ export default function BlogDetail() {
   if (error || !blog) {
     return (
       <div className="min-h-screen bg-[#faf8f5] flex items-center justify-center py-20 px-4">
+        <SEO title="Article Unavailable" noindex />
         <div className="max-w-md w-full bg-white rounded-2xl p-8 border border-stone-200 text-center space-y-4 shadow-sm">
           <h2 className="text-2xl font-serif font-semibold text-stone-900">Article Unavailable</h2>
           <p className="text-xs text-stone-500 leading-relaxed">
@@ -210,7 +213,7 @@ export default function BlogDetail() {
     (description ? description.slice(0, 160).replace(/<[^>]*>/g, '').trim() : '') ||
     'Read our latest jewellery insights, styling guides, and gemstone care tips.';
   const seoKeywords =
-    (Array.isArray(blog.seo?.metaKeywords) ? blog.seo.metaKeywords.join(', ') : blog.seo?.metaKeywords) ||
+    normalizeSeoKeywords(blog.seo?.keywords || blog.seo?.metaKeywords) ||
     categoryName ||
     '';
   const canonicalUrl =
@@ -282,6 +285,7 @@ export default function BlogDetail() {
     <article className="min-h-screen bg-[#faf8f5] text-stone-900 pb-20">
       <SEO
         title={seoTitle}
+        exactTitle={Boolean(blog.seo?.metaTitle)}
         description={seoDescription}
         keywords={seoKeywords}
         image={imageUrl}

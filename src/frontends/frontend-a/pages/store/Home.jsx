@@ -1,5 +1,6 @@
 import HomeProductCard from '../../components/product/HomeProductCard';
 import SEO from '../../components/common/SEO';
+import { buildHomeSeoProps } from '../../../../shared/utils/seo';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -519,42 +520,11 @@ const Home = () => {
 
   const currentHero = heroBanners[activeHeroIdx] || heroBanners[0];
 
-  const homeTitle =
-    storeSettings?.seo?.metaTitle ||
-    themeConfig?.seo?.metaTitle ||
-    `${brandName} | Fine Handcrafted Jewellery & Certified Diamonds`;
-  const homeDescription =
-    storeSettings?.seo?.metaDescription ||
-    themeConfig?.seo?.metaDescription ||
-    `Discover handcrafted luxury jewelry, certified lab-grown diamonds, and timeless gemstone collections at ${brandName}.`;
-  const homeKeywords =
-    storeSettings?.seo?.keywords ||
-    themeConfig?.seo?.keywords ||
-    'fine jewellery, lab grown diamonds, engagement rings, gold jewellery, 925 silver jewellery, handcrafted';
-
-  const originUrl = typeof window !== 'undefined' ? window.location.origin : '';
-  const homeSchema = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        name: brandName,
-        url: originUrl,
-        logo: originUrl ? `${originUrl}/logo.svg` : '',
-        description: homeDescription,
-      },
-      {
-        '@type': 'WebSite',
-        name: brandName,
-        url: originUrl,
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: `${originUrl}/shop?search={search_term_string}`,
-          'query-input': 'required name=search_term_string',
-        },
-      },
-    ],
-  };
+  const homeSeoProps = buildHomeSeoProps({
+    storeSettings,
+    bootstrapData: { websiteConfig: { theme: themeConfig } },
+    brandName,
+  });
 
   return (
     <div
@@ -566,13 +536,7 @@ const Home = () => {
         fontFamily: themeConfig?.typography?.bodyFont || undefined,
       }}
     >
-      <SEO
-        title={homeTitle}
-        description={homeDescription}
-        keywords={homeKeywords}
-        type="website"
-        schema={homeSchema}
-      />
+      <SEO {...homeSeoProps} />
       {/* ─────────────────────────────────────────────────────────────────
           1. HERO BANNER
       ─────────────────────────────────────────────────────────────────── */}

@@ -681,11 +681,11 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                 to="/stores"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-1.5 sm:px-2.5 rounded-full hover:bg-[#faf9f9] text-[#2c2c54] transition-all shrink-0 group"
-                title="Find our Boutiques & Stores"
+                title="Find our Stores"
               >
                 <StoreLocationPinIcon className="w-4 h-4 text-[#2c2c54] group-hover:text-[#345450] transition-colors shrink-0" />
                 <span className="hidden lg:inline text-[11px] font-medium tracking-[0.12em] uppercase text-[#2c2c54] group-hover:text-[#345450] transition-colors">
-                  BOUTIQUES
+                  STORES
                 </span>
               </Link>
             )}
@@ -1053,21 +1053,23 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                         key={promo._id || pIdx}
                         to={promoLink}
                         onClick={handleNavLinkClick}
-                        className="group/card relative block h-[215px] w-[195px] xl:h-[230px] xl:w-[215px] overflow-hidden rounded-2xl border border-[#eceaf6] bg-[#faf9ff] shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
+                        className="group/card flex h-[225px] w-[195px] xl:h-[245px] xl:w-[215px] flex-col overflow-hidden rounded-2xl border border-[#eceaf6] bg-white shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
                       >
-                        {imgUrl && (
-                          <img
-                            src={imgUrl}
-                            alt={promo.title || activeMegaItem.label}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-105"
-                          />
-                        )}
-                        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-[#160f36]/80 via-[#160f36]/25 to-transparent px-3.5 pb-3 pt-10">
-                          <span className="line-clamp-1 text-xs font-medium tracking-wide text-white">
+                        <div className="relative flex-1 min-h-0 overflow-hidden bg-[#faf9f9]">
+                          {imgUrl && (
+                            <img
+                              src={imgUrl}
+                              alt={promo.title || activeMegaItem.label}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-105"
+                            />
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between gap-2 border-t border-[#eceaf6] bg-white px-3.5 py-2.5">
+                          <span className="line-clamp-1 text-xs font-medium tracking-wide text-[#2c2c54]">
                             {promo.title || activeMegaItem.rawName || activeMegaItem.label}
                           </span>
-                          <span className="text-xs text-white/90 transition-transform duration-300 group-hover/card:translate-x-0.5">
+                          <span className="text-xs text-[#2c2c54]/75 transition-transform duration-300 group-hover/card:translate-x-0.5">
                             →
                           </span>
                         </div>
@@ -1232,7 +1234,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
             >
               <span className="flex items-center gap-2">
                 <StoreLocationPinIcon className="w-4 h-4 text-[#2c2c54]" />
-                <span>Stores &amp; Boutiques</span>
+                <span>Stores</span>
               </span>
               <HiOutlineChevronRight className="h-3.5 w-3.5 text-[#5a527a]" />
             </Link>

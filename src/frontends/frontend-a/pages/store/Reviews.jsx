@@ -119,6 +119,7 @@ export default function Reviews() {
       <SEO
         title={`Customer Reviews | ${brandName}`}
         description={`Read verified customer stories and ratings for handcrafted jewellery from ${brandName}.`}
+        keywords={`jewellery customer reviews, verified ratings, diamond ring testimonials, ${brandName}`}
       />
 
       {/* Header */}

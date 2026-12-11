@@ -14,6 +14,7 @@ import {
 } from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { cartAPI, checkoutAPI } from '../../../shared/api/services';
@@ -305,6 +306,12 @@ export default function Cart({ storeSettings }) {
 
   return (
     <div className="frontend-b flex min-h-screen flex-col">
+      <SEO
+        title="Shopping Bag"
+        description="Review the jewellery pieces in your shopping bag before checkout."
+        noindex
+        storeSettings={storeSettings}
+      />
       <Header storeSettings={storeSettings} />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-10 py-8">

@@ -11,6 +11,7 @@ import {
 } from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
 import { ordersAPI } from '../../../shared/api/services';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { formatInrExact } from '../../../shared/utils/cartSpecs';
@@ -69,6 +70,12 @@ export default function OrderSuccess({ storeSettings }) {
 
   return (
     <div className="frontend-b flex min-h-screen flex-col bg-[#faf8fd]">
+      <SEO
+        title="Order Confirmed"
+        description="View your confirmed jewellery order details."
+        noindex
+        storeSettings={storeSettings}
+      />
       <Header storeSettings={storeSettings} />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-12 pb-12 sm:px-6 sm:pt-14 sm:pb-16">

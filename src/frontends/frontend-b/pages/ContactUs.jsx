@@ -15,6 +15,8 @@ import PhoneInput from '../../../shared/components/PhoneInput';
 import { resolveWhatsAppNumber } from '../../../shared/utils/media';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
+import { buildContentPageSeoProps } from '../../../shared/utils/seo';
 
 export default function ContactUs({ storeSettings }) {
   const [pageData, setPageData] = useState(null);
@@ -123,6 +125,17 @@ export default function ContactUs({ storeSettings }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f9f8fe] text-[#241b52]">
+      <SEO
+        {...buildContentPageSeoProps({
+          page: pageData,
+          defaultTitle: 'Contact Us',
+          defaultDescription:
+            'Reach our concierge for diamond certification, ring sizing, custom orders, or boutique appointments.',
+          defaultKeywords:
+            'contact jewellery store, diamond consultation, custom jewellery inquiry, customer concierge',
+          storeSettings,
+        })}
+      />
       <Header storeSettings={storeSettings} />
 
       <main className="flex-1 w-full pb-16">

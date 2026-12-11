@@ -3,6 +3,8 @@ import { bannersAPI, productsAPI } from '../../../shared/api/services';
 import { useBootstrapData } from '../contexts/BootstrapContext';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
+import { buildHomeSeoProps } from '../../../shared/utils/seo';
 import OurosHeroBanner from '../components/home/OurosHeroBanner';
 import OurosVisionCategories from '../components/home/OurosVisionCategories';
 import OurosHeartGiftSplit from '../components/home/OurosHeartGiftSplit';
@@ -24,6 +26,7 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
   const [homeProducts, setHomeProducts] = useState([]);
   const [loadingHomeProducts, setLoadingHomeProducts] = useState(true);
   const [collectionBanners, setCollectionBanners] = useState([]);
+  const [customizeBanner, setCustomizeBanner] = useState(null);
 
   const categories = Array.isArray(bootstrapData?.categories)
     ? bootstrapData.categories
@@ -78,9 +81,14 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
           .filter((b) => b?.type === 'collectionbanner')
           .sort((a, b) => Number(a.display?.order ?? 0) - Number(b.display?.order ?? 0));
         setCollectionBanners(sorted);
+        const custom = list.find((b) => b?.type === 'customizebanner' && b?.image?.url);
+        setCustomizeBanner(custom || null);
       })
       .catch(() => {
-        if (active) setCollectionBanners([]);
+        if (active) {
+          setCollectionBanners([]);
+          setCustomizeBanner(null);
+        }
       });
 
     return () => {
@@ -88,8 +96,11 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
     };
   }, []);
 
+  const homeSeoProps = buildHomeSeoProps({ storeSettings, bootstrapData });
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#121212]">
+      <SEO {...homeSeoProps} />
       <Header storeSettings={storeSettings} categories={categories} />
 
       <main className="flex-1 bg-white">
@@ -111,8 +122,8 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
         {/* 6. Diamond Cut Interactive Tabs (Brilliant, Old, Antique, Matching Pair, Color) */}
         <OurosDiamondCuts />
 
-        {/* 7. "Designed by You, Crafted by Ouros" Video Hero & Custom Request Drawer */}
-        <OurosCustomAtelier />
+        {/* 7. Customize Banner & Custom Request Drawer */}
+        <OurosCustomAtelier banner={customizeBanner} />
 
         {/* 8. "The Art of Custom Jewelry" Asymmetric Product Carousel */}
         <OurosArtOfCustomJewelry

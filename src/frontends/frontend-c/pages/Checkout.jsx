@@ -23,6 +23,7 @@ import {
 } from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import SEO from '../../../shared/components/SEO';
 import StateSelect from '../components/StateSelect';
 import PhoneInput from '../../../shared/components/PhoneInput';
 import OtpVerificationModal from '../../../shared/components/OtpVerificationModal';
@@ -838,6 +839,7 @@ export default function Checkout({ storeSettings }) {
 
   return (
     <div className="frontend-c flex min-h-screen flex-col bg-[#faf9ff]">
+      <SEO storeSettings={storeSettings} title="Secure Luxury Checkout" noindex />
       <Header storeSettings={storeSettings} />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
