@@ -215,6 +215,59 @@ export const ordersAPI = {
     api.post(`/orders/${id}/cancel`, { reason, ...(token ? { orderToken: token } : {}) }),
 };
 
+// ─── Returns ───────────────────────────────────────
+export const returnsAPI = {
+  create: (data) => api.post('/returns', data),
+  getMy: (params) => api.get('/returns/my', { params }),
+  getById: (id) => api.get(`/returns/${id}`),
+  cancel: (id) => api.patch(`/returns/${id}/cancel`),
+};
+
+// ─── Customer Media Upload (R2 Presigned URL) ─────
+export const uploadAPI = {
+  getPresignedUrls: (files, module = 'returns') =>
+    api.post('/upload/presigned-url', {
+      module,
+      files: files.map((file) => ({
+        name: file.name,
+        contentType: file.type || 'image/jpeg',
+      })),
+    }),
+  deleteFile: (key) => api.delete('/upload', { data: { key } }),
+  uploadImages: async (fileList, module = 'returns') => {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length) return [];
+
+    const presignRes = await uploadAPI.getPresignedUrls(files, module);
+    const entries = presignRes?.data?.data;
+    if (!Array.isArray(entries) || entries.length !== files.length) {
+      throw new Error('Failed to generate upload URLs');
+    }
+
+    const uploaded = await Promise.all(
+      files.map(async (file, idx) => {
+        const entry = entries[idx];
+        const putRes = await fetch(entry.uploadUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': entry.contentType || file.type || 'image/jpeg',
+          },
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new Error(`Upload failed for ${file.name}`);
+        }
+        return {
+          url: entry.url,
+          key: entry.key,
+        };
+      })
+    );
+
+    return uploaded;
+  },
+};
+
 // ─── Payments ───────────────────────────────────────
 export const paymentsAPI = {
   getConfig: () => getOnce('/payments/config'),

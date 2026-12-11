@@ -108,7 +108,7 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
         <OurosHeroBanner />
 
         {/* 2. "Your Vision. Our Craftsmanship" + Category Showcase */}
-        <OurosVisionCategories categories={categories} />
+        <OurosVisionCategories categories={categories} storeSettings={storeSettings} />
 
         {/* 3. "A Gift From Our Heart To Yours" + Twin Promo Split */}
         <OurosHeartGiftSplit />

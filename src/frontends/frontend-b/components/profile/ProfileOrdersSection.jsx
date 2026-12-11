@@ -8,6 +8,7 @@ import {
   HiOutlineChevronRight,
   HiOutlineCube,
   HiOutlineEye,
+  HiOutlineRefresh,
   HiOutlineSearch,
   HiOutlineShoppingBag,
   HiOutlineShoppingCart,
@@ -16,6 +17,7 @@ import {
 } from 'react-icons/hi';
 import { extractCartItemSpecs, formatInrExact } from '../../../../shared/utils/cartSpecs';
 import { getOrderItemProductPath } from '../../../../shared/utils/media';
+import { getReturnStatusMeta } from '../../../../shared/components/ReturnRequestModal';
 import {
   formatOrderDateTime,
   getStatusBadgeMeta,
@@ -151,6 +153,7 @@ export default function ProfileOrdersSection({
   onViewDetails,
   onWriteReview,
   onBuyAgain,
+  onRequestReturn,
   reorderingId,
 }) {
   const totalDocs = orderPagination?.totalDocs ?? orders.length;
@@ -469,6 +472,36 @@ export default function ProfileOrdersSection({
 
                 {/* Action Footer Bar */}
                 <div className="flex flex-wrap items-center justify-end gap-2.5 px-4 sm:px-5 pb-4 pt-1">
+                  {isDelivered && (() => {
+                    const retReq = ord.returnRequest;
+                    const hasActiveReturn =
+                      retReq && !['rejected', 'cancelled'].includes(String(retReq.status || '').toLowerCase());
+                    if (hasActiveReturn) {
+                      const retMeta = getReturnStatusMeta(retReq.status);
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold ${retMeta.className}`}
+                        >
+                          <HiOutlineRefresh className="h-3.5 w-3.5" />
+                          <span>
+                            {retMeta.label}
+                            {retReq.returnNumber ? ` (${retReq.returnNumber})` : ''}
+                          </span>
+                        </span>
+                      );
+                    }
+                    return onRequestReturn ? (
+                      <button
+                        type="button"
+                        onClick={() => onRequestReturn(ord)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white px-4 py-1.5 text-xs font-semibold text-[#241b52] hover:bg-[#f4f2ff] hover:border-[#6f57d2] transition cursor-pointer"
+                      >
+                        <HiOutlineRefresh className="h-3.5 w-3.5 text-[#6f57d2]" />
+                        <span>Return</span>
+                      </button>
+                    ) : null;
+                  })()}
+
                   {isDelivered && (
                     <button
                       type="button"

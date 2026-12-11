@@ -1,5 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600&family=Poppins:wght@300;400;500;600;700&display=swap');
 
+@font-face {
+  font-family: 'Adelia';
+  src:
+    url('https://www.ourosjewels.com/cdn/shop/t/172/assets/adelia.woff2?v=109795387706654073971788847393') format('woff2'),
+    url('https://www.ourosjewels.com/cdn/shop/t/172/assets/adelia.ttf?v=2407320909651994881788847393') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

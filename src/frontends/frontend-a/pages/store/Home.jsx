@@ -19,6 +19,7 @@ import InstagramEmbed from '../../components/common/InstagramEmbed';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
 import CollectionBannerLayout from '../../../../shared/components/CollectionBannerLayout';
 import BannerMedia from '../../../../shared/components/BannerMedia';
+import BrandVisionSection from '../../../../shared/components/BrandVisionSection';
 import { buildCollectionTileCtaLabel, buildCollectionTileLink } from '../../../../shared/utils/bannerLinks';
 import { getMediaUrl } from '../../utils/imageUrl';
 
@@ -615,6 +616,9 @@ const Home = () => {
           )}
         </section>
       )}
+
+      {/* Brand Vision Intro Section (when opted-in for Classic template) */}
+      <BrandVisionSection storeSettings={storeSettings} requireTemplateOptIn />
 
       {/* ─────────────────────────────────────────────────────────────────
           2. CELEBRATE WITH BRAND

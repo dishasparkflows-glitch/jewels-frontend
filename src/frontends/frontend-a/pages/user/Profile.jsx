@@ -6,7 +6,8 @@ import { useCart } from '../../contexts/CartContext';
 import { useWishlist } from '../../contexts/WishlistContext';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import WishlistProductCard from '../../components/product/WishlistProductCard';
-import { addressesAPI, ordersAPI, reviewsAPI } from '../../../../shared/api/services';
+import { addressesAPI, ordersAPI, returnsAPI, reviewsAPI } from '../../../../shared/api/services';
+import ReturnRequestModal, { getReturnStatusMeta } from '../../../../shared/components/ReturnRequestModal';
 import { toast } from 'react-hot-toast';
 import Dropdown from '../../components/common/Dropdown';
 import PhoneInput from '../../components/common/PhoneInput';
@@ -255,6 +256,8 @@ const Profile = () => {
   useEffect(() => {
     if (activeTab === 'wishlist') {
       refreshWishlist({ silent: true });
+    } else if (activeTab === 'returns') {
+      fetchReturns();
     }
   }, [activeTab, refreshWishlist]);
 
@@ -295,6 +298,10 @@ const Profile = () => {
     };
   });
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [returnOrder, setReturnOrder] = useState(null);
+  const [returnsList, setReturnsList] = useState([]);
+  const [loadingReturns, setLoadingReturns] = useState(false);
+  const [cancellingReturnId, setCancellingReturnId] = useState('');
   const [trackingOrder, setTrackingOrder] = useState(null);
   const [reorderingId, setReorderingId] = useState(null);
 
@@ -444,6 +451,34 @@ const Profile = () => {
     } finally {
       ordersInFlightMap.delete(flightKey);
       setOrdersLoading(false);
+    }
+  };
+
+  const fetchReturns = async () => {
+    try {
+      setLoadingReturns(true);
+      const res = await returnsAPI.getMy({ page: 1, limit: 20 });
+      const list = res?.data?.data?.items || res?.data?.data || res?.data?.items || [];
+      setReturnsList(Array.isArray(list) ? list : []);
+    } catch {
+      setReturnsList([]);
+    } finally {
+      setLoadingReturns(false);
+    }
+  };
+
+  const handleCancelReturnRequest = async (retId) => {
+    if (!retId || cancellingReturnId) return;
+    try {
+      setCancellingReturnId(retId);
+      await returnsAPI.cancel(retId);
+      toast.success('Return request cancelled');
+      userOrdersCache.clear();
+      await Promise.all([fetchReturns(), fetchOrders(false, orderPage, orderLimit)]);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not cancel return request');
+    } finally {
+      setCancellingReturnId('');
     }
   };
 
@@ -1658,6 +1693,40 @@ const Profile = () => {
                                     <span>Track Package</span>
                                   </button>
                                 )}
+                                {['delivered', 'completed'].includes(status) && (() => {
+                                  const retReq = order.returnRequest;
+                                  const hasActiveReturn =
+                                    retReq && !['rejected', 'cancelled'].includes(String(retReq.status || '').toLowerCase());
+                                  if (hasActiveReturn) {
+                                    const retMeta = getReturnStatusMeta(retReq.status);
+                                    return (
+                                      <span
+                                        className={`px-3.5 py-2 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${retMeta.className}`}
+                                      >
+                                        <HiOutlineRefresh className="w-3.5 h-3.5" />
+                                        <span>
+                                          {retMeta.label}
+                                          {retReq.returnNumber ? ` (${retReq.returnNumber})` : ''}
+                                        </span>
+                                      </span>
+                                    );
+                                  }
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() => setReturnOrder(order)}
+                                      style={{
+                                        borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 28%, transparent)',
+                                        backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, white)',
+                                        color: 'var(--btn-primary-bg, #8b6f4e)',
+                                      }}
+                                      className="px-4 py-2 rounded-full border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+                                    >
+                                      <HiOutlineRefresh className="w-3.5 h-3.5" />
+                                      <span>Return</span>
+                                    </button>
+                                  );
+                                })()}
                                 {['delivered', 'completed'].includes(status) && (
                                   <button
                                     type="button"
@@ -1676,6 +1745,40 @@ const Profile = () => {
                                     <span>Write Review</span>
                                   </button>
                                 )}
+                                {['delivered', 'completed'].includes(status) && (() => {
+                                  const retReq = order.returnRequest;
+                                  const hasActiveReturn =
+                                    retReq && !['rejected', 'cancelled'].includes(String(retReq.status || '').toLowerCase());
+                                  if (hasActiveReturn) {
+                                    const retMeta = getReturnStatusMeta(retReq.status);
+                                    return (
+                                      <span
+                                        className={`px-3.5 py-2 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap ${retMeta.className}`}
+                                      >
+                                        <HiOutlineRefresh className="w-3.5 h-3.5" />
+                                        <span>
+                                          {retMeta.label}
+                                          {retReq.returnNumber ? ` (${retReq.returnNumber})` : ''}
+                                        </span>
+                                      </span>
+                                    );
+                                  }
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() => setReturnOrder(order)}
+                                      style={{
+                                        borderColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 28%, transparent)',
+                                        backgroundColor: 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 6%, white)',
+                                        color: 'var(--btn-primary-bg, #8b6f4e)',
+                                      }}
+                                      className="px-4 py-2 rounded-full border hover:opacity-90 text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer active:scale-95 whitespace-nowrap"
+                                    >
+                                      <HiOutlineRefresh className="w-3.5 h-3.5" />
+                                      <span>Return</span>
+                                    </button>
+                                  );
+                                })()}
                                 {['delivered', 'completed'].includes(status) && (
                                   <button
                                     type="button"
@@ -1928,14 +2031,139 @@ const Profile = () => {
 
             {/* ─── TAB 4: RETURNS ───────────────────────────────────── */}
             {activeTab === 'returns' && (
-              <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5 text-center space-y-3">
-                <div className="w-16 h-16 rounded-full bg-stone-100 mx-auto flex items-center justify-center text-stone-400">
-                  <HiOutlineRefresh className="w-8 h-8" />
+              <div className="bg-white rounded-xl border border-stone-200/80 shadow-xs p-4 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
+                  <div>
+                    <h3 className="font-serif text-lg sm:text-xl font-medium text-stone-900">
+                      Returns &amp; Refunds
+                    </h3>
+                    <p className="text-xs text-stone-500 mt-0.5">
+                      Track your return requests and refund status.
+                    </p>
+                  </div>
                 </div>
-                <h3 className="font-serif text-xl font-normal text-stone-800">Returns &amp; Exchanges</h3>
-                <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                  No active return requests found.
-                </p>
+
+                {loadingReturns ? (
+                  <p className="text-xs text-stone-500 py-6 text-center">Loading return requests…</p>
+                ) : returnsList.length === 0 ? (
+                  <div className="py-10 text-center space-y-3">
+                    <div className="w-16 h-16 rounded-full bg-stone-100 mx-auto flex items-center justify-center text-stone-400">
+                      <HiOutlineRefresh className="w-8 h-8" />
+                    </div>
+                    <h4 className="font-serif text-lg font-normal text-stone-800">Returns &amp; Exchanges</h4>
+                    <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                      No active return requests found. You can request a return on any delivered order from My Orders.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3.5">
+                    {returnsList.map((ret) => {
+                      const statusMeta = getReturnStatusMeta(ret.status);
+                      const refundAmount = Number(ret.refund?.amount || 0);
+                      const refundStatus = String(ret.refund?.status || 'pending').replace(/_/g, ' ');
+                      const itemsList = Array.isArray(ret.items) ? ret.items : [];
+
+                      return (
+                        <div
+                          key={ret._id}
+                          className="rounded-xl border border-stone-200 bg-[#fcfaf7]/60 p-4 text-xs space-y-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+                            <div>
+                              <p className="font-semibold text-stone-900">
+                                {ret.returnNumber || 'Return Request'} &middot;{' '}
+                                <span className="font-normal text-stone-500">
+                                  Order #{ret.orderNumber}
+                                </span>
+                              </p>
+                              <p className="text-[11px] text-stone-500 mt-0.5">
+                                {formatOrderDate(ret.meta?.createdAt)}
+                              </p>
+                            </div>
+                            <span
+                              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.className}`}
+                            >
+                              {statusMeta.label}
+                            </span>
+                          </div>
+
+                          {itemsList.length > 0 && (
+                            <div className="space-y-1 text-stone-700">
+                              {itemsList.map((it, idx) => (
+                                <div key={it._id || idx} className="flex items-center justify-between gap-2">
+                                  <span className="truncate font-medium">
+                                    {it.title} &times; {it.quantity || 1}
+                                  </span>
+                                  <span className="shrink-0 font-semibold tabular-nums">
+                                    ₹{Number((it.price || 0) * (it.quantity || 1)).toLocaleString('en-IN')}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {ret.reason && (
+                            <p className="text-[11px] text-stone-600">
+                              <span className="font-semibold text-stone-800">Reason:</span> {ret.reason}
+                            </p>
+                          )}
+
+                          {Array.isArray(ret.images) && ret.images.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-0.5">
+                              {ret.images.map((img, idx) => (
+                                <a
+                                  key={img.key || img.url || idx}
+                                  href={img.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="h-14 w-14 overflow-hidden rounded-lg border border-stone-200 bg-white hover:opacity-85 transition"
+                                  title="View uploaded return photo"
+                                >
+                                  <img
+                                    src={img.url}
+                                    alt={`Return upload ${idx + 1}`}
+                                    className="h-full w-full object-cover"
+                                  />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                            <span className="text-stone-600">
+                              Refund:{' '}
+                              <span className="font-bold text-stone-900 tabular-nums">
+                                ₹{refundAmount.toLocaleString('en-IN')}
+                              </span>{' '}
+                              <span className="capitalize">({refundStatus})</span>
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {ret.status === 'requested' && (
+                                <button
+                                  type="button"
+                                  disabled={cancellingReturnId === ret._id}
+                                  onClick={() => handleCancelReturnRequest(ret._id)}
+                                  className="rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+                                >
+                                  {cancellingReturnId === ret._id ? 'Cancelling…' : 'Cancel Request'}
+                                </button>
+                              )}
+                              {ret.orderId && typeof ret.orderId === 'object' && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedOrder(ret.orderId)}
+                                  className="rounded-full border border-stone-200 bg-white px-3.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
+                                >
+                                  View Order
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
@@ -2642,6 +2870,39 @@ const Profile = () => {
                       <span>Track Package</span>
                     </button>
                   )}
+                  {String(selectedOrder.orderStatus || '').toLowerCase() === 'delivered' && (() => {
+                    const retReq = selectedOrder.returnRequest;
+                    const hasActiveReturn =
+                      retReq && !['rejected', 'cancelled'].includes(String(retReq.status || '').toLowerCase());
+                    if (hasActiveReturn) {
+                      const retMeta = getReturnStatusMeta(retReq.status);
+                      return (
+                        <span
+                          className={`px-3.5 py-2 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${retMeta.className}`}
+                        >
+                          <HiOutlineRefresh className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {retMeta.label}
+                            {retReq.returnNumber ? ` (${retReq.returnNumber})` : ''}
+                          </span>
+                        </span>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const ord = selectedOrder;
+                          setSelectedOrder(null);
+                          setReturnOrder(ord);
+                        }}
+                        className="btn-theme-outline px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap active:scale-95"
+                      >
+                        <HiOutlineRefresh className="w-3.5 h-3.5 shrink-0" />
+                        <span>Return Order</span>
+                      </button>
+                    );
+                  })()}
                   {String(selectedOrder.orderStatus || '').toLowerCase() === 'delivered' && (
                     <button
                       type="button"
@@ -2655,6 +2916,39 @@ const Profile = () => {
                       <span>Write Review</span>
                     </button>
                   )}
+                  {String(selectedOrder.orderStatus || '').toLowerCase() === 'delivered' && (() => {
+                    const retReq = selectedOrder.returnRequest;
+                    const hasActiveReturn =
+                      retReq && !['rejected', 'cancelled'].includes(String(retReq.status || '').toLowerCase());
+                    if (hasActiveReturn) {
+                      const retMeta = getReturnStatusMeta(retReq.status);
+                      return (
+                        <span
+                          className={`px-3.5 py-2 rounded-lg border text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${retMeta.className}`}
+                        >
+                          <HiOutlineRefresh className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {retMeta.label}
+                            {retReq.returnNumber ? ` (${retReq.returnNumber})` : ''}
+                          </span>
+                        </span>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const ord = selectedOrder;
+                          setSelectedOrder(null);
+                          setReturnOrder(ord);
+                        }}
+                        className="btn-theme-outline px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap active:scale-95"
+                      >
+                        <HiOutlineRefresh className="w-3.5 h-3.5 shrink-0" />
+                        <span>Return Order</span>
+                      </button>
+                    );
+                  })()}
                   {String(selectedOrder.orderStatus || '').toLowerCase() === 'delivered' && (
                     <button
                       type="button"
@@ -2898,6 +3192,20 @@ const Profile = () => {
         onClose={() => setTrackingOrder(null)}
         order={trackingOrder}
       />
+
+      {/* Request Return Modal */}
+      {returnOrder && (
+        <ReturnRequestModal
+          order={returnOrder}
+          theme="bronze"
+          onClose={() => setReturnOrder(null)}
+          onSubmitted={() => {
+            userOrdersCache.clear();
+            fetchOrders(false, orderPage, orderLimit);
+            fetchReturns();
+          }}
+        />
+      )}
 
       {/* ─── SIMPLE DELETE ADDRESS CONFIRMATION MODAL ─── */}
       {deleteAddressId && (

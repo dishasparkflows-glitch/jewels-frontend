@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import BrandVisionSection from '../../../../shared/components/BrandVisionSection';
 
 const OUROS_CATEGORIES = [
   {
@@ -39,7 +40,7 @@ const OUROS_CATEGORIES = [
   },
 ];
 
-export default function OurosVisionCategories({ categories = [] }) {
+export default function OurosVisionCategories({ categories = [], storeSettings = {} }) {
   const trackRef = useRef(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
@@ -81,17 +82,8 @@ export default function OurosVisionCategories({ categories = [] }) {
 
   return (
     <>
-      {/* 1. Tagline Section: "Your Vision. Our Craftsmanship" */}
-      <section className="bg-white pt-[30px] pb-[20px] sm:pt-[40px] sm:pb-[30px] lg:pt-[54px] lg:pb-[32px]">
-        <div className="mx-auto max-w-[1100px] px-4 sm:px-10 text-center">
-          <h2 className="fc-adelia text-[15px] sm:text-[24px] lg:text-[28px] font-normal text-[#1a1a1a] leading-[1.3] tracking-[0.5px] mb-[22px] sm:mb-[30px] lg:mb-[36px]">
-            Your Vision. Our Craftsmanship
-          </h2>
-          <p className="mx-auto max-w-[1064px] text-[11px] sm:text-[14px] lg:text-[15px] xl:text-[18px] text-[#6D6D6D] leading-[1.7] tracking-[0.3px] font-normal">
-            At Ouros Jewels, We Offer Beautifully Crafted Fine Jewelry That Blends Timeless Elegance With Modern Sophistication. Each Piece Is Designed With Care To Mark Life’s Special Occasions And Become Part Of Your Story.
-          </p>
-        </div>
-      </section>
+      {/* 1. Dynamic Tagline Section ("Your Vision. Our Craftsmanship") */}
+      <BrandVisionSection storeSettings={storeSettings} />
 
       {/* 2. Dynamic Category Cards */}
       <section className="bg-white mx-auto max-w-[1920px] px-0 md:px-[35px] pt-[10px] md:pt-[40px] pb-6 md:pb-10">

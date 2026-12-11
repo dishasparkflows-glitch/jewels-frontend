@@ -15,6 +15,7 @@ import FeaturedInSection from '../components/FeaturedInSection';
 import RevealSection from '../components/RevealSection';
 import Footer from '../components/Footer';
 import SEO from '../../../shared/components/SEO';
+import BrandVisionSection from '../../../shared/components/BrandVisionSection';
 import { buildHomeSeoProps } from '../../../shared/utils/seo';
 
 export default function Home({ storeSettings, bootstrapData }) {
@@ -91,6 +92,9 @@ export default function Home({ storeSettings, bootstrapData }) {
       <main className="flex-1 bg-white">
         {/* 1. Kisna-style Rounded Hero Banner Carousel (Banner API: herobanner) */}
         <HeroBannerCarousel banners={heroBanners} loading={loadingBanners} />
+
+        {/* 1.5. Brand Vision Intro Section (when opted-in for Modern template) */}
+        <BrandVisionSection storeSettings={storeSettings} requireTemplateOptIn />
 
         {/* 2. CaratLane-style Quick Category Discovery Strip (Categories API) */}
         <RevealSection>

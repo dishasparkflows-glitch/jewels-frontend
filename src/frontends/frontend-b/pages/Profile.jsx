@@ -21,10 +21,12 @@ import {
   addressesAPI,
   cartAPI,
   ordersAPI,
+  returnsAPI,
   usersAPI,
   wishlistAPI,
 } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
+import ReturnRequestModal, { getReturnStatusMeta } from '../../../shared/components/ReturnRequestModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import {
@@ -141,11 +143,13 @@ export default function Profile({ storeSettings }) {
   // Order actions / modals
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [reviewState, setReviewState] = useState(null); // { order, item }
+  const [returnOrder, setReturnOrder] = useState(null);
   const [reorderingId, setReorderingId] = useState(null);
 
   // Returns state
   const [returnedOrders, setReturnedOrders] = useState([]);
   const [loadingReturns, setLoadingReturns] = useState(false);
+  const [cancellingReturnId, setCancellingReturnId] = useState('');
 
   // Wishlist state
   const [wishlistItems, setWishlistItems] = useState(() =>
@@ -223,12 +227,8 @@ export default function Profile({ storeSettings }) {
     if (!isAuthenticated) return;
     try {
       setLoadingReturns(true);
-      const res = await ordersAPI.getMyOrders({
-        page: 1,
-        limit: 20,
-        orderStatus: 'returned',
-      });
-      const list = res?.data?.data?.items || res?.data?.items || [];
+      const res = await returnsAPI.getMy({ page: 1, limit: 20 });
+      const list = res?.data?.data?.items || res?.data?.data || res?.data?.items || [];
       setReturnedOrders(Array.isArray(list) ? list : []);
     } catch {
       setReturnedOrders([]);
@@ -236,6 +236,20 @@ export default function Profile({ storeSettings }) {
       setLoadingReturns(false);
     }
   }, [isAuthenticated]);
+
+  const handleCancelReturnRequest = async (retId) => {
+    if (!retId || cancellingReturnId) return;
+    try {
+      setCancellingReturnId(retId);
+      await returnsAPI.cancel(retId);
+      toast.success('Return request cancelled');
+      await Promise.all([fetchReturns(), fetchOrders()]);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not cancel return request');
+    } finally {
+      setCancellingReturnId('');
+    }
+  };
 
   const fetchWishlist = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -777,6 +791,7 @@ export default function Profile({ storeSettings }) {
                   onLimitChange={handleOrderLimitChange}
                   onViewDetails={(ord) => setSelectedOrder(ord)}
                   onWriteReview={(item, ord) => setReviewState({ item, order: ord })}
+                  onRequestReturn={(ord) => setReturnOrder(ord)}
                   onBuyAgain={handleBuyAgain}
                   reorderingId={reorderingId}
                 />
@@ -791,7 +806,7 @@ export default function Profile({ storeSettings }) {
                         Returns &amp; Refunds
                       </h2>
                       <p className="text-xs text-[#5a527a] mt-0.5">
-                        Track your returned orders and refund status.
+                        Track your submitted return requests and refund status.
                       </p>
                     </div>
                   </div>
@@ -807,36 +822,117 @@ export default function Profile({ storeSettings }) {
                         No return or refund requests found
                       </p>
                       <p className="text-[11px] text-[#5a527a] max-w-xs mx-auto">
-                        Need help with a recent purchase? Check your order details in My Orders.
+                        Need to return a delivered order? Open My Orders and click Return on any delivered item.
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {returnedOrders.map((ord) => (
-                        <div
-                          key={ord._id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#eceaf6] p-4 text-xs"
-                        >
-                          <div>
-                            <p className="font-semibold text-[#241b52]">Order #{ord.orderNumber}</p>
-                            <p className="text-[11px] text-[#5a527a]">
-                              {formatOrderDateTime(ord.meta?.createdAt)}
-                            </p>
+                      {returnedOrders.map((ret) => {
+                        const statusMeta = getReturnStatusMeta(ret.status);
+                        const refundAmount = Number(ret.refund?.amount || 0);
+                        const refundStatus = String(ret.refund?.status || 'pending').replace(/_/g, ' ');
+                        const itemsList = Array.isArray(ret.items) ? ret.items : [];
+                        return (
+                          <div
+                            key={ret._id}
+                            className="rounded-xl border border-[#eceaf6] bg-[#fcfbfe] p-4 text-xs space-y-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eef9] pb-2.5">
+                              <div>
+                                <p className="font-semibold text-[#241b52]">
+                                  {ret.returnNumber || 'Return Request'} &middot;{' '}
+                                  <span className="font-normal text-[#5a527a]">
+                                    Order #{ret.orderNumber}
+                                  </span>
+                                </p>
+                                <p className="text-[11px] text-[#5a527a] mt-0.5">
+                                  {formatOrderDateTime(ret.meta?.createdAt)}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2.5">
+                                <span
+                                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.className}`}
+                                >
+                                  {statusMeta.label}
+                                </span>
+                              </div>
+                            </div>
+
+                            {itemsList.length > 0 && (
+                              <div className="space-y-1 text-[11.5px] text-[#241b52]">
+                                {itemsList.map((it, idx) => (
+                                  <div key={it._id || idx} className="flex items-center justify-between gap-2">
+                                    <span className="truncate font-medium">
+                                      {it.title} &times; {it.quantity || 1}
+                                    </span>
+                                    <span className="shrink-0 font-semibold tabular-nums">
+                                      {formatInr((it.price || 0) * (it.quantity || 1))}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {ret.reason && (
+                              <p className="text-[11px] text-[#5a527a]">
+                                <span className="font-semibold text-[#241b52]">Reason:</span> {ret.reason}
+                              </p>
+                            )}
+
+                            {Array.isArray(ret.images) && ret.images.length > 0 && (
+                              <div className="flex flex-wrap gap-2 pt-0.5">
+                                {ret.images.map((img, idx) => (
+                                  <a
+                                    key={img.key || img.url || idx}
+                                    href={img.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="h-14 w-14 overflow-hidden rounded-lg border border-[#eceaf6] bg-white hover:opacity-85 transition"
+                                    title="View uploaded return photo"
+                                  >
+                                    <img
+                                      src={img.url}
+                                      alt={`Return upload ${idx + 1}`}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                              <span className="text-[#5a527a]">
+                                Refund:{' '}
+                                <span className="font-bold text-[#241b52] tabular-nums">
+                                  {formatInr(refundAmount)}
+                                </span>{' '}
+                                <span className="capitalize">({refundStatus})</span>
+                              </span>
+                              <div className="flex items-center gap-2">
+                                {ret.status === 'requested' && (
+                                  <button
+                                    type="button"
+                                    disabled={cancellingReturnId === ret._id}
+                                    onClick={() => handleCancelReturnRequest(ret._id)}
+                                    className="rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+                                  >
+                                    {cancellingReturnId === ret._id ? 'Cancelling…' : 'Cancel Request'}
+                                  </button>
+                                )}
+                                {ret.orderId && typeof ret.orderId === 'object' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedOrder({ ...ret.orderId, items: ret.orderId.items || itemsList })}
+                                    className="rounded-full border border-[#dcd7f3] bg-white px-3.5 py-1 text-[11px] font-semibold text-[#241b52] hover:bg-[#f4f2ff] cursor-pointer"
+                                  >
+                                    View Order
+                                  </button>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-3">
-                            <span className="font-bold text-[#241b52]">
-                              {formatInr(ord.pricing?.total ?? 0)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedOrder(ord)}
-                              className="rounded-full border border-[#dcd7f3] px-3.5 py-1.5 text-[11px] font-semibold text-[#241b52] hover:bg-[#f4f2ff] cursor-pointer"
-                            >
-                              View Details
-                            </button>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1050,8 +1146,22 @@ export default function Profile({ storeSettings }) {
             setSelectedOrder(null);
             setReviewState({ item, order: ord });
           }}
+          onRequestReturn={(ord) => setReturnOrder(ord)}
           onBuyAgain={handleBuyAgain}
           reorderingId={reorderingId}
+        />
+      )}
+
+      {/* Request Return Modal */}
+      {returnOrder && (
+        <ReturnRequestModal
+          order={returnOrder}
+          theme="violet"
+          onClose={() => setReturnOrder(null)}
+          onSubmitted={() => {
+            fetchOrders();
+            fetchReturns();
+          }}
         />
       )}
 
