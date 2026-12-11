@@ -29,6 +29,7 @@ import { buildShopSeoProps } from '../../../shared/utils/seo';
 import WishlistHeartButton from '../components/WishlistHeartButton';
 import ProductCardMedia from '../components/ProductCardMedia';
 import ShopFilterSidebar from '../components/ShopFilterSidebar';
+import ShopCatalogLoader, { ShopRefetchOverlay } from '../../../shared/components/ShopCatalogLoader';
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
@@ -659,12 +660,13 @@ export default function Shop({ storeSettings }) {
               </div>
             )}
 
-            {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
-                {Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="h-64 sm:h-72 animate-pulse rounded-2xl bg-[#eae8ff]/50" />
-                ))}
-              </div>
+            {loading && products.length === 0 ? (
+              <ShopCatalogLoader
+                count={8}
+                accentColor="#6f57d2"
+                surfaceColor="#f2f0fc"
+                borderColor="#eceaf6"
+              />
             ) : products.length === 0 ? (
               <div className="rounded-2xl border border-[#eceaf6] bg-[#faf9ff] py-16 text-center space-y-3 px-4">
                 <p className="text-sm text-[#5a527a]">
@@ -681,8 +683,13 @@ export default function Shop({ storeSettings }) {
                 )}
               </div>
             ) : (
-              <>
-                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+              <div className="relative">
+                {loading && <ShopRefetchOverlay accentColor="#6f57d2" />}
+                <div
+                  className={`grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 transition-all duration-200 ${
+                    loading ? 'opacity-45 blur-[1px] pointer-events-none' : 'opacity-100'
+                  }`}
+                >
                   {products.map((item) => {
                     const title = getProductTitle(item);
                     const price = getProductPrice(item);
@@ -738,7 +745,7 @@ export default function Shop({ storeSettings }) {
                     </button>
                   </div>
                 )}
-              </>
+              </div>
             )}
           </section>
         </div>

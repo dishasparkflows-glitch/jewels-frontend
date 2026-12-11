@@ -180,10 +180,10 @@ export default function Footer({
   return (
     <footer className="fc-ouros-indigo-stage text-[#faf9f9]">
       {/* Main Editorial Footer Body */}
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-14 pb-10">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 pb-16 sm:pb-12">
+        <div className="grid grid-cols-1 gap-8 sm:gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           {/* Brand Column (4 cols) */}
-          <div className="lg:col-span-4 space-y-5">
+          <div className="lg:col-span-4 space-y-4 sm:space-y-5 pr-12 sm:pr-0">
             <div>
               <Link
                 to="/"
@@ -378,9 +378,9 @@ export default function Footer({
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Scroll to top"
-          className={`fixed z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#dcd8ea] bg-white text-[#2c2c54] shadow-lg hover:bg-[#2c2c54] hover:text-white transition cursor-pointer ${scrollTopClass}`}
+          className={`fixed z-40 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-[#dcd8ea] bg-white/95 backdrop-blur-xs text-[#2c2c54] shadow-lg hover:bg-[#2c2c54] hover:text-white transition cursor-pointer ${scrollTopClass}`}
         >
-          <HiChevronUp className="h-5 w-5" />
+          <HiChevronUp className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
       )}
     </footer>

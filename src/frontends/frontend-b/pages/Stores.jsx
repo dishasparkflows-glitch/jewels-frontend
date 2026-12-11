@@ -62,13 +62,21 @@ function StateLandmarkIcon({ variant = 0 }) {
 }
 
 const formatProperText = (value) => {
-  const str = String(value || '').trim().replace(/\s+/g, ' ');
+  const str = String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/\s+[-–—]{1,2}\s+/g, ' — ');
   if (!str) return '';
   return str
     .split(' ')
     .map((word) => {
-      if (/[A-Z]/.test(word) || !/^[a-z]/.test(word)) return word;
-      return word.charAt(0).toUpperCase() + word.slice(1);
+      if (!word || /^[—–-]+$/.test(word)) return word;
+      if (/^([a-zA-Z]\.){2,}$/.test(word)) return word.toUpperCase();
+      if (/^[A-Z0-9]{2,4}$/.test(word)) return word;
+      if (word === word.toUpperCase() || /^[a-z]/.test(word)) {
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      }
+      return word;
     })
     .join(' ');
 };
@@ -99,11 +107,24 @@ const formatStoreAddress = (loc = {}) => {
   return pin ? `${baseAddress} - ${pin}` : baseAddress;
 };
 
+const formatBrandDisplay = (value) => {
+  const cleaned = String(value || '').trim().replace(/\s+/g, ' ');
+  if (!cleaned) return 'Neirah';
+  return cleaned
+    .split(' ')
+    .map((w) =>
+      w === w.toUpperCase()
+        ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+        : formatProperText(w)
+    )
+    .join(' ');
+};
+
 /**
- * Boutique & Store Locator page for frontend-b displaying active states, cities, and stores.
+ * Showrooms & Store Locator page for frontend-b displaying active states, cities, and stores.
  */
 export default function Stores({ storeSettings }) {
-  const brandName = (storeSettings?.businessDetails?.companyName || 'NEIRAH').trim();
+  const brandName = formatBrandDisplay(storeSettings?.businessDetails?.companyName || 'NEIRAH');
   const showStoresOnStorefront = storeSettings?.featureFlags?.showStoreLocator !== false;
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -223,9 +244,6 @@ export default function Stores({ storeSettings }) {
     } else {
       setSelectedCity(cityName);
       setSelectedArea('');
-      setTimeout(() => {
-        document.getElementById('fb-stores-listing')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
     }
   };
 
@@ -246,11 +264,11 @@ export default function Stores({ storeSettings }) {
     <div className="frontend-b flex flex-col min-h-screen">
       <SEO
         storeSettings={storeSettings}
-        title="Our Stores & Boutiques"
-        description="Visit our fine jewellery boutiques across India for personalized diamond consultations and showroom appointments."
+        title="Our Showrooms"
+        description="Visit our fine jewellery showrooms across India for personalized diamond consultations and store appointments."
         keywords={
           normalizeSeoKeywords(storeSettings?.seo?.keywords || storeSettings?.seo?.metaKeywords) ||
-          'jewellery stores, diamond showroom, store locator, fine jewellery boutiques'
+          'jewellery stores, diamond showroom, store locator, fine jewellery showrooms'
         }
       />
       <Header storeSettings={storeSettings} />
@@ -276,202 +294,219 @@ export default function Stores({ storeSettings }) {
           </div>
         ) : (
           <>
-            {/* Header Strip */}
+            {/* Compact Top Banner & Controls */}
             <section className="border-b border-[#eceaf6] bg-[#faf9ff]">
-              <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 py-8 sm:py-10 text-center space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#6f57d2]">
-                  Boutiques &amp; Showrooms
-                </p>
-                <h1 className="fb-brand-font text-2xl sm:text-4xl font-medium text-[#241b52]">
-                  {selectedState
-                    ? `${stateStoreCount} ${brandName} ${stateStoreCount === 1 ? 'Store' : 'Stores'} in ${formatProperText(selectedState)}`
-                    : `${totalCount} ${brandName} ${totalCount === 1 ? 'Store' : 'Stores'} in ${countryLabel}`}
-                </h1>
+              <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+                {selectedState ? (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#5a527a]">
+                        <button
+                          type="button"
+                          onClick={handleBackToAllStates}
+                          className="inline-flex items-center gap-1 text-[#241b52] hover:text-[#6f57d2] transition cursor-pointer"
+                        >
+                          <HiOutlineHome className="w-3.5 h-3.5 text-[#6f57d2]" />
+                          <span>{countryLabel}</span>
+                        </button>
+                        <HiOutlineChevronRight className="w-3.5 h-3.5 text-[#8d86aa]" />
+                        {selectedCity ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCity('');
+                              setSelectedArea('');
+                            }}
+                            className="font-medium text-[#5a527a] hover:text-[#6f57d2] hover:underline cursor-pointer"
+                          >
+                            {formatProperText(selectedState)}
+                          </button>
+                        ) : (
+                          <span className="font-semibold text-[#241b52]">
+                            {formatProperText(selectedState)}
+                          </span>
+                        )}
+                        {selectedCity && (
+                          <>
+                            <HiOutlineChevronRight className="w-3.5 h-3.5 text-[#8d86aa]" />
+                            <span className="font-semibold text-[#6f57d2]">
+                              {formatProperText(selectedCity)}
+                            </span>
+                          </>
+                        )}
+                      </nav>
+
+                      <button
+                        type="button"
+                        onClick={handleBackToAllStates}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#241b52] hover:border-[#6f57d2] transition cursor-pointer"
+                      >
+                        <HiOutlineLocationMarker className="w-3.5 h-3.5 text-[#6f57d2]" />
+                        <span>All States</span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h1
+                            style={{ fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1' }}
+                            className="fb-brand-font text-2xl sm:text-[28px] font-medium tracking-[0.01em] text-[#241b52] leading-tight"
+                          >
+                            {selectedCity
+                              ? `${formatProperText(selectedCity)} Showrooms`
+                              : `${formatProperText(selectedState)} Showrooms`}
+                          </h1>
+                          <span className="inline-flex items-center rounded-full bg-[#eae8ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#241b52]">
+                            {filteredStores.length} {filteredStores.length === 1 ? 'Store' : 'Stores'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#5a527a] mt-1">
+                          Select a city filter or connect directly with our showroom team for private consultations.
+                        </p>
+                      </div>
+
+                      {stateCities.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {stateCities.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCity('');
+                                setSelectedArea('');
+                              }}
+                              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                                !selectedCity
+                                  ? 'border-[#241b52] bg-[#241b52] text-white'
+                                  : 'border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2]'
+                              }`}
+                            >
+                              All Cities ({stateStoreCount})
+                            </button>
+                          )}
+                          {stateCities.map((c) => {
+                            const isSelected =
+                              selectedCity.toLowerCase() === c.city.toLowerCase() ||
+                              (stateCities.length === 1 && !selectedCity);
+                            return (
+                              <button
+                                key={c.city}
+                                type="button"
+                                onClick={() => handleCityCardClick(c.city)}
+                                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                                  isSelected
+                                    ? 'border-[#241b52] bg-[#241b52] text-white'
+                                    : 'border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2]'
+                                }`}
+                              >
+                                {formatProperText(c.city)} ({c.count})
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-2 sm:py-3 space-y-1.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#6f57d2]">
+                      Showrooms
+                    </p>
+                    <h1
+                      style={{ fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1' }}
+                      className="fb-brand-font text-2xl sm:text-[32px] font-medium tracking-[0.01em] text-[#241b52] leading-tight"
+                    >
+                      Explore Our {totalCount} {brandName} {totalCount === 1 ? 'Store' : 'Stores'} Across {countryLabel}
+                    </h1>
+                    <p className="mx-auto max-w-xl text-xs sm:text-[13px] text-[#5a527a]">
+                      Select a state below to view showroom addresses, hours, and private consultation options.
+                    </p>
+                  </div>
+                )}
               </div>
             </section>
 
-            {/* Breadcrumbs + State / City Selector */}
-            <section className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10 pt-8 pb-4">
-              {selectedState && (
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-                  <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs sm:text-sm text-[#5a527a]">
-                    <button
-                      type="button"
-                      onClick={handleBackToAllStates}
-                      className="inline-flex items-center gap-1.5 text-[#241b52] hover:text-[#6f57d2] transition cursor-pointer"
-                    >
-                      <HiOutlineHome className="w-4 h-4 text-[#6f57d2]" />
-                      <span>{countryLabel}</span>
-                    </button>
-                    <HiOutlineChevronRight className="w-3.5 h-3.5 text-[#8d86aa]" />
-                    {selectedCity ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedCity('');
-                          setSelectedArea('');
-                        }}
-                        className="font-medium text-[#5a527a] hover:text-[#6f57d2] hover:underline cursor-pointer"
-                      >
-                        {formatProperText(selectedState)}
-                      </button>
-                    ) : (
-                      <span className="font-semibold text-[#241b52]">
-                        {formatProperText(selectedState)}
-                      </span>
-                    )}
-                    {selectedCity && (
-                      <>
-                        <HiOutlineChevronRight className="w-3.5 h-3.5 text-[#8d86aa]" />
-                        <span className="font-semibold text-[#6f57d2]">
-                          {formatProperText(selectedCity)}
-                        </span>
-                      </>
-                    )}
-                  </nav>
-
-                  <button
-                    type="button"
-                    onClick={handleBackToAllStates}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-[#faf9ff] px-4 py-2 text-xs font-semibold text-[#241b52] hover:border-[#6f57d2] transition cursor-pointer"
-                  >
-                    <HiOutlineLocationMarker className="w-3.5 h-3.5 text-[#6f57d2]" />
-                    <span>View All States</span>
-                  </button>
-                </div>
-              )}
-
-              {loading ? (
-                <div className="flex flex-wrap justify-center gap-4">
-                  {Array.from({ length: 6 }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className="w-[calc(50%-0.5rem)] sm:w-[172px] h-[168px] rounded-2xl border border-[#eceaf6] bg-[#faf9ff] animate-pulse"
-                    />
-                  ))}
-                </div>
-              ) : selectedState ? (
-                stateCities.length > 0 ? (
-                  <div className="flex flex-wrap justify-center gap-4 mb-6">
-                    {stateCities.map((c) => {
-                      const isSelected =
-                        selectedCity.toLowerCase() === c.city.toLowerCase() || stateCities.length === 1;
+            {/* States Grid */}
+            {!selectedState && (
+              <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+                {loading ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="h-[154px] rounded-2xl border border-[#eceaf6] bg-[#faf9ff] animate-pulse"
+                      />
+                    ))}
+                  </div>
+                ) : statesSummary.states.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+                    {statesSummary.states.map((st, idx) => {
+                      const iconUrl = st.stateIcon?.url || (typeof st.stateIcon === 'string' ? st.stateIcon : '');
                       return (
                         <button
-                          key={c.city}
+                          key={st.state}
                           type="button"
-                          onClick={() => handleCityCardClick(c.city)}
-                          className={`w-full sm:w-auto sm:min-w-[200px] sm:max-w-xs px-4 sm:px-5 py-3.5 rounded-2xl border flex items-center gap-3.5 text-left transition-all cursor-pointer ${
-                            isSelected
-                              ? 'border-[#6f57d2] bg-[#f7f5ff] shadow-sm'
-                              : 'border-[#eceaf6] bg-white hover:border-[#c8bef2] hover:shadow-md'
-                          }`}
+                          onClick={() => handleStateCardClick(st.state)}
+                          className="group h-[154px] p-4 rounded-2xl border border-[#eceaf6] bg-white hover:border-[#6f57d2]/60 shadow-2xs hover:shadow-md flex flex-col items-center justify-between text-center transition-all hover:-translate-y-0.5 cursor-pointer"
                         >
-                          <div className="w-10 h-10 rounded-full bg-[#eae8ff] text-[#6f57d2] flex items-center justify-center shrink-0">
-                            <HiOutlineLocationMarker className="w-5 h-5" />
+                          <div className="w-14 h-14 rounded-xl border border-[#eceaf6] bg-[#faf9ff] text-[#6f57d2] flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+                            {iconUrl ? (
+                              <img
+                                src={iconUrl}
+                                alt={st.state}
+                                className="w-10 h-10 object-contain mx-auto"
+                              />
+                            ) : (
+                              <StateLandmarkIcon variant={idx} />
+                            )}
                           </div>
-                          <div className="min-w-0">
-                            <h2 className="text-sm font-semibold text-[#241b52] truncate">
-                              {formatProperText(c.city)}
+                          <div className="w-full pt-1">
+                            <h2 className="text-xs sm:text-[13px] font-semibold text-[#241b52] truncate">
+                              {formatProperText(st.state)}
                             </h2>
-                            <p className="text-xs text-[#5a527a] mt-0.5">
-                              {c.count} {c.count === 1 ? 'Store' : 'Stores'}
+                            <p className="text-[11px] text-[#5a527a] mt-0.5 font-medium">
+                              {st.count} {st.count === 1 ? 'Store' : 'Stores'}
                             </p>
                           </div>
                         </button>
                       );
                     })}
                   </div>
-                ) : null
-              ) : statesSummary.states.length > 0 ? (
-                <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
-                  {statesSummary.states.map((st, idx) => {
-                    const iconUrl = st.stateIcon?.url || (typeof st.stateIcon === 'string' ? st.stateIcon : '');
-                    return (
-                      <button
-                        key={st.state}
-                        type="button"
-                        onClick={() => handleStateCardClick(st.state)}
-                        className="group w-[calc(50%-0.5rem)] sm:w-[172px] h-[168px] p-4 rounded-2xl border border-[#eceaf6] bg-white hover:border-[#6f57d2]/60 shadow-2xs hover:shadow-md flex flex-col items-center justify-between text-center transition-all hover:-translate-y-0.5 cursor-pointer"
-                      >
-                        <div className="w-16 h-16 rounded-xl border border-[#eceaf6] bg-[#faf9ff] text-[#6f57d2] flex items-center justify-center shrink-0 mt-1 transition-transform group-hover:scale-105">
-                          {iconUrl ? (
-                            <img
-                              src={iconUrl}
-                              alt={st.state}
-                              className="w-11 h-11 object-contain mx-auto"
-                            />
-                          ) : (
-                            <StateLandmarkIcon variant={idx} />
-                          )}
-                        </div>
-                        <div className="w-full pt-1">
-                          <h2 className="text-xs sm:text-[13px] font-semibold text-[#241b52] truncate">
-                            {formatProperText(st.state)}
-                          </h2>
-                          <p className="text-[11px] text-[#5a527a] mt-0.5 font-medium">
-                            {st.count} {st.count === 1 ? 'Store' : 'Stores'}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="mx-auto max-w-md py-16 text-center rounded-3xl border border-[#eceaf6] bg-[#faf9ff] p-8 space-y-3">
-                  <HiOutlineLocationMarker className="w-10 h-10 mx-auto text-[#6f57d2]/70" />
-                  <h2 className="fb-brand-font text-xl font-medium text-[#241b52]">
-                    No Stores Found
-                  </h2>
-                  <p className="text-sm text-[#5a527a]">
-                    Explore our curated jewellery collection online.
-                  </p>
-                  <Link
-                    to="/shop"
-                    className="inline-flex items-center justify-center rounded-full bg-[#241b52] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#342874] transition"
-                  >
-                    Explore Jewellery
-                  </Link>
-                </div>
-              )}
-            </section>
-
-            {/* Boutiques Listing */}
-            {hasActiveFilter && (
-              <section id="fb-stores-listing" className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-10 pt-6">
-                <div className="relative text-center pb-4 border-b border-[#eceaf6] mb-6">
-                  <h2 className="fb-brand-font text-2xl sm:text-[28px] font-medium text-[#241b52]">
-                    {selectedCity
-                      ? `${formatProperText(selectedCity)} Boutiques`
-                      : selectedState
-                        ? `${formatProperText(selectedState)} Boutiques`
-                        : 'Matching Stores'}
-                  </h2>
-                  <p className="text-xs sm:text-[13px] text-[#5a527a] mt-1">
-                    Showing {filteredStores.length} {filteredStores.length === 1 ? 'store' : 'stores'}
-                    {selectedCity
-                      ? ` in ${formatProperText(selectedCity)}`
-                      : selectedState
-                        ? ` in ${formatProperText(selectedState)}`
-                        : ''}
-                  </p>
-                  {selectedCity && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCity('')}
-                      className="mt-2 sm:mt-0 sm:absolute sm:right-0 sm:bottom-4 text-xs font-semibold text-[#6f57d2] hover:underline cursor-pointer"
+                ) : (
+                  <div className="mx-auto max-w-md py-14 text-center rounded-3xl border border-[#eceaf6] bg-[#faf9ff] p-8 space-y-3">
+                    <HiOutlineLocationMarker className="w-10 h-10 mx-auto text-[#6f57d2]/70" />
+                    <h2 className="fb-brand-font text-xl font-medium text-[#241b52]">
+                      No Stores Found
+                    </h2>
+                    <p className="text-sm text-[#5a527a]">
+                      Explore our curated jewellery collection online.
+                    </p>
+                    <Link
+                      to="/shop"
+                      className="inline-flex items-center justify-center rounded-full bg-[#241b52] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#342874] transition"
                     >
-                      Show all in {formatProperText(selectedState)}
-                    </button>
-                  )}
-                </div>
+                      Explore Jewellery
+                    </Link>
+                  </div>
+                )}
+              </section>
+            )}
 
-                {filteredStores.length === 0 ? (
-                  <div className="py-14 text-center space-y-3 rounded-2xl border border-[#eceaf6] bg-[#faf9ff] p-8">
+            {/* Showrooms 2-Column Grid */}
+            {hasActiveFilter && (
+              <section id="fb-stores-listing" className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6">
+                {loading ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="h-56 rounded-2xl border border-[#eceaf6] bg-[#faf9ff] animate-pulse" />
+                    ))}
+                  </div>
+                ) : filteredStores.length === 0 ? (
+                  <div className="py-12 text-center space-y-3 rounded-2xl border border-[#eceaf6] bg-[#faf9ff] p-8">
                     <HiOutlineLocationMarker className="w-10 h-10 mx-auto text-[#6f57d2]/60" />
                     <h3 className="fb-brand-font text-xl font-medium text-[#241b52]">No stores found</h3>
                     <p className="text-xs sm:text-sm text-[#5a527a]">
-                      No boutiques matched your current selection.
+                      No showrooms matched your current selection.
                     </p>
                     <button
                       type="button"
@@ -482,7 +517,7 @@ export default function Stores({ storeSettings }) {
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-4 sm:space-y-5">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                     {filteredStores.map((store) => {
                       const loc = store.location || {};
                       const addr = loc.address || {};
@@ -503,55 +538,53 @@ export default function Stores({ storeSettings }) {
                       return (
                         <article
                           key={store._id}
-                          className="rounded-2xl border border-[#eceaf6] bg-white shadow-2xs hover:shadow-md transition-all p-4 sm:p-5 lg:p-6"
+                          className="flex flex-col justify-between rounded-2xl border border-[#eceaf6] bg-white shadow-2xs hover:shadow-md hover:border-[#c8bef2] transition-all p-4 sm:p-5 gap-4"
                         >
-                          <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-7">
-                            <div className="w-full lg:w-[270px] xl:w-[290px] h-48 sm:h-52 lg:h-[186px] rounded-xl overflow-hidden border border-[#eceaf6] shrink-0 bg-[#faf9ff]">
+                          <div className="space-y-3.5">
+                            <div className="flex items-start gap-3.5">
                               {imgSrc ? (
-                                <img
-                                  src={imgSrc}
-                                  alt={displayName}
-                                  className="w-full h-full object-cover"
-                                  loading="lazy"
-                                />
+                                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-[#eceaf6] shrink-0 bg-[#faf9ff]">
+                                  <img
+                                    src={imgSrc}
+                                    alt={displayName}
+                                    className="w-full h-full object-cover"
+                                    loading="lazy"
+                                  />
+                                </div>
                               ) : (
-                                <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 p-4 text-center text-[#6f57d2]">
-                                  <div className="w-14 h-14 rounded-full bg-white border border-[#eceaf6] flex items-center justify-center shadow-2xs">
-                                    <StateLandmarkIcon variant={0} />
-                                  </div>
-                                  <span className="fb-brand-font text-sm font-medium text-[#241b52]">
-                                    {brandName} {displayCity ? `• ${displayCity}` : ''}
-                                  </span>
+                                <div className="w-12 h-12 rounded-xl border border-[#eceaf6] bg-[#faf9ff] text-[#6f57d2] flex items-center justify-center shrink-0">
+                                  <HiOutlineLocationMarker className="w-5 h-5" />
                                 </div>
                               )}
+
+                              <div className="min-w-0 flex-1 space-y-1">
+                                {(displayArea || displayCity) && (
+                                  <span className="inline-block rounded-full bg-[#eae8ff] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#241b52]">
+                                    {[displayArea, displayCity].filter(Boolean).join(' • ')}
+                                  </span>
+                                )}
+                                <h2 className="fb-brand-font text-[17px] sm:text-[18.5px] font-semibold tracking-[-0.01em] text-[#241b52] leading-snug">
+                                  {displayName}
+                                </h2>
+                              </div>
                             </div>
 
-                            <div className="flex-1 min-w-0 space-y-2.5">
-                              {(displayArea || displayCity) && (
-                                <span className="inline-block rounded-full bg-[#eae8ff] px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#241b52]">
-                                  {[displayArea, displayCity].filter(Boolean).join(' • ')}
-                                </span>
+                            <div className="space-y-2 text-xs sm:text-[13px] text-[#5a527a] leading-relaxed">
+                              {fullAddress && (
+                                <div className="flex items-start gap-2">
+                                  <HiOutlineLocationMarker className="w-4 h-4 shrink-0 mt-0.5 text-[#6f57d2]" />
+                                  <span>{fullAddress}</span>
+                                </div>
                               )}
-
-                              <h3 className="fb-brand-font text-xl sm:text-[22px] font-semibold text-[#241b52] leading-snug">
-                                {displayName}
-                              </h3>
-
-                              <div className="space-y-2 text-xs sm:text-[13px] text-[#5a527a] leading-relaxed">
-                                {fullAddress && (
-                                  <div className="flex items-start gap-2.5">
-                                    <HiOutlineLocationMarker className="w-4 h-4 shrink-0 mt-0.5 text-[#6f57d2]" />
-                                    <span>{fullAddress}</span>
-                                  </div>
-                                )}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
                                 {store.timings && (
-                                  <div className="flex items-center gap-2.5">
+                                  <div className="flex items-center gap-2 sm:col-span-2">
                                     <HiOutlineClock className="w-4 h-4 shrink-0 text-[#6f57d2]" />
                                     <span>{store.timings}</span>
                                   </div>
                                 )}
                                 {contact.phone && (
-                                  <div className="flex items-center gap-2.5">
+                                  <div className="flex items-center gap-2">
                                     <HiOutlinePhone className="w-4 h-4 shrink-0 text-[#6f57d2]" />
                                     <a
                                       href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}
@@ -562,7 +595,7 @@ export default function Stores({ storeSettings }) {
                                   </div>
                                 )}
                                 {contact.email && (
-                                  <div className="flex items-center gap-2.5">
+                                  <div className="flex items-center gap-2 min-w-0">
                                     <HiOutlineMail className="w-4 h-4 shrink-0 text-[#6f57d2]" />
                                     <a
                                       href={`mailto:${contact.email.toLowerCase()}`}
@@ -574,27 +607,27 @@ export default function Stores({ storeSettings }) {
                                 )}
                               </div>
                             </div>
+                          </div>
 
-                            <div className="lg:w-[216px] shrink-0 lg:self-stretch lg:border-l lg:border-[#eceaf6] lg:pl-7 flex flex-row lg:flex-col lg:justify-center gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#eceaf6]">
-                              <a
-                                href={directionsHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex-1 lg:flex-none lg:w-full min-h-[42px] py-2.5 px-5 inline-flex items-center justify-center gap-2 rounded-full bg-[#241b52] text-white text-xs font-semibold hover:bg-[#342874] transition whitespace-nowrap"
-                              >
-                                <HiOutlineExternalLink className="w-4 h-4 shrink-0" />
-                                <span>Get Directions</span>
-                              </a>
+                          <div className="flex items-center gap-2.5 pt-3 border-t border-[#f0eef9]">
+                            <a
+                              href={directionsHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex-1 min-h-[38px] py-2 px-4 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#241b52] text-white text-xs font-semibold hover:bg-[#342874] transition whitespace-nowrap"
+                            >
+                              <HiOutlineExternalLink className="w-3.5 h-3.5 shrink-0" />
+                              <span>Get Directions</span>
+                            </a>
 
-                              <button
-                                type="button"
-                                onClick={() => window.dispatchEvent(new CustomEvent('open-virtual-appointment'))}
-                                className="flex-1 lg:flex-none lg:w-full min-h-[42px] py-2.5 px-5 inline-flex items-center justify-center gap-2 rounded-full border border-[#dcd7f3] bg-white text-[#241b52] text-xs font-semibold hover:bg-[#faf9ff] hover:border-[#6f57d2] transition whitespace-nowrap cursor-pointer"
-                              >
-                                <HiOutlineCalendar className="w-4 h-4 shrink-0 text-[#6f57d2]" />
-                                <span>Book Visit</span>
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => window.dispatchEvent(new CustomEvent('open-virtual-appointment'))}
+                              className="flex-1 min-h-[38px] py-2 px-4 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white text-[#241b52] text-xs font-semibold hover:bg-[#faf9ff] hover:border-[#6f57d2] transition whitespace-nowrap cursor-pointer"
+                            >
+                              <HiOutlineCalendar className="w-3.5 h-3.5 shrink-0 text-[#6f57d2]" />
+                              <span>Book Visit</span>
+                            </button>
                           </div>
                         </article>
                       );

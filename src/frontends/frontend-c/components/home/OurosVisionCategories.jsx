@@ -100,8 +100,8 @@ export default function OurosVisionCategories({ categories = [], storeSettings =
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className={`group relative block shrink-0 snap-start cursor-pointer ${
                   displayCategories.length > 6
-                    ? 'w-[64%] sm:w-[32%] md:w-[22%]'
-                    : 'w-[64%] sm:w-[32%] md:w-auto'
+                    ? 'w-[calc((100%-14px)/2)] sm:w-[31%] md:w-[22%]'
+                    : 'w-[calc((100%-14px)/2)] sm:w-[31%] md:w-auto'
                 }`}
               >
                 <div className="w-full aspect-[4/5] bg-[#f5f4f2] overflow-hidden">

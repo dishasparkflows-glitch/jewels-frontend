@@ -83,11 +83,11 @@ export default function ProductSimilarPieces({ similarProducts = [], categoryObj
                   </div>
 
                   {relPrice !== undefined && (
-                    <div className="mt-2.5 flex items-center justify-between gap-2 pt-2 border-t border-[#f3f1fb]">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[#f3f1fb]">
                       <p className="text-xs sm:text-sm font-semibold text-[#2c2c54]">
                         {formatInr(relPrice)}
                       </p>
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#2c2c54] opacity-80 group-hover:opacity-100">
+                      <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-[#2c2c54] opacity-80 group-hover:opacity-100">
                         View →
                       </span>
                     </div>

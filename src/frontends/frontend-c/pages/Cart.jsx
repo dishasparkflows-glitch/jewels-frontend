@@ -529,7 +529,7 @@ export default function Cart({ storeSettings }) {
                           </div>
 
                           {/* Quantity Stepper & Remove Row */}
-                          <div className="mt-3 flex items-center justify-between gap-3">
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                             <div className="inline-flex items-center rounded-full border border-[#dcd8fa] bg-[#faf9ff] px-1.5 py-0.5 text-[#2c2c54]">
                               <button
                                 type="button"

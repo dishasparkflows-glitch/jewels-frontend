@@ -68,7 +68,6 @@ const THEME_PRIMARY_TEXT = 'var(--btn-primary-text, #ffffff)';
 const THEME_SOFT_BG = 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 8%, #ffffff)';
 const THEME_BADGE_BG = 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 12%, #ffffff)';
 const THEME_BORDER_SOFT = 'color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 32%, transparent)';
-const THEME_GLOW = '0 8px 24px -6px color-mix(in srgb, var(--btn-primary-bg, #8b6f4e) 22%, transparent)';
 
 const formatProperText = (value) => {
   const str = String(value || '').trim().replace(/\s+/g, ' ');
@@ -289,233 +288,221 @@ export default function Stores() {
         type="website"
       />
 
-      {/* ─── Hero Header Strip ───────────────────────────────── */}
-      <section className="border-b border-stone-200/70 bg-white/70 backdrop-blur-xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 text-center">
-          <h1
-            style={{
-              fontVariantNumeric: 'lining-nums',
-              fontFeatureSettings: '"lnum" 1',
-              color: 'var(--jewel-ink, #29251f)',
-            }}
-            className="font-serif text-2xl sm:text-3xl font-normal tracking-wide lining-nums"
-          >
-            {selectedState
-              ? `${stateStoreCount} ${brandName} ${stateStoreCount === 1 ? 'Store' : 'Stores'} in ${selectedState}`
-              : `${totalCount} ${brandName} ${totalCount === 1 ? 'Store' : 'Stores'} in ${countryLabel}`}
-          </h1>
-          <LuxuryDivider
-            lineWidth="w-12 sm:w-20"
-            starSize="w-3 h-3 sm:w-3.5 sm:h-3.5"
-            className="mt-2 sm:mt-2.5"
-          />
+      {/* ─── Compact Top Banner & Controls ───────────────────────────────── */}
+      <section className="border-b border-stone-200/70 bg-white/80 backdrop-blur-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+          {selectedState ? (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-stone-500">
+                  <button
+                    type="button"
+                    onClick={handleBackToAllStates}
+                    className="inline-flex items-center gap-1 hover:opacity-80 transition-opacity cursor-pointer"
+                    title="All States"
+                  >
+                    <HiOutlineHome className="w-3.5 h-3.5 shrink-0" style={{ color: THEME_PRIMARY }} />
+                    <span>{countryLabel}</span>
+                  </button>
+                  <HiOutlineChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                  {selectedCity ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCity('');
+                        setSelectedArea('');
+                      }}
+                      className="hover:underline cursor-pointer text-stone-600 font-medium"
+                    >
+                      {formatProperText(selectedState)}
+                    </button>
+                  ) : (
+                    <span className="font-semibold text-stone-900">{formatProperText(selectedState)}</span>
+                  )}
+                  {selectedCity && (
+                    <>
+                      <HiOutlineChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                      <span className="font-semibold" style={{ color: THEME_PRIMARY }}>
+                        {formatProperText(selectedCity)}
+                      </span>
+                    </>
+                  )}
+                </nav>
+
+                <button
+                  type="button"
+                  onClick={handleBackToAllStates}
+                  style={{
+                    borderColor: THEME_BORDER_SOFT,
+                    backgroundColor: THEME_SOFT_BG,
+                    color: 'var(--jewel-ink, #29251f)',
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 !rounded-full border text-xs font-semibold hover:shadow-sm transition-all cursor-pointer"
+                >
+                  <HiOutlineLocationMarker className="w-3.5 h-3.5 shrink-0" style={{ color: THEME_PRIMARY }} />
+                  <span>All States</span>
+                </button>
+              </div>
+
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h1
+                      style={{
+                        fontVariantNumeric: 'lining-nums',
+                        fontFeatureSettings: '"lnum" 1',
+                        color: 'var(--jewel-ink, #29251f)',
+                      }}
+                      className="font-serif text-2xl sm:text-[28px] font-medium tracking-wide leading-tight lining-nums"
+                    >
+                      {selectedCity
+                        ? `${formatProperText(selectedCity)} Showrooms`
+                        : `${formatProperText(selectedState)} Showrooms`}
+                    </h1>
+                    <span
+                      style={{ backgroundColor: THEME_BADGE_BG, color: THEME_PRIMARY }}
+                      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold lining-nums"
+                    >
+                      {filteredStores.length} {filteredStores.length === 1 ? 'Store' : 'Stores'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-stone-500 mt-1">
+                    Filter by city or connect directly with our boutique advisors for private appointments.
+                  </p>
+                </div>
+
+                {stateCities.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {stateCities.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCity('');
+                          setSelectedArea('');
+                        }}
+                        style={
+                          !selectedCity
+                            ? { backgroundColor: THEME_PRIMARY, color: THEME_PRIMARY_TEXT, borderColor: THEME_PRIMARY }
+                            : { borderColor: THEME_BORDER_SOFT, color: 'var(--jewel-ink, #29251f)' }
+                        }
+                        className="rounded-full border bg-white px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer"
+                      >
+                        All Cities ({stateStoreCount})
+                      </button>
+                    )}
+                    {stateCities.map((c) => {
+                      const isSelected =
+                        selectedCity.toLowerCase() === c.city.toLowerCase() ||
+                        (stateCities.length === 1 && !selectedCity);
+                      return (
+                        <button
+                          key={c.city}
+                          type="button"
+                          onClick={() => handleCityCardClick(c.city)}
+                          style={
+                            isSelected
+                              ? { backgroundColor: THEME_PRIMARY, color: THEME_PRIMARY_TEXT, borderColor: THEME_PRIMARY }
+                              : { borderColor: THEME_BORDER_SOFT, color: 'var(--jewel-ink, #29251f)' }
+                          }
+                          className="rounded-full border bg-white px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer lining-nums"
+                        >
+                          {formatProperText(c.city)} ({c.count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-2">
+              <h1
+                style={{
+                  fontVariantNumeric: 'lining-nums',
+                  fontFeatureSettings: '"lnum" 1',
+                  color: 'var(--jewel-ink, #29251f)',
+                }}
+                className="font-serif text-2xl sm:text-3xl font-normal tracking-wide lining-nums"
+              >
+                {totalCount} {brandName} {totalCount === 1 ? 'Store' : 'Stores'} in {countryLabel}
+              </h1>
+              <LuxuryDivider
+                lineWidth="w-12 sm:w-20"
+                starSize="w-3 h-3 sm:w-3.5 sm:h-3.5"
+                className="mt-2"
+              />
+            </div>
+          )}
         </div>
       </section>
 
-      {/* ─── Breadcrumb & State / City Cards Section ────────── */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
-        {selectedState && (
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs sm:text-sm text-stone-500">
-              <button
-                type="button"
-                onClick={handleBackToAllStates}
-                className="inline-flex items-center gap-1.5 hover:opacity-80 transition-opacity cursor-pointer"
-                title="All States"
-              >
-                <HiOutlineHome className="w-4 h-4 shrink-0" style={{ color: THEME_PRIMARY }} />
-                <span>{countryLabel}</span>
-              </button>
-
-              <HiOutlineChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-
-              {selectedCity ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCity('');
-                    setSelectedArea('');
-                  }}
-                  className="hover:underline cursor-pointer text-stone-600 font-medium"
-                >
-                  {selectedState}
-                </button>
-              ) : (
-                <span className="font-semibold text-stone-900">{selectedState}</span>
-              )}
-
-              {selectedCity && (
-                <>
-                  <HiOutlineChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                  <span className="font-semibold" style={{ color: THEME_PRIMARY }}>
-                    {selectedCity}
-                  </span>
-                </>
-              )}
-            </nav>
-
-            <button
-              type="button"
-              onClick={handleBackToAllStates}
-              style={{
-                borderColor: THEME_BORDER_SOFT,
-                backgroundColor: THEME_SOFT_BG,
-                color: 'var(--jewel-ink, #29251f)',
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 !rounded-xl border text-xs font-semibold hover:shadow-sm transition-all cursor-pointer"
-            >
-              <HiOutlineLocationMarker className="w-3.5 h-3.5 shrink-0" style={{ color: THEME_PRIMARY }} />
-              <span>View All States</span>
-            </button>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="flex flex-wrap justify-center gap-4">
-            {Array.from({ length: 7 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="w-[calc(50%-0.5rem)] sm:w-[164px] h-[164px] rounded-2xl bg-white border border-stone-200/80 shadow-xs animate-pulse"
-              />
-            ))}
-          </div>
-        ) : selectedState ? (
-          /* ─── State Selected: Centered Horizontal City Pill Cards ─── */
-          stateCities.length > 0 ? (
-            <div className="flex flex-wrap justify-center gap-4 mb-6">
-              {stateCities.map((c) => {
-                const isSelected =
-                  selectedCity.toLowerCase() === c.city.toLowerCase() || stateCities.length === 1;
+      {/* ─── States Grid Section (Only when no state selected) ────────── */}
+      {!selectedState && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+          {loading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-[154px] rounded-2xl bg-white border border-stone-200/80 shadow-xs animate-pulse"
+                />
+              ))}
+            </div>
+          ) : statesSummary.states.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
+              {statesSummary.states.map((st, idx) => {
+                const iconUrl = st.stateIcon?.url || (typeof st.stateIcon === 'string' ? st.stateIcon : '');
                 return (
                   <button
-                    key={c.city}
+                    key={st.state}
                     type="button"
-                    onClick={() => handleCityCardClick(c.city)}
-                    style={
-                      isSelected
-                        ? {
-                            borderColor: THEME_PRIMARY,
-                            backgroundColor: THEME_SOFT_BG,
-                            boxShadow: '0 4px 16px -4px rgba(0, 0, 0, 0.08)',
-                          }
-                        : undefined
-                    }
-                    className={`min-w-[200px] max-w-xs px-5 py-3.5 !rounded-2xl bg-white border flex items-center gap-3.5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
-                      isSelected ? 'border' : 'border-stone-200/90 hover:border-stone-300 shadow-xs'
-                    }`}
+                    onClick={() => handleStateCardClick(st.state)}
+                    className="group h-[154px] p-4 !rounded-2xl bg-white border border-stone-200/90 hover:border-stone-300 shadow-xs hover:shadow-md flex flex-col items-center justify-between text-center transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
                   >
                     <div
-                      style={{ backgroundColor: THEME_BADGE_BG, color: THEME_PRIMARY }}
-                      className="w-10 h-10 !rounded-full flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: THEME_SOFT_BG,
+                        color: THEME_PRIMARY,
+                      }}
+                      className="w-14 h-14 !rounded-xl border border-stone-200/60 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
                     >
-                      <HiOutlineLocationMarker className="w-5 h-5" />
+                      {iconUrl ? (
+                        <img
+                          src={getImageUrl(iconUrl)}
+                          alt={st.state}
+                          className="w-10 h-10 object-contain mx-auto"
+                        />
+                      ) : (
+                        <StateLandmarkIcon variant={idx} />
+                      )}
                     </div>
-                    <div className="min-w-0">
-                      <h2 className="text-sm font-semibold text-stone-900 truncate" title={formatProperText(c.city)}>
-                        {formatProperText(c.city)}
+                    <div className="w-full pt-1">
+                      <h2 className="text-xs sm:text-[13px] font-semibold text-stone-900 truncate" title={formatProperText(st.state)}>
+                        {formatProperText(st.state)}
                       </h2>
-                      <p className="text-xs text-stone-500 mt-0.5 lining-nums">
-                        {c.count} {c.count === 1 ? 'Store' : 'Stores'}
+                      <p className="text-[11px] text-stone-500 mt-0.5 font-medium lining-nums">
+                        {st.count} {st.count === 1 ? 'Store' : 'Stores'}
                       </p>
                     </div>
                   </button>
                 );
               })}
             </div>
-          ) : null
-        ) : statesSummary.states.length > 0 ? (
-          /* ─── No State Selected: Centered State Cards Grid ─── */
-          <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
-            {statesSummary.states.map((st, idx) => {
-              const isSelected = selectedState.toLowerCase() === st.state.toLowerCase();
-              const iconUrl = st.stateIcon?.url || (typeof st.stateIcon === 'string' ? st.stateIcon : '');
+          ) : null}
+        </section>
+      )}
 
-              return (
-                <button
-                  key={st.state}
-                  type="button"
-                  onClick={() => handleStateCardClick(st.state)}
-                  style={
-                    isSelected
-                      ? {
-                          borderColor: THEME_PRIMARY,
-                          backgroundColor: THEME_SOFT_BG,
-                          boxShadow: THEME_GLOW,
-                        }
-                      : undefined
-                  }
-                  className="group w-[calc(50%-0.5rem)] sm:w-[164px] h-[164px] p-4 !rounded-2xl bg-white border border-stone-200/90 hover:border-stone-300 shadow-xs hover:shadow-lg flex flex-col items-center justify-between text-center transition-all duration-300 hover:-translate-y-1 cursor-pointer"
-                >
-                  <div
-                    style={{
-                      backgroundColor: THEME_SOFT_BG,
-                      color: THEME_PRIMARY,
-                    }}
-                    className="w-16 h-16 !rounded-xl border border-stone-200/60 flex items-center justify-center shrink-0 mt-1 transition-transform duration-300 group-hover:scale-105"
-                  >
-                    {iconUrl ? (
-                      <img
-                        src={getImageUrl(iconUrl)}
-                        alt={st.state}
-                        className="w-11 h-11 object-contain mx-auto"
-                      />
-                    ) : (
-                      <StateLandmarkIcon variant={idx} />
-                    )}
-                  </div>
-                  <div className="w-full pt-1">
-                    <h2 className="text-xs sm:text-[13px] font-semibold text-stone-900 truncate" title={formatProperText(st.state)}>
-                      {formatProperText(st.state)}
-                    </h2>
-                    <p className="text-[11px] text-stone-500 mt-0.5 font-medium lining-nums">
-                      {st.count} {st.count === 1 ? 'Store' : 'Stores'}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-      </section>
-
-      {/* ─── Boutiques Listing (Horizontal Luxury Cards when State / City Filter Active) ─── */}
+      {/* ─── Boutiques 2-Column Grid ────────────────────────────────────── */}
       {hasActiveFilter && (
-        <section id="stores-listing-section" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <div className="relative text-center pb-4 border-b border-stone-200/80 mb-6">
-            <div>
-              <h2 className="font-serif text-2xl sm:text-[28px] font-medium text-stone-900 leading-tight">
-                {selectedCity
-                  ? `${formatProperText(selectedCity)} Boutiques`
-                  : selectedState
-                  ? `${formatProperText(selectedState)} Boutiques`
-                  : 'Matching Stores'}
-              </h2>
-              <p className="text-xs sm:text-[13px] text-stone-600 mt-1 lining-nums">
-                Showing {filteredStores.length} {filteredStores.length === 1 ? 'store' : 'stores'}
-                {selectedCity ? ` in ${formatProperText(selectedCity)}` : selectedState ? ` in ${formatProperText(selectedState)}` : ''}
-              </p>
-            </div>
-
-            {selectedCity && (
-              <button
-                type="button"
-                onClick={() => setSelectedCity('')}
-                style={{ color: THEME_PRIMARY }}
-                className="mt-2 sm:mt-0 sm:absolute sm:right-0 sm:bottom-4 text-xs font-semibold hover:underline cursor-pointer"
-              >
-                Show all in {formatProperText(selectedState)}
-              </button>
-            )}
-          </div>
-
+        <section id="stores-listing-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6">
           {loading ? (
-            <div className="space-y-4">
-              {Array.from({ length: 2 }).map((_, i) => (
-                <div key={i} className="h-48 rounded-2xl bg-white border border-stone-200/70 animate-pulse" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-56 rounded-2xl bg-white border border-stone-200/70 animate-pulse" />
               ))}
             </div>
           ) : filteredStores.length === 0 ? (
-            <div className="py-16 text-center space-y-3 bg-white rounded-2xl border border-stone-200/80 p-8">
+            <div className="py-14 text-center space-y-3 bg-white rounded-2xl border border-stone-200/80 p-8">
               <HiOutlineLocationMarker className="w-10 h-10 mx-auto opacity-50" style={{ color: THEME_PRIMARY }} />
               <h3 className="font-serif text-xl font-medium text-stone-800">No stores found</h3>
               <p className="text-xs sm:text-sm text-stone-500 max-w-md mx-auto">
@@ -542,7 +529,7 @@ export default function Stores() {
               </div>
             </div>
           ) : (
-            <div className="space-y-4 sm:space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
               {filteredStores.map((store) => {
                 const loc = store.location || {};
                 const addr = loc.address || {};
@@ -563,60 +550,60 @@ export default function Stores() {
                 return (
                   <article
                     key={store._id}
-                    className="!rounded-2xl border border-stone-200/90 bg-white shadow-sm hover:shadow-md transition-all duration-300 p-4 sm:p-5 lg:p-6"
+                    className="flex flex-col justify-between !rounded-2xl border border-stone-200/90 bg-white shadow-sm hover:shadow-md transition-all duration-300 p-4 sm:p-5 gap-4"
                   >
-                    <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-7">
-                      {/* Left: Store Photo or Theme-tinted Architectural Placeholder */}
-                      <div className="w-full lg:w-[270px] xl:w-[295px] h-48 sm:h-52 lg:h-[186px] !rounded-xl overflow-hidden border border-stone-200/70 shrink-0 bg-stone-50">
+                    <div className="space-y-3.5">
+                      <div className="flex items-start gap-3.5">
                         {imgSrc ? (
-                          <img
-                            src={imgSrc}
-                            alt={displayName}
-                            className="w-full h-full object-cover"
-                            loading="lazy"
-                          />
+                          <div className="w-20 h-20 sm:w-24 sm:h-24 !rounded-xl overflow-hidden border border-stone-200/70 shrink-0 bg-stone-50">
+                            <img
+                              src={imgSrc}
+                              alt={displayName}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                          </div>
                         ) : (
                           <div
                             style={{ backgroundColor: THEME_SOFT_BG, color: THEME_PRIMARY }}
-                            className="w-full h-full flex flex-col items-center justify-center gap-2.5 p-4 text-center"
+                            className="w-12 h-12 !rounded-xl border border-stone-200/60 flex items-center justify-center shrink-0"
                           >
-                            <div className="w-14 h-14 !rounded-full bg-white/80 border border-stone-200/60 flex items-center justify-center shadow-2xs">
-                              <StateLandmarkIcon variant={0} />
-                            </div>
-                            <span className="font-serif text-sm font-medium text-stone-700">
-                              {brandName} {displayCity ? `• ${displayCity}` : ''}
-                            </span>
+                            <HiOutlineLocationMarker className="w-5 h-5" />
                           </div>
                         )}
+
+                        <div className="min-w-0 flex-1 space-y-1">
+                          {(displayArea || displayCity) && (
+                            <span
+                              style={{
+                                backgroundColor: THEME_BADGE_BG,
+                                color: THEME_PRIMARY,
+                              }}
+                              className="inline-block px-2.5 py-0.5 !rounded-full text-[10px] font-bold uppercase tracking-widest"
+                            >
+                              {[displayArea, displayCity].filter(Boolean).join(' • ')}
+                            </span>
+                          )}
+                          <h2 className="font-serif text-lg sm:text-[20px] font-semibold text-stone-900 leading-snug lining-nums">
+                            {displayName}
+                          </h2>
+                        </div>
                       </div>
 
-                      {/* Middle: Badge, Title & Details */}
-                      <div className="flex-1 min-w-0 space-y-2.5">
-                        <span
-                          style={{
-                            backgroundColor: THEME_BADGE_BG,
-                            color: THEME_PRIMARY,
-                          }}
-                          className="inline-block px-3 py-1 !rounded-full text-[10px] font-bold uppercase tracking-widest"
-                        >
-                          {[displayArea, displayCity].filter(Boolean).join(' • ')}
-                        </span>
-
-                        <h3 className="font-serif text-xl sm:text-[22px] font-semibold text-stone-900 leading-snug lining-nums">
-                          {displayName}
-                        </h3>
-
-                        <div className="space-y-2 text-xs sm:text-[13px] text-stone-700 leading-relaxed pt-0.5 lining-nums">
-                          <div className="flex items-start gap-2.5">
+                      <div className="space-y-2 text-xs sm:text-[13px] text-stone-700 leading-relaxed lining-nums">
+                        {fullAddress && (
+                          <div className="flex items-start gap-2">
                             <HiOutlineLocationMarker
                               className="w-4 h-4 shrink-0 mt-0.5"
                               style={{ color: THEME_PRIMARY }}
                             />
                             <span>{fullAddress}</span>
                           </div>
+                        )}
 
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
                           {store.timings && (
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2 sm:col-span-2">
                               <HiOutlineClock
                                 className="w-4 h-4 shrink-0"
                                 style={{ color: THEME_PRIMARY }}
@@ -626,7 +613,7 @@ export default function Stores() {
                           )}
 
                           {contact.phone && (
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2">
                               <HiOutlinePhone
                                 className="w-4 h-4 shrink-0"
                                 style={{ color: THEME_PRIMARY }}
@@ -641,7 +628,7 @@ export default function Stores() {
                           )}
 
                           {contact.email && (
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2 min-w-0">
                               <HiOutlineMail
                                 className="w-4 h-4 shrink-0"
                                 style={{ color: THEME_PRIMARY }}
@@ -656,50 +643,49 @@ export default function Stores() {
                           )}
                         </div>
                       </div>
+                    </div>
 
-                      {/* Right: Divider + Action Buttons */}
-                      <div className="lg:w-[220px] xl:w-[232px] shrink-0 lg:self-stretch lg:border-l lg:border-stone-200/80 lg:pl-7 flex flex-row lg:flex-col lg:justify-center gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-stone-100">
-                        <a
-                          href={directionsHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            backgroundColor: THEME_PRIMARY,
-                            color: THEME_PRIMARY_TEXT,
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = THEME_PRIMARY_HOVER;
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = THEME_PRIMARY;
-                          }}
-                          className="flex-1 lg:flex-none lg:w-full min-h-[42px] py-2.5 px-5 inline-flex items-center justify-center gap-2 !rounded-xl text-xs sm:text-[13px] font-semibold whitespace-nowrap shadow-xs transition-colors"
-                        >
-                          <HiOutlineExternalLink className="w-4 h-4 shrink-0" />
-                          <span>Get Directions</span>
-                        </a>
+                    <div className="flex items-center gap-2.5 pt-3 border-t border-stone-100">
+                      <a
+                        href={directionsHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          backgroundColor: THEME_PRIMARY,
+                          color: THEME_PRIMARY_TEXT,
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = THEME_PRIMARY_HOVER;
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = THEME_PRIMARY;
+                        }}
+                        className="flex-1 min-h-[38px] py-2 px-4 inline-flex items-center justify-center gap-1.5 !rounded-xl text-xs font-semibold whitespace-nowrap shadow-xs transition-colors"
+                      >
+                        <HiOutlineExternalLink className="w-3.5 h-3.5 shrink-0" />
+                        <span>Get Directions</span>
+                      </a>
 
-                        <button
-                          type="button"
-                          onClick={() => window.dispatchEvent(new CustomEvent('open-virtual-appointment'))}
-                          style={{
-                            borderColor: THEME_BORDER_SOFT,
-                            color: 'var(--jewel-ink, #29251f)',
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = THEME_SOFT_BG;
-                            e.currentTarget.style.borderColor = THEME_PRIMARY;
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#ffffff';
-                            e.currentTarget.style.borderColor = THEME_BORDER_SOFT;
-                          }}
-                          className="flex-1 lg:flex-none lg:w-full min-h-[42px] py-2.5 px-5 inline-flex items-center justify-center gap-2 !rounded-xl border bg-white text-xs sm:text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
-                        >
-                          <HiOutlineCalendar className="w-4 h-4 shrink-0" style={{ color: THEME_PRIMARY }} />
-                          <span>Book Visit</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent('open-virtual-appointment'))}
+                        style={{
+                          borderColor: THEME_BORDER_SOFT,
+                          color: 'var(--jewel-ink, #29251f)',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = THEME_SOFT_BG;
+                          e.currentTarget.style.borderColor = THEME_PRIMARY;
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = '#ffffff';
+                          e.currentTarget.style.borderColor = THEME_BORDER_SOFT;
+                        }}
+                        className="flex-1 min-h-[38px] py-2 px-4 inline-flex items-center justify-center gap-1.5 !rounded-xl border bg-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                      >
+                        <HiOutlineCalendar className="w-3.5 h-3.5 shrink-0" style={{ color: THEME_PRIMARY }} />
+                        <span>Book Visit</span>
+                      </button>
                     </div>
                   </article>
                 );

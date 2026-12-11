@@ -400,9 +400,11 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
           if (!active) return;
           const resData = res?.data?.data;
           const items = Array.isArray(resData) ? resData : resData?.items || [];
+          const pg = res?.data?.pagination || resData?.pagination || {};
           const total =
-            resData?.pagination?.totalDocs ??
-            resData?.pagination?.total ??
+            pg.totalDocs ??
+            pg.totalItems ??
+            pg.total ??
             (Array.isArray(items) ? items.length : 0);
           setSearchResults(Array.isArray(items) ? items.slice(0, 6) : []);
           setSearchTotal(total);

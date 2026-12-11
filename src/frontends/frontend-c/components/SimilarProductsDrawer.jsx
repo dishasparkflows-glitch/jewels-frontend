@@ -220,7 +220,7 @@ export default function SimilarProductsDrawer({
           </button>
         </header>
 
-        <div className="relative flex-1 px-3 py-3 sm:px-6 sm:py-4 overflow-hidden">
+        <div className="relative flex-1 px-3 py-3 sm:px-6 sm:py-4 overflow-y-auto overflow-x-hidden">
           {products.length > 3 && (
             <>
               <button

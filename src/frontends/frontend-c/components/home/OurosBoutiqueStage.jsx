@@ -69,7 +69,7 @@ export default function OurosBoutiqueStage() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:min-h-[88vh] pt-[84px] md:pt-[130px] lg:pt-[60px] px-0 md:px-[20px] lg:px-[60px] overflow-hidden items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:min-h-[88vh] pt-[70px] sm:pt-[84px] md:pt-[130px] lg:pt-[60px] px-0 md:px-[20px] lg:px-[60px] overflow-hidden items-stretch">
         {/* LEFT: Boutique Stage */}
         <div className="relative w-full aspect-[1/1.05] lg:aspect-auto lg:min-h-[600px] overflow-visible">
           {BOUTIQUE_SLIDES.map((slide, idx) => {
@@ -124,7 +124,7 @@ export default function OurosBoutiqueStage() {
           {/* Straddling City Label */}
           <h2
             aria-live="polite"
-            className="fc-tenor pointer-events-none absolute -top-[58px] md:-top-[85px] lg:top-[8%] left-1/2 md:left-[calc(100%+20px)] lg:left-[96%] -translate-x-1/2 z-[4] text-[26px] sm:text-[40px] lg:text-[54px] xl:text-[64px] font-medium text-[#2C2C45] whitespace-nowrap px-3.5 uppercase"
+            className="fc-tenor pointer-events-none absolute -top-[48px] sm:-top-[58px] md:-top-[85px] lg:top-[8%] left-1/2 md:left-[calc(100%+20px)] lg:left-[96%] -translate-x-1/2 z-[4] max-w-[94vw] md:max-w-none truncate md:overflow-visible text-[21px] sm:text-[36px] lg:text-[54px] xl:text-[64px] font-medium text-[#2C2C45] whitespace-nowrap px-3.5 uppercase"
           >
             {activeSlide.title}
           </h2>
@@ -195,7 +195,7 @@ export default function OurosBoutiqueStage() {
               Book your one-on-one consultation!
             </p>
 
-            <div className="flex flex-row md:flex-col lg:flex-row items-center justify-center gap-3 lg:gap-6">
+            <div className="flex flex-wrap sm:flex-nowrap md:flex-col lg:flex-row items-center justify-center gap-3 lg:gap-6">
               {!activeSlide.hideLocation && activeSlide.mapUrl && (
                 <a
                   href={activeSlide.mapUrl}

@@ -251,7 +251,12 @@ const Navbar = () => {
           const items = Array.isArray(resData)
             ? resData
             : resData?.items || [];
-          const total = resData?.pagination?.totalDocs ?? items.length;
+          const pg = response.data?.pagination || resData?.pagination || {};
+          const total =
+            pg.totalDocs ??
+            pg.totalItems ??
+            pg.total ??
+            items.length;
           setSearchResults(items);
           setSearchTotal(total);
           setShowSearchDropdown(true);

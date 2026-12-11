@@ -1295,8 +1295,8 @@ export default function Checkout({ storeSettings }) {
 
             {/* ─── Right Column: Indigo-Headered Order Summary ─── */}
             <aside className="lg:col-span-5 overflow-hidden rounded-2xl border border-[#eceaf6] bg-white shadow-xs lg:sticky lg:top-28">
-              <div className="bg-gradient-to-r from-[#2c2c54] to-[#362973] px-5 py-4 text-white flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
+              <div className="bg-gradient-to-r from-[#2c2c54] to-[#362973] px-4 sm:px-5 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <HiOutlineShoppingBag className="h-5 w-5 text-[#d9d0ff]" />
                   <h2 className="fb-brand-font text-base sm:text-lg font-medium">
                     Order Summary
@@ -1369,7 +1369,7 @@ export default function Checkout({ storeSettings }) {
                             specs.caratDisplay ||
                             specs.diamondShape ||
                             specs.sizeDisplay) && (
-                            <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px] uppercase text-[#5a527a]">
+                            <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[10px] uppercase text-[#5a527a]">
                               {specs.metalDisplay && (
                                 <p className="truncate">
                                   <span className="text-[#8b84a8]">Metal: </span>

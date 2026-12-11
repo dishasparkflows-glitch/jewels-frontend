@@ -29,6 +29,47 @@
   animation: signatureSlideFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes shopShimmerSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes shopProgressSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.shop-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.shop-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.78) 50%,
+    transparent 80%
+  );
+  animation: shopShimmerSweep 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.shop-progress-bar {
+  animation: shopProgressSlide 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
+}
+
 /* ─── Collection 3D Stacked Coverflow Deck ─── */
 .collection-coverflow-card,
 .frontend-b .fb-coverflow-card {

@@ -25,7 +25,7 @@ export default function ProductSizeGuideModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md rounded-3xl border border-[#eceaf6] bg-white p-6 sm:p-8 text-center shadow-2xl overflow-hidden"
+        className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border border-[#eceaf6] bg-white p-5 sm:p-8 text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button

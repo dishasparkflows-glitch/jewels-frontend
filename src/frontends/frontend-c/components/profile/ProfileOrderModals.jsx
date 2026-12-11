@@ -418,9 +418,9 @@ export function WriteReviewModal({ reviewOrder, initialItem, user, onClose }) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#eceaf6] bg-white shadow-2xl"
+        className="w-full max-w-lg flex flex-col max-h-[90dvh] overflow-hidden rounded-2xl border border-[#eceaf6] bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between bg-[#2c2c54] px-5 py-4 text-white">
+        <div className="shrink-0 flex items-center justify-between bg-[#2c2c54] px-5 py-4 text-white">
           <h3 className="text-sm sm:text-base font-semibold">Write a Customer Review</h3>
           <button
             type="button"
@@ -432,7 +432,7 @@ export function WriteReviewModal({ reviewOrder, initialItem, user, onClose }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-4 text-xs">
           {items.length > 1 && (
             <div>
               <label className="block text-[11px] font-semibold text-[#5a527a] mb-1.5">

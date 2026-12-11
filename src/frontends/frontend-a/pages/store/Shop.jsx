@@ -10,6 +10,7 @@ import ProductCard from '../../components/product/ProductCard';
 import FilterSidebar from '../../components/product/FilterSidebar';
 import Dropdown from '../../components/common/Dropdown';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
+import ShopCatalogLoader, { ShopRefetchOverlay } from '../../../../shared/components/ShopCatalogLoader';
 import { categoriesAPI, productsAPI, diamondsAPI, bannersAPI, couponsAPI } from '../../../../shared/api/services';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
@@ -834,16 +835,14 @@ export default function Shop({ defaultCategory = '' }) {
 
             {/* Products Grid / Skeletons / Empty */}
             {isInitialLoading && products.length === 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-3 sm:gap-x-5 gap-y-4 sm:gap-y-7">
-                {Array.from({ length: 9 }, (_, index) => (
-                  <div key={index} className="animate-pulse rounded-xl border border-gray-100 bg-white p-3 sm:p-4">
-                    <div className="aspect-square rounded-lg bg-stone-100" />
-                    <div className="mt-3 h-3.5 w-4/5 mx-auto bg-stone-100 rounded" />
-                    <div className="mt-2 h-3.5 w-1/2 mx-auto bg-stone-100 rounded" />
-                    <div className="mt-3 h-4 w-1/3 mx-auto bg-stone-100 rounded" />
-                  </div>
-                ))}
-              </div>
+              <ShopCatalogLoader
+                count={9}
+                gridClassName="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-3 sm:gap-x-5 gap-y-4 sm:gap-y-7"
+                accentColor="var(--btn-primary-bg, #8b6f4e)"
+                surfaceColor="#f6f3ee"
+                borderColor="#eee8df"
+                showSwatches
+              />
             ) : error && products.length === 0 ? (
               <div role="alert" className="py-20 text-center">
                 <p className="text-sm text-stone-600">{error}</p>
@@ -856,21 +855,12 @@ export default function Shop({ defaultCategory = '' }) {
               </div>
             ) : sortedDisplayedProducts.length ? (
               <div className="relative">
-                {/* Subtle luxury shimmer line when updating filters / category */}
                 {isRefetching && (
-                  <div className="absolute -top-3 left-0 right-0 h-0.5 overflow-hidden z-20 rounded-full bg-stone-100">
-                    <div
-                      style={{
-                        backgroundImage:
-                          'linear-gradient(to right, transparent, var(--btn-primary-bg, #8b6f4e), transparent)',
-                      }}
-                      className="h-full w-full animate-pulse"
-                    />
-                  </div>
+                  <ShopRefetchOverlay accentColor="var(--btn-primary-bg, #8b6f4e)" />
                 )}
                 <div
                   className={`grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-3 sm:gap-x-5 gap-y-4 sm:gap-y-7 transition-all duration-300 ${
-                    isRefetching ? 'opacity-65 pointer-events-none' : 'opacity-100'
+                    isRefetching ? 'opacity-45 blur-[1px] pointer-events-none' : 'opacity-100'
                   }`}
                 >
                   {sortedDisplayedProducts.map((product) => (

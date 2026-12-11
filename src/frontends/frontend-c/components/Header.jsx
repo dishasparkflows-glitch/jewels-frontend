@@ -17,6 +17,7 @@ import {
   HiOutlineVideoCamera,
   HiOutlineLocationMarker,
 } from 'react-icons/hi';
+import { HiOutlineBuildingStorefront } from 'react-icons/hi2';
 import { cartAPI, categoriesAPI, productsAPI, storesAPI } from '../../../shared/api/services';
 import HeaderSearch from './HeaderSearch';
 import VirtualAppointmentModal from './VirtualAppointmentModal';
@@ -81,23 +82,6 @@ function writeBooleanCache(key, value) {
   } catch {
     // ignore storage errors
   }
-}
-
-function StoreLocationPinIcon({ className = 'w-4 h-4' }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 21.5c-4.4-5.2-7-9.2-7-13.2a7 7 0 1 1 14 0c0 4-2.6 8-7 13.2z" />
-      <path d="M9.5 11.5v-2a2.5 2.5 0 0 1 5 0v2" />
-    </svg>
-  );
 }
 
 export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
@@ -400,9 +384,11 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
           if (!active) return;
           const resData = res?.data?.data;
           const items = Array.isArray(resData) ? resData : resData?.items || [];
+          const pg = res?.data?.pagination || resData?.pagination || {};
           const total =
-            resData?.pagination?.totalDocs ??
-            resData?.pagination?.total ??
+            pg.totalDocs ??
+            pg.totalItems ??
+            pg.total ??
             (Array.isArray(items) ? items.length : 0);
           setSearchResults(Array.isArray(items) ? items.slice(0, 6) : []);
           setSearchTotal(total);
@@ -622,9 +608,9 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
 
       {/* ─── Row 1: Crisp Ouros Editorial Header ─── */}
       <div className="bg-white text-[#2c2c54] border-b border-[#ece9f2]">
-        <div className="mx-auto grid h-16 sm:h-[68px] max-w-[1640px] grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-8">
+        <div className="mx-auto grid h-14 sm:h-[68px] max-w-[1640px] grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-8">
           {/* Left: Virtual Appointment + Mobile Menu Trigger */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 justify-self-start">
+          <div className="flex items-center gap-1 sm:gap-2.5 min-w-0 justify-self-start">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -649,13 +635,13 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
           <Link
             to="/"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="fb-brand-font shrink-0 justify-self-center text-base sm:text-2xl lg:text-[28px] font-medium tracking-[0.16em] sm:tracking-[0.22em] text-[#2c2c54] select-none"
+            className="fb-brand-font shrink-0 justify-self-center text-[15px] sm:text-2xl lg:text-[28px] font-medium tracking-[0.14em] sm:tracking-[0.22em] text-[#2c2c54] select-none"
           >
             {brandName}
           </Link>
 
           {/* Right: Pill Search (with Live Suggestions) + Action Icons */}
-          <div className="flex items-center justify-end justify-self-end gap-1.5 sm:gap-3 lg:gap-4">
+          <div className="flex items-center justify-end justify-self-end gap-1 sm:gap-2.5 lg:gap-4 shrink-0">
             <HeaderSearch
               searchQuery={searchQuery}
               onSearchQueryChange={setSearchQuery}
@@ -673,17 +659,17 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               className="md:hidden p-1 text-[#2c2c54] hover:opacity-75 transition cursor-pointer"
               aria-label="Search"
             >
-              <HiOutlineSearch className="h-5 w-5" />
+              <HiOutlineSearch className="h-[19px] w-[19px]" />
             </button>
 
             {showStoresOnStorefront && (
               <Link
                 to="/stores"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-1.5 sm:px-2.5 rounded-full hover:bg-[#faf9f9] text-[#2c2c54] transition-all shrink-0 group"
+                className="hidden sm:inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-full hover:bg-[#faf9f9] text-[#2c2c54] transition-all shrink-0 group"
                 title="Find our Stores"
               >
-                <StoreLocationPinIcon className="w-4 h-4 text-[#2c2c54] group-hover:text-[#345450] transition-colors shrink-0" />
+                <HiOutlineBuildingStorefront className="w-[18px] h-[18px] text-[#2c2c54] group-hover:text-[#345450] transition-colors shrink-0" />
                 <span className="hidden lg:inline text-[11px] font-medium tracking-[0.12em] uppercase text-[#2c2c54] group-hover:text-[#345450] transition-colors">
                   STORES
                 </span>
@@ -699,7 +685,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                   aria-label="Select currency"
                   aria-expanded={currencyDropdownOpen}
                   title="Select currency"
-                  className={`inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-full border text-xs font-medium transition-all cursor-pointer shrink-0 ${
+                  className={`inline-flex items-center gap-1 sm:gap-1.5 h-8 sm:h-9 px-2 sm:px-3 rounded-full border text-xs font-medium transition-all cursor-pointer shrink-0 ${
                     currencyDropdownOpen
                       ? 'border-[#2c2c54] bg-white text-[#2c2c54] shadow-xs'
                       : 'border-[#e4e0ef] bg-[#faf9f9] text-[#2c2c54] hover:border-[#2c2c54]/50 hover:bg-white'
@@ -930,7 +916,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
           className="hidden lg:block relative bg-[#faf9f9] border-b border-[#e9e6ef]"
           onMouseLeave={scheduleMegaClose}
         >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-6 xl:gap-8 px-6 py-2.5">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-5 gap-y-1.5 xl:gap-x-8 px-6 py-2.5">
           {allNavItems.map((item) => {
             const hasMegaMenu =
               (item.menuSections?.length || 0) > 0 || (item.promoBanners?.length || 0) > 0;
@@ -1233,7 +1219,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               className="flex items-center justify-between rounded-lg border border-[#eceaf6] bg-[#faf9ff] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#2c2c54] hover:border-[#2c2c54]/40 transition"
             >
               <span className="flex items-center gap-2">
-                <StoreLocationPinIcon className="w-4 h-4 text-[#2c2c54]" />
+                <HiOutlineBuildingStorefront className="w-4 h-4 text-[#2c2c54]" />
                 <span>Stores</span>
               </span>
               <HiOutlineChevronRight className="h-3.5 w-3.5 text-[#5a527a]" />

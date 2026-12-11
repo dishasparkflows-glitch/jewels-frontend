@@ -155,12 +155,12 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
         </h2>
 
         <div className="relative flex items-center gap-1.5 min-w-0 max-w-full lg:max-w-[66%]">
-          {tabs.length > 4 && (
+          {tabs.length > 3 && (
             <button
               type="button"
               onClick={() => scrollTabs(-1)}
               aria-label="Scroll gemstone types left"
-              className="hidden sm:flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-[#2C2C54] hover:border-[#2C2C54] transition-colors cursor-pointer"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-[#2C2C54] hover:border-[#2C2C54] transition-colors cursor-pointer"
             >
               <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
                 <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -206,12 +206,12 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
             })}
           </div>
 
-          {tabs.length > 4 && (
+          {tabs.length > 3 && (
             <button
               type="button"
               onClick={() => scrollTabs(1)}
               aria-label="Scroll gemstone types right"
-              className="hidden sm:flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-[#2C2C54] hover:border-[#2C2C54] transition-colors cursor-pointer"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-[#2C2C54] hover:border-[#2C2C54] transition-colors cursor-pointer"
             >
               <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
                 <path d="M9 6L15 12L9 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -278,10 +278,10 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
           <div
             key={activeTab.key}
             ref={trackRef}
-            className="fc-tab-grid-enter flex lg:grid lg:grid-cols-4 gap-[14px] sm:gap-[22px] lg:gap-[27px] xl:gap-[30px] overflow-x-auto lg:overflow-visible snap-x snap-mandatory no-scrollbar pb-1"
+            className="fc-tab-grid-enter flex lg:grid lg:grid-cols-4 gap-3 sm:gap-[22px] lg:gap-[27px] xl:gap-[30px] overflow-x-auto lg:overflow-visible snap-x snap-mandatory no-scrollbar pb-1"
           >
             {/* Mobile-only First Slide Banner */}
-            <div className="sm:hidden relative shrink-0 w-[64%] min-h-[240px] bg-[#111] overflow-hidden snap-start">
+            <div className="sm:hidden relative shrink-0 w-[calc((100%-12px)/2)] aspect-[4/5] bg-[#111] overflow-hidden snap-start">
               <img
                 src={FEATURE_IMAGE}
                 alt={activeTab.label}
@@ -291,7 +291,7 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
               <Link
                 to={activeTab.href}
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="absolute bottom-[18px] left-1/2 -translate-x-1/2 w-[calc(100%-20px)] bg-white text-[#2C2C54] text-[12px] font-medium py-[9px] px-[6px] text-center"
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-16px)] bg-white text-[#2C2C54] text-[11px] font-medium py-2 px-1.5 text-center"
               >
                 View Products
               </Link>
@@ -301,7 +301,7 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
               ? Array.from({ length: 4 }).map((_, idx) => (
                   <div
                     key={`skeleton-${idx}`}
-                    className="shrink-0 w-[64%] sm:w-[210px] lg:w-auto snap-start flex flex-col gap-3 animate-pulse"
+                    className="shrink-0 w-[calc((100%-12px)/2)] sm:w-[210px] lg:w-auto snap-start flex flex-col gap-2.5 sm:gap-3 animate-pulse"
                   >
                     <div className="w-full aspect-square bg-[#f5f4f2]" />
                     <div className="h-4 w-4/5 bg-stone-100 rounded" />
@@ -318,16 +318,16 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
                       to={getProductDetailPath(item)}
                       state={{ previewProduct: item }}
                       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                      className="group shrink-0 w-[64%] sm:w-[210px] lg:w-auto snap-start flex flex-col gap-3 text-[#1c1c22]"
+                      className="group shrink-0 w-[calc((100%-12px)/2)] sm:w-[210px] lg:w-auto snap-start flex flex-col gap-2 sm:gap-3 text-[#1c1c22]"
                     >
                       <span className="relative block w-full aspect-square bg-[#f5f4f2] overflow-hidden">
                         <ProductCardMedia item={item} title={title} />
                       </span>
-                      <span className="text-[16px] leading-[1.4] text-[#4A5565] font-normal line-clamp-2">
+                      <span className="text-[13px] sm:text-[16px] leading-[1.38] text-[#4A5565] font-normal line-clamp-2">
                         {title}
                       </span>
                       {price !== undefined && price !== null && Number(price) > 0 && (
-                        <span className="text-[15px] sm:text-[18px] font-semibold text-[#4A5565]">
+                        <span className="text-[13.5px] sm:text-[18px] font-semibold text-[#4A5565]">
                           {formatInr(price)}
                         </span>
                       )}

@@ -390,13 +390,15 @@ export default function OurosStoriesAndPress({
   const scrollReviews = (dir) => {
     const el = reviewTrackRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * 340, behavior: 'smooth' });
+    const firstCard = el.firstElementChild;
+    const step = firstCard ? firstCard.getBoundingClientRect().width : el.clientWidth;
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
   };
 
   const scrollGallery = (dir) => {
     const el = galleryTrackRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * el.clientWidth * 0.75, behavior: 'smooth' });
+    el.scrollBy({ left: dir * Math.max(220, el.clientWidth * 0.8), behavior: 'smooth' });
   };
 
   return (
@@ -483,26 +485,26 @@ export default function OurosStoriesAndPress({
           >
             {/* Left Rating Summary Box (shown only when Google or Trustpilot link is configured in Settings) */}
             {hasReviewPlatformLinks && (
-              <div className="bg-white p-[25px] flex flex-col justify-center items-center text-center">
-                <div className="flex items-center justify-center gap-[23px]">
+              <div className="bg-white p-5 sm:p-[25px] flex flex-col justify-center items-center text-center">
+                <div className="flex items-center justify-center gap-5 sm:gap-[23px]">
                   {googleReviewUrl && (
                     <img
                       src={GOOGLE_ICON}
                       alt="Google"
-                      className="h-[30px] w-auto object-contain"
+                      className="h-[28px] sm:h-[30px] w-auto object-contain"
                     />
                   )}
                   {trustpilotReviewUrl && (
                     <img
                       src={TRUSTPILOT_ICON}
                       alt="Trustpilot"
-                      className="h-[30px] w-auto object-contain"
+                      className="h-[28px] sm:h-[30px] w-auto object-contain"
                     />
                   )}
                 </div>
 
-                <div className="mt-5 flex items-center justify-center gap-1.5">
-                  <span className="text-[24px] font-normal text-[#1C1A17]">{summaryRating}</span>
+                <div className="mt-4 sm:mt-5 flex items-center justify-center gap-1.5 flex-wrap">
+                  <span className="text-[22px] sm:text-[24px] font-normal text-[#1C1A17]">{summaryRating}</span>
                   <div className="flex items-center">
                     {[...Array(5)].map((_, i) => (
                       <HiStar
@@ -514,13 +516,13 @@ export default function OurosStoriesAndPress({
                   <span className="text-[12px] text-[#7D7568] ml-1">{summaryCountLabel}</span>
                 </div>
 
-                <div className="mt-5 flex flex-col gap-[7px] w-full items-center">
-                  <div className="relative" ref={writeDropdownRef}>
+                <div className="mt-5 flex flex-col gap-[7px] w-full max-w-[230px] items-center">
+                  <div className="relative w-full" ref={writeDropdownRef}>
                     <button
                       type="button"
                       aria-expanded={writeOpen}
                       onClick={() => setWriteOpen((prev) => !prev)}
-                      className="w-[210px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-[#2C2C54] text-white border border-[#2C2C54] hover:bg-white hover:text-[#2C2C54] transition-all cursor-pointer"
+                      className="w-full py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-[#2C2C54] text-white border border-[#2C2C54] hover:bg-white hover:text-[#2C2C54] transition-all cursor-pointer"
                     >
                       Write A Review
                     </button>
@@ -566,7 +568,7 @@ export default function OurosStoriesAndPress({
                       href={readReviewsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-[210px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-white text-[#2C2C54] border border-[#2C2C54] hover:bg-[#2C2C54] hover:text-white transition-all text-center"
+                      className="w-full max-w-[230px] py-[10px] px-[24px] text-[12px] font-normal tracking-[0.5px] bg-white text-[#2C2C54] border border-[#2C2C54] hover:bg-[#2C2C54] hover:text-white transition-all text-center"
                     >
                       Read Our Reviews
                     </a>
@@ -581,7 +583,7 @@ export default function OurosStoriesAndPress({
                 type="button"
                 onClick={() => scrollReviews(-1)}
                 aria-label="Previous review"
-                className="hidden lg:flex absolute -left-4 top-1/2 -translate-y-1/2 z-10 h-8 w-8 items-center justify-center rounded-full bg-white shadow-md text-[#2c2c54] hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
+                className="hidden lg:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 h-8 w-8 items-center justify-center rounded-full bg-white shadow-md text-[#2c2c54] hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
               >
                 <svg width="11" height="17" viewBox="0 0 11 17" fill="none">
                   <path
@@ -604,7 +606,7 @@ export default function OurosStoriesAndPress({
                   return (
                     <div
                       key={rev.id || rev.name}
-                      className="shrink-0 w-[85%] sm:w-[48%] lg:w-[33.3333%] snap-start bg-white px-5 py-[22px] border-r border-[#E5E5E5] flex flex-col justify-between"
+                      className="shrink-0 w-full sm:w-1/2 lg:w-1/3 snap-start bg-white px-5 py-[22px] sm:border-r border-[#E5E5E5] flex flex-col justify-between"
                     >
                       <div>
                         <div className="h-[24px] flex items-center justify-between gap-2">
@@ -710,6 +712,44 @@ export default function OurosStoriesAndPress({
                   />
                 </svg>
               </button>
+
+              {/* Mobile / Tablet Review Navigation Controls */}
+              {displayedReviews.length > 1 && (
+                <div className="flex lg:hidden items-center justify-center gap-3 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => scrollReviews(-1)}
+                    aria-label="Previous review"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-[#dcd8ea] shadow-xs text-[#2c2c54] active:scale-95 transition cursor-pointer"
+                  >
+                    <svg width="9" height="14" viewBox="0 0 11 17" fill="none">
+                      <path
+                        d="M9 1.5L2 8.5L9 15.5"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollReviews(1)}
+                    aria-label="Next review"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-[#dcd8ea] shadow-xs text-[#2c2c54] active:scale-95 transition cursor-pointer"
+                  >
+                    <svg width="9" height="14" viewBox="0 0 11 17" fill="none">
+                      <path
+                        d="M2 1.5L9 8.5L2 15.5"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -718,16 +758,16 @@ export default function OurosStoriesAndPress({
       {/* 3. "Feel the Love by Happy Clients" Gallery */}
       {showHappyClients && clientGalleryItems.length > 0 && (
         <section className="bg-white py-[35px] sm:py-[50px] lg:py-[60px]">
-          <h2 className="fc-tenor text-center text-[20px] sm:text-[30px] lg:text-[32px] font-medium uppercase tracking-[0.02em] text-black mb-7 sm:mb-[40px] px-4">
+          <h2 className="fc-tenor text-center text-[20px] sm:text-[30px] lg:text-[32px] font-medium uppercase tracking-[0.02em] text-black mb-6 sm:mb-[40px] px-4">
             Feel the Love by Happy Clients
           </h2>
 
-          <div className="relative flex items-center gap-2">
+          <div className="relative flex items-center">
             <button
               type="button"
               onClick={() => scrollGallery(-1)}
               aria-label="Previous client photos"
-              className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-md text-black hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
+              className="flex absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-10 h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white/95 shadow-md text-black hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
             >
               <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
                 <path
@@ -739,7 +779,7 @@ export default function OurosStoriesAndPress({
 
             <div
               ref={galleryTrackRef}
-              className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory no-scrollbar w-full px-2"
+              className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory no-scrollbar w-full px-3 sm:px-5"
             >
               {clientGalleryItems.map((item) => {
                 const imgEl = (
@@ -750,6 +790,8 @@ export default function OurosStoriesAndPress({
                     className="w-full aspect-[4/5] object-cover block transition-transform duration-500 hover:scale-[1.03]"
                   />
                 );
+                const cardClass =
+                  'shrink-0 w-[calc((100%-10px)/2)] sm:w-[calc((100%-20px)/3)] lg:w-[calc((100%-40px)/5)] snap-start overflow-hidden block';
 
                 if (item.linkUrl) {
                   const isExternal = /^https?:\/\//i.test(item.linkUrl);
@@ -759,7 +801,7 @@ export default function OurosStoriesAndPress({
                       href={item.linkUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 w-[68%] sm:w-[44%] lg:w-[20%] snap-start overflow-hidden block"
+                      className={cardClass}
                     >
                       {imgEl}
                     </a>
@@ -768,7 +810,7 @@ export default function OurosStoriesAndPress({
                       key={item.id}
                       to={item.linkUrl.startsWith('/') ? item.linkUrl : `/${item.linkUrl}`}
                       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                      className="shrink-0 w-[68%] sm:w-[44%] lg:w-[20%] snap-start overflow-hidden block"
+                      className={cardClass}
                     >
                       {imgEl}
                     </Link>
@@ -778,7 +820,7 @@ export default function OurosStoriesAndPress({
                 return (
                   <div
                     key={item.id}
-                    className="shrink-0 w-[68%] sm:w-[44%] lg:w-[20%] snap-start overflow-hidden"
+                    className={cardClass}
                   >
                     {imgEl}
                   </div>
@@ -790,7 +832,7 @@ export default function OurosStoriesAndPress({
               type="button"
               onClick={() => scrollGallery(1)}
               aria-label="Next client photos"
-              className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-md text-black hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
+              className="flex absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-10 h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white/95 shadow-md text-black hover:bg-[#2c2c54] hover:text-white transition cursor-pointer"
             >
               <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
                 <path

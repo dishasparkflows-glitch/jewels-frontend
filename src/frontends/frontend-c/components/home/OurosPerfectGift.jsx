@@ -10,13 +10,13 @@ export default function OurosPerfectGift() {
   return (
     <section className="w-full bg-white overflow-x-clip">
       {/* Heading */}
-      <div className="text-center px-4 mb-5 sm:mb-[30px] lg:mb-[40px]">
-        <h2 className="fc-tenor text-[26px] sm:text-[30px] lg:text-[32px] font-normal uppercase tracking-[2px] leading-tight text-[#0a0a0a] mb-2">
+      <div className="text-center px-4 sm:px-6 mb-5 sm:mb-[30px] lg:mb-[40px]">
+        <h2 className="fc-tenor text-[24px] sm:text-[30px] lg:text-[32px] font-normal uppercase tracking-[2px] leading-tight text-[#0a0a0a] mb-2">
           The Perfect Gift
         </h2>
-        <span className="text-[13px] sm:text-[18px] text-[#0a0a0a]/80 tracking-[1px]">
+        <p className="max-w-2xl mx-auto text-[13px] sm:text-[16px] lg:text-[18px] text-[#0a0a0a]/80 tracking-[0.5px] sm:tracking-[1px] leading-relaxed">
           Because Every Special Moment Deserves to Shine.
-        </span>
+        </p>
       </div>
 
       {/* Full-Bleed Art Banner with 3 Gift Links */}

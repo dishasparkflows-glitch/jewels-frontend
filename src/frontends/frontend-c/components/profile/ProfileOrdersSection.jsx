@@ -366,9 +366,9 @@ export default function ProfileOrdersSection({
                     return (
                       <div
                         key={item._id || idx}
-                        className="py-3.5 sm:py-4 flex items-start justify-between gap-4"
+                        className="py-3.5 sm:py-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-4"
                       >
-                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                        <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
                           <div className="h-16 w-16 sm:h-[74px] sm:w-[74px] shrink-0 overflow-hidden rounded-xl border border-[#eceaf6] bg-[#faf9ff] p-1.5 flex items-center justify-center">
                             {productLink ? (
                               <Link
@@ -459,7 +459,7 @@ export default function ProfileOrdersSection({
                           </div>
                         </div>
 
-                        <div className="shrink-0 text-right leading-tight pt-0.5">
+                        <div className="self-end sm:self-auto shrink-0 text-right leading-tight pt-0.5">
                           <span className="block text-[10.5px] text-[#5a527a]">Item Price</span>
                           <span className="text-xs sm:text-sm font-bold text-[#2c2c54] tabular-nums">
                             {formatInrExact(itemPrice)}
@@ -557,7 +557,7 @@ export default function ProfileOrdersSection({
             of <span className="font-semibold text-[#2c2c54]">{totalDocs}</span> orders
           </p>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
             <button
               type="button"
               onClick={() => onPageChange(orderPage - 1)}

@@ -323,7 +323,7 @@ export default function Wishlist({ storeSettings }) {
                         {title}
                       </Link>
                       {salePrice > 0 && (
-                        <div className="mt-1 flex items-center gap-2">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="text-xs sm:text-sm font-semibold text-[#2c2c54]">
                             {formatInr(salePrice)}
                           </span>

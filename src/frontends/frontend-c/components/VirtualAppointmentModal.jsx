@@ -210,12 +210,12 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label="Schedule a virtual appointment"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#140e33]/45 p-3 sm:p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-[#140e33]/45 p-3 sm:p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[440px] max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto sm:overflow-visible rounded-2xl sm:rounded-3xl border border-[#eceaf6] bg-white p-4 sm:p-6 text-[#2c2c54] shadow-2xl"
+        className="relative my-auto w-full max-w-[440px] rounded-2xl sm:rounded-3xl border border-[#eceaf6] bg-white p-4 sm:p-6 text-[#2c2c54] shadow-2xl"
       >
         <button
           type="button"

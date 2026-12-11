@@ -142,9 +142,9 @@ export default function OrderSuccess({ storeSettings }) {
                       return (
                         <div
                           key={idx}
-                          className="flex items-center justify-between gap-3.5 rounded-xl border border-[#efecf7] bg-[#fcfbfe] p-3"
+                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3.5 rounded-xl border border-[#efecf7] bg-[#fcfbfe] p-3"
                         >
-                          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
                             <div className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-xl border border-[#eae5f5] bg-white p-1.5 flex items-center justify-center">
                               {imageUrl ? (
                                 <img
@@ -176,7 +176,7 @@ export default function OrderSuccess({ storeSettings }) {
                             </div>
                           </div>
 
-                          <span className="shrink-0 text-xs sm:text-[13px] font-bold text-[#1e153a] tabular-nums">
+                          <span className="self-end sm:self-auto shrink-0 text-xs sm:text-[13px] font-bold text-[#1e153a] tabular-nums">
                             {formatInrExact(
                               item.totalItemPrice || Number(item.price) * Number(item.quantity || 1)
                             )}
