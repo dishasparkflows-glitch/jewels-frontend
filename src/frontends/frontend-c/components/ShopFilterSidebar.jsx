@@ -82,15 +82,35 @@ function FilterGroup({ title, children, defaultOpen = false }) {
   );
 }
 
+const ID_FILTER_KEYS = new Set([
+  'gemstoneShape',
+  'gemstone',
+  'diamondType',
+  'diamondShape',
+  'shape',
+  'diamondColor',
+  'color',
+  'diamondClarity',
+  'clarity',
+  'collection',
+]);
+
+function getFilterOptionValue(filterKey, opt) {
+  if (ID_FILTER_KEYS.has(filterKey)) {
+    return opt._id ? String(opt._id) : '';
+  }
+  return opt.value || opt.name || opt._id;
+}
+
 function FilterOptionsList({ filter, isOptionSelected, handleToggleOption }) {
   const [searchTerm, setSearchTerm] = useState('');
 
   const selectedOptions = useMemo(
     () =>
       filter.options.filter((opt) => {
-        const optVal = opt.value || opt.name || opt._id;
+        const optVal = getFilterOptionValue(filter.key, opt);
         const optName = opt.name || opt.value || opt._id;
-        return isOptionSelected(filter.key, optVal, optName);
+        return isOptionSelected(filter.key, optVal, optName, opt._id);
       }),
     [filter, isOptionSelected]
   );
@@ -116,13 +136,13 @@ function FilterOptionsList({ filter, isOptionSelected, handleToggleOption }) {
       {selectedOptions.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pb-1">
           {selectedOptions.map((opt) => {
-            const optVal = opt.value || opt.name || opt._id;
+            const optVal = getFilterOptionValue(filter.key, opt);
             const optName = opt.name || opt.value || opt._id;
             return (
               <button
                 key={opt._id || optVal}
                 type="button"
-                onClick={() => handleToggleOption(filter.key, optVal, optName)}
+                onClick={() => handleToggleOption(filter.key, optVal, optName, opt._id)}
                 className="inline-flex items-center gap-1 rounded-full border border-[#dcd7f3] bg-[#f4f2ff] px-2.5 py-1 text-[11px] font-medium text-[#2c2c54] hover:bg-[#f2f0fa] transition cursor-pointer"
                 title={`Remove ${optName}`}
               >
@@ -167,15 +187,15 @@ function FilterOptionsList({ filter, isOptionSelected, handleToggleOption }) {
           <p className="py-1.5 text-xs italic text-[#8d86aa]">No matches found</p>
         ) : (
           displayedOptions.map((opt) => {
-            const optVal = opt.value || opt.name || opt._id;
+            const optVal = getFilterOptionValue(filter.key, opt);
             const optName = opt.name || opt.value || opt._id;
-            const isChecked = isOptionSelected(filter.key, optVal, optName);
+            const isChecked = isOptionSelected(filter.key, optVal, optName, opt._id);
 
             return (
               <ThemeCheckbox
                 key={opt._id || optVal}
                 checked={isChecked}
-                onChange={() => handleToggleOption(filter.key, optVal, optName)}
+                onChange={() => handleToggleOption(filter.key, optVal, optName, opt._id)}
                 count={opt.count}
                 labelContent={
                   <>
@@ -297,12 +317,13 @@ export default function ShopFilterSidebar({
     );
   };
 
-  const isOptionSelected = (filterKey, optionValue, optionName) => {
+  const isOptionSelected = (filterKey, optionValue, optionName, optionId) => {
     if (filterKey === 'category') {
       const activeCat = (params.get('category') || currentCategoryParam || '').toLowerCase();
       return (
         activeCat === String(optionValue || '').toLowerCase() ||
-        activeCat === String(optionName || '').toLowerCase()
+        activeCat === String(optionName || '').toLowerCase() ||
+        (optionId ? activeCat === String(optionId).toLowerCase() : false)
       );
     }
     const rawVal = params.get(filterKey) || '';
@@ -310,27 +331,36 @@ export default function ShopFilterSidebar({
     const parts = rawVal.split(',').map((s) => s.trim().toLowerCase());
     return (
       parts.includes(String(optionValue).toLowerCase()) ||
-      parts.includes(String(optionName).toLowerCase())
+      parts.includes(String(optionName).toLowerCase()) ||
+      (optionId ? parts.includes(String(optionId).toLowerCase()) : false)
     );
   };
 
-  const handleToggleOption = (filterKey, optionValue, optionName) => {
-    const val = optionValue || optionName;
+  const handleToggleOption = (filterKey, optionValue, optionName, optionId) => {
+    const val = ID_FILTER_KEYS.has(filterKey)
+      ? String(optionId || optionValue || '')
+      : optionValue || optionName;
+    if (!val) return;
     if (filterKey === 'category') {
       const current = (params.get('category') || currentCategoryParam || '').toLowerCase();
       const isCurrent =
         current === String(val || '').toLowerCase() ||
-        current === String(optionName || '').toLowerCase();
+        current === String(optionName || '').toLowerCase() ||
+        (optionId ? current === String(optionId).toLowerCase() : false);
       onFilterChange('category', isCurrent ? '' : val, true);
       return;
     }
 
     const rawVal = params.get(filterKey) || '';
     const parts = rawVal ? rawVal.split(',').map((s) => s.trim()).filter(Boolean) : [];
-    const lowerVal = String(val).toLowerCase();
-    const existingIdx = parts.findIndex((p) => p.toLowerCase() === lowerVal);
+    const matchTargets = new Set(
+      [val, optionName, optionId]
+        .filter(Boolean)
+        .map((item) => String(item).toLowerCase())
+    );
+    const existingIdx = parts.findIndex((p) => matchTargets.has(p.toLowerCase()));
     const nextParts =
-      existingIdx >= 0 ? parts.filter((_, idx) => idx !== existingIdx) : [...parts, val];
+      existingIdx >= 0 ? parts.filter((p) => !matchTargets.has(p.toLowerCase())) : [...parts, val];
     onFilterChange(filterKey, nextParts.join(','));
   };
 

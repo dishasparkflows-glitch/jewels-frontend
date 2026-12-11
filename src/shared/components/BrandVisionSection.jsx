@@ -1,53 +1,67 @@
-const BRAND_VISION_FONT_MAP = {
-  adelia: "'Adelia', 'Great Vibes', cursive",
-  'great-vibes': "'Great Vibes', cursive",
-  'alex-brush': "'Alex Brush', cursive",
-  allura: "'Allura', cursive",
-  parisienne: "'Parisienne', cursive",
-  sacramento: "'Sacramento', cursive",
-  'pinyon-script': "'Pinyon Script', cursive",
-  'dancing-script': "'Dancing Script', cursive",
-  pacifico: "'Pacifico', cursive",
-  satisfy: "'Satisfy', cursive",
-  tangerine: "'Tangerine', cursive",
-  playfair: "'Playfair Display', Georgia, serif",
-  cormorant: "'Cormorant Garamond', Georgia, serif",
-  cinzel: "'Cinzel', Georgia, serif",
-  'cinzel-decorative': "'Cinzel Decorative', Georgia, serif",
-  'bodoni-moda': "'Bodoni Moda', Georgia, serif",
-  'dm-serif': "'DM Serif Display', Georgia, serif",
-  'eb-garamond': "'EB Garamond', Georgia, serif",
-  lora: "'Lora', Georgia, serif",
-  merriweather: "'Merriweather', Georgia, serif",
-  'libre-baskerville': "'Libre Baskerville', Georgia, serif",
-  prata: "'Prata', Georgia, serif",
-  marcellus: "'Marcellus', Georgia, serif",
-  unna: "'Unna', Georgia, serif",
-  italiana: "'Italiana', Georgia, serif",
-  poppins: "'Poppins', sans-serif",
-  montserrat: "'Montserrat', sans-serif",
-  tenor: "'Tenor Sans', 'Playfair Display', sans-serif",
-  mulish: "'Mulish', 'Poppins', sans-serif",
-  'plus-jakarta': "'Plus Jakarta Sans', sans-serif",
-  inter: "'Inter', sans-serif",
-  lato: "'Lato', sans-serif",
-  raleway: "'Raleway', sans-serif",
-  jost: "'Jost', sans-serif",
-  'dm-sans': "'DM Sans', sans-serif",
-  josefin: "'Josefin Sans', sans-serif",
-  nunito: "'Nunito Sans', sans-serif",
-  'open-sans': "'Open Sans', sans-serif",
-  roboto: "'Roboto', sans-serif",
-  oswald: "'Oswald', sans-serif",
-  inherit: 'inherit',
-};
+import { useMemo } from 'react';
+import FontPicker from 'react-fontpicker-ts';
 
-const DEFAULT_TITLE = 'Your Vision. Our Craftsmanship';
-const DEFAULT_DESCRIPTION =
-  'At Ouros Jewels, We Offer Beautifully Crafted Fine Jewelry That Blends Timeless Elegance With Modern Sophistication. Each Piece Is Designed With Care To Mark Life\u2019s Special Occasions And Become Part Of Your Story.';
+const CUSTOM_LOCAL_FONTS = [
+  {
+    name: 'Adelia',
+    category: 'handwriting',
+    sane: 'adelia',
+    cased: 'Adelia',
+    variants: ['0,400'],
+    isLocal: true,
+  },
+];
+
+const IGNORED_FONT_NAMES = new Set([
+  '',
+  'inherit',
+  'initial',
+  'unset',
+  'default',
+  'sans-serif',
+  'serif',
+  'cursive',
+  'monospace',
+  'fantasy',
+  'system-ui',
+  '-apple-system',
+  'georgia',
+  'arial',
+  'times new roman',
+  'adelia',
+]);
+
+function resolveFontCss(fontFamily = '') {
+  const clean = typeof fontFamily === 'string' ? fontFamily.trim() : '';
+  if (!clean || clean === 'inherit') return undefined;
+  if (clean.toLowerCase() === 'adelia') return "'Adelia', 'Great Vibes', cursive";
+  if (/[,']/g.test(clean)) return clean;
+  return `'${clean}', sans-serif`;
+}
+
+function extractGoogleFonts(titleStyle, descriptionStyle, safeTitle, safeDescription) {
+  const names = new Set();
+  const addCandidate = (raw) => {
+    const clean = typeof raw === 'string' ? raw.replace(/['"]/g, '').split(',')[0].trim() : '';
+    if (!clean || IGNORED_FONT_NAMES.has(clean.toLowerCase())) return;
+    names.add(clean);
+  };
+
+  addCandidate(titleStyle?.fontFamily);
+  addCandidate(descriptionStyle?.fontFamily);
+
+  const html = `${safeTitle || ''} ${safeDescription || ''}`;
+  const rx = /font-family\s*:\s*([^;"]+)/gi;
+  let match;
+  while ((match = rx.exec(html)) !== null) {
+    addCandidate(match[1]);
+  }
+
+  return Array.from(names);
+}
 
 const DEFAULT_TITLE_STYLE = {
-  fontFamily: 'adelia',
+  fontFamily: 'Adelia',
   fontSize: 28,
   fontWeight: '400',
   fontStyle: 'normal',
@@ -167,7 +181,7 @@ function buildResponsiveBlockStyle(styleCfg = {}, fallback = {}, minMobileRatio 
   const minPx = Math.max(11, Math.round(maxPx * minMobileRatio));
   const vwFactor = Number(((maxPx - minPx) / 9.5).toFixed(2));
   return {
-    fontFamily: BRAND_VISION_FONT_MAP[merged.fontFamily] || undefined,
+    fontFamily: resolveFontCss(merged.fontFamily),
     fontSize: `clamp(${minPx}px, ${minPx}px + ${vwFactor}vw, ${maxPx}px)`,
     fontWeight: merged.fontWeight || fallback.fontWeight,
     fontStyle: merged.fontStyle || 'normal',
@@ -185,18 +199,25 @@ export default function BrandVisionSection({
   sectionClassName = 'bg-white pt-[30px] pb-[20px] sm:pt-[40px] sm:pb-[30px] lg:pt-[54px] lg:pb-[32px]',
 }) {
   const bv = storeSettings?.brandVision || {};
-  if (bv.isEnabled === false) return null;
-  if (requireTemplateOptIn && bv.showOnAllTemplates !== true) return null;
+  const isDisabled = bv.isEnabled === false || (requireTemplateOptIn && bv.showOnAllTemplates !== true);
 
-  const rawTitle = typeof bv.title === 'string' ? bv.title : DEFAULT_TITLE;
-  const rawDescription =
-    typeof bv.description === 'string' ? bv.description : DEFAULT_DESCRIPTION;
+  const rawTitle = typeof bv.title === 'string' ? bv.title : '';
+  const rawDescription = typeof bv.description === 'string' ? bv.description : '';
 
-  const safeTitle = sanitizeFormattedHtml(rawTitle);
-  const safeDescription = sanitizeFormattedHtml(rawDescription);
+  const safeTitle = useMemo(() => sanitizeFormattedHtml(rawTitle), [rawTitle]);
+  const safeDescription = useMemo(() => sanitizeFormattedHtml(rawDescription), [rawDescription]);
 
-  const showTitle = hasVisibleHtmlText(safeTitle);
-  const showDesc = hasVisibleHtmlText(safeDescription);
+  const showTitle = !isDisabled && hasVisibleHtmlText(safeTitle);
+  const showDesc = !isDisabled && hasVisibleHtmlText(safeDescription);
+
+  const fontsToLoad = useMemo(
+    () =>
+      !showTitle && !showDesc
+        ? []
+        : extractGoogleFonts(bv.titleStyle, bv.descriptionStyle, safeTitle, safeDescription),
+    [showTitle, showDesc, bv.titleStyle, bv.descriptionStyle, safeTitle, safeDescription]
+  );
+
   if (!showTitle && !showDesc) return null;
 
   const titleStyle = buildResponsiveBlockStyle(bv.titleStyle, DEFAULT_TITLE_STYLE, 0.54);
@@ -208,6 +229,9 @@ export default function BrandVisionSection({
 
   return (
     <section className={sectionClassName}>
+      {fontsToLoad.length > 0 && (
+        <FontPicker loaderOnly loadFonts={fontsToLoad} localFonts={CUSTOM_LOCAL_FONTS} />
+      )}
       <div className="mx-auto max-w-[1100px] px-4 sm:px-10">
         {showTitle && (
           <h2

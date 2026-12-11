@@ -1,84 +1,19 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
-const STUD_SHAPES = [
-  {
-    name: 'Round',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/Round_5260dfed-1b11-4795-afaf-86b29d729ffe.webp?v=1791019532&width=200',
-    to: '/shop?search=round%20stud',
-  },
-  {
-    name: 'Asscher',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/Asscher_77d1bb28-0361-468b-b163-5a7aeb4245fd.webp?v=1791019562&width=200',
-    to: '/shop?search=asscher%20stud',
-  },
-  {
-    name: 'Princess',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/Princess_5769855a-ad7f-4a77-abff-bb84b314df20.webp?v=1791019615&width=200',
-    to: '/shop?search=princess%20stud',
-  },
-  {
-    name: 'Emerald',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/Emerald_550075c0-1ce2-4e34-86a9-eb65375a3ab5.webp?v=1791019643&width=200',
-    to: '/shop?search=emerald%20stud',
-  },
-  {
-    name: 'Oval',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/0b0ad7ac0e1b3ff8a23798d97271b2309849fa91_1.png?v=1786444942&width=200',
-    to: '/shop?search=oval%20stud',
-  },
-  {
-    name: 'Marquise',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/c6d866e92d13808913b0023d85d0568852a13994_1.png?v=1786445051&width=200',
-    to: '/shop?search=marquise%20stud',
-  },
-  {
-    name: 'Pear',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/41e1a64dda880a2f7f0d55bb66fc7611bdd69a6b_1.png?v=1786445080&width=200',
-    to: '/shop?search=pear%20stud',
-  },
-  {
-    name: 'Radiant',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/f6075584e718c6877821ea82f9ba13b2e8be95ef_1.png?v=1786445109&width=200',
-    to: '/shop?search=radiant%20stud',
-  },
-  {
-    name: 'Cushion',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/84e63d350e21aea505804cdac0a9afb85b3f7d54_1.png?v=1786445149&width=200',
-    to: '/shop?search=cushion%20stud',
-    gridColClass: 'col-start-2',
-  },
-  {
-    name: 'Heart',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/af22b9d2186c2f8513cd8bda1bcfd4a8cc8cd09f.png?v=1786445178&width=200',
-    to: '/shop?search=heart%20stud',
-    gridColClass: 'col-start-3',
-  },
-];
-
 export default function OurosCustomizedStuds({ gemstoneShapes = [] }) {
   const shapes = useMemo(() => {
     const rawList = Array.isArray(gemstoneShapes)
-      ? gemstoneShapes.filter((s) => s && (s.image?.url || typeof s.image === 'string') && s.name)
+      ? gemstoneShapes.filter(
+          (s) => s && s._id && (s.image?.url || typeof s.image === 'string') && s.name
+        )
       : [];
-
-    if (rawList.length === 0) return STUD_SHAPES;
 
     const total = rawList.length;
     const remainder = total % 4;
     return rawList.map((s, idx) => {
-      const imageUrl = typeof s.image === 'string' ? s.image : s.image?.url || '';
-      const paramVal = s.code || s.name;
+      const imageUrl = typeof s.image === 'string' ? s.image : s.image.url;
+      const shapeId = String(s._id);
       let gridColClass = '';
       if (remainder === 2) {
         if (idx === total - 2) gridColClass = 'col-start-2';
@@ -87,14 +22,16 @@ export default function OurosCustomizedStuds({ gemstoneShapes = [] }) {
         gridColClass = 'col-start-2';
       }
       return {
-        key: String(s._id || s.code || s.name),
+        key: shapeId,
         name: s.name,
         image: imageUrl,
-        to: `/shop?gemstoneShape=${encodeURIComponent(paramVal)}`,
+        to: `/shop?gemstoneShape=${encodeURIComponent(shapeId)}`,
         gridColClass,
       };
     });
   }, [gemstoneShapes]);
+
+  if (shapes.length === 0) return null;
 
   return (
     <section className="w-full bg-white">

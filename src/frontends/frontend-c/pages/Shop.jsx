@@ -429,10 +429,28 @@ export default function Shop({ storeSettings }) {
   MULTI_FILTER_KEYS.forEach((key) => {
     const raw = params.get(key) || '';
     if (!raw) return;
+    const filterGroup = dynamicFilters.find((f) => f.key === key);
+    const groupOptions = Array.isArray(filterGroup?.options) ? filterGroup.options : [];
+    const extraOptions =
+      key === 'gemstoneShape' && Array.isArray(bootstrapData?.gemstoneShapes)
+        ? bootstrapData.gemstoneShapes
+        : key === 'gemstone' && Array.isArray(bootstrapData?.gemstoneTypes)
+          ? bootstrapData.gemstoneTypes
+          : [];
+    const allOptions = [...groupOptions, ...extraOptions];
     const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
     parts.forEach((val) => {
+      const lowerVal = val.toLowerCase();
+      const matchedOpt = allOptions.find(
+        (opt) =>
+          String(opt._id || '').toLowerCase() === lowerVal ||
+          String(opt.value || '').toLowerCase() === lowerVal ||
+          String(opt.code || '').toLowerCase() === lowerVal ||
+          String(opt.name || '').toLowerCase() === lowerVal
+      );
+      const displayVal = matchedOpt?.name || matchedOpt?.title || val;
       activeChips.push({
-        label: key === 'birthMonth' ? `Birthstone: ${val}` : val,
+        label: key === 'birthMonth' ? `Birthstone: ${displayVal}` : displayVal,
         onRemove: () =>
           updateFilters({ [key]: parts.filter((p) => p !== val).join(',') }),
       });
