@@ -84,17 +84,28 @@ const ResolverLoader = () => (
 );
 
 export default function FrontendResolver() {
+  const initialBootstrap = useMemo(() => commonAPI.getCachedBootstrap(), []);
   const [previewKey, setPreviewKey] = useState(() => getPreviewOverride());
   const [selectedKey, setSelectedKey] = useState(() => {
+    const remoteKey = pickExistingKey(initialBootstrap?.settings?.selectedFrontend);
+    if (remoteKey) return remoteKey;
     const cached = getCachedFrontendKey();
     return cached ? pickExistingKey(cached) : null;
   });
-  const [storeSettings, setStoreSettings] = useState(null);
-  const [bootstrapData, setBootstrapData] = useState(null);
+  const [storeSettings, setStoreSettings] = useState(() => initialBootstrap?.settings || null);
+  const [bootstrapData, setBootstrapData] = useState(() => initialBootstrap);
   const [bootstrapped, setBootstrapped] = useState(() =>
-    Boolean(FORCED_FRONTEND_KEY || getPreviewOverride() || getCachedFrontendKey())
+    Boolean(
+      FORCED_FRONTEND_KEY ||
+        getPreviewOverride() ||
+        getCachedFrontendKey() ||
+        initialBootstrap?.settings
+    )
   );
-  const revisionRef = useRef(0);
+  const revisionRef = useRef(
+    typeof initialBootstrap?.revision === 'number' ? initialBootstrap.revision : null
+  );
+  const lastRevisionCheckAtRef = useRef(0);
 
   useEffect(() => {
     let mounted = true;
@@ -116,37 +127,53 @@ export default function FrontendResolver() {
       }
     };
 
-    commonAPI
-      .getBootstrap()
-      .then((res) => applyBootstrap(res?.data?.data))
-      .catch(() => {
-        if (mounted && !selectedKey) {
-          setSelectedKey(pickExistingKey(DEFAULT_FRONTEND_KEY));
-        }
-      })
-      .finally(() => {
-        if (mounted) setBootstrapped(true);
-      });
+    const fetchBootstrap = ({ fresh = false } = {}) =>
+      commonAPI
+        .getBootstrap(fresh ? { fresh: true } : undefined)
+        .then((res) => applyBootstrap(res?.data?.data))
+        .catch(() => {
+          if (mounted && !selectedKey) {
+            setSelectedKey(pickExistingKey(DEFAULT_FRONTEND_KEY));
+          }
+        })
+        .finally(() => {
+          if (mounted) setBootstrapped(true);
+        });
 
-    const checkRevision = async () => {
+    const checkRevision = async ({ force = false } = {}) => {
+      const now = Date.now();
+      if (!force && now - lastRevisionCheckAtRef.current < 15_000) {
+        return;
+      }
+      lastRevisionCheckAtRef.current = now;
       try {
         const res = await commonAPI.getRevision();
         const remoteRev = res?.data?.data?.revision;
         if (typeof remoteRev === 'number' && remoteRev !== revisionRef.current) {
-          const fresh = await commonAPI.getBootstrap({ fresh: true });
-          applyBootstrap(fresh?.data?.data);
+          await fetchBootstrap({ fresh: true });
         }
       } catch {
         // Ignore background ping error
       }
     };
 
-    window.addEventListener('focus', checkRevision);
-    const timer = window.setInterval(checkRevision, 60_000);
+    if (initialBootstrap) {
+      // Stale-while-revalidate: render cached bootstrap immediately and only fetch /common/bootstrap if revision changed
+      checkRevision({ force: true });
+    } else {
+      fetchBootstrap();
+    }
+
+    const onFocus = () => {
+      checkRevision();
+    };
+
+    window.addEventListener('focus', onFocus);
+    const timer = window.setInterval(() => checkRevision({ force: true }), 60_000);
 
     return () => {
       mounted = false;
-      window.removeEventListener('focus', checkRevision);
+      window.removeEventListener('focus', onFocus);
       window.clearInterval(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -71,9 +71,43 @@ export const settingsAPI = {
 };
 
 // ─── Common Storefront Bootstrap (Navigation, Settings, Announcement, WebsiteConfig) ───
+const BOOTSTRAP_CACHE_STORAGE_KEY = 'bootstrap_cache_v2';
 let bootstrapRequest = null;
 
+function readCachedBootstrap() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(BOOTSTRAP_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.revision !== 'number' ||
+      !parsed.settings ||
+      !Array.isArray(parsed.categories) ||
+      !Array.isArray(parsed.currencies) ||
+      !Array.isArray(parsed.stores)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedBootstrap(data) {
+  if (typeof window === 'undefined' || !data || typeof data !== 'object') return;
+  try {
+    window.localStorage.setItem(BOOTSTRAP_CACHE_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore quota or storage errors
+  }
+}
+
 export const commonAPI = {
+  getCachedBootstrap: readCachedBootstrap,
   getBootstrap: (options = {}) => {
     if (options?.fresh) {
       bootstrapRequest = null;
@@ -81,16 +115,29 @@ export const commonAPI = {
       categoryRequestCache.delete('lookup:{"status":"active"}');
       categoryRequestCache.delete('lookup:{}');
       storesLookupCache.delete('{}');
+    } else if (!bootstrapRequest) {
+      const cached = readCachedBootstrap();
+      if (cached) {
+        bootstrapRequest = Promise.resolve({
+          data: { success: true, data: cached },
+        });
+        return bootstrapRequest;
+      }
     }
+
     if (!bootstrapRequest) {
-      const req = (options?.fresh ? api.get('/common/bootstrap') : getOnce('/common/bootstrap')).catch(
-        (error) => {
+      const req = (options?.fresh ? api.get('/common/bootstrap') : getOnce('/common/bootstrap'))
+        .then((res) => {
+          const data = res?.data?.data;
+          if (data) writeCachedBootstrap(data);
+          return res;
+        })
+        .catch((error) => {
           if (bootstrapRequest === req) {
             bootstrapRequest = null;
           }
           throw error;
-        }
-      );
+        });
       bootstrapRequest = req;
     }
     return bootstrapRequest;

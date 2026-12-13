@@ -107,10 +107,10 @@ export function StoreSettingsProvider({ children }) {
     }
   }, [applyBootstrapData]);
 
-  // Initial load: always fetch fresh from backend
+  // Initial load: reuse cached/SWR bootstrap if revision is unchanged
   useEffect(() => {
     let mounted = true;
-    commonAPI.getBootstrap({ fresh: true })
+    commonAPI.getBootstrap()
       .then((res) => {
         if (!mounted) return;
         const data = res?.data?.data;
