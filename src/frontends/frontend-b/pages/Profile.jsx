@@ -26,7 +26,8 @@ import {
   wishlistAPI,
 } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
-import ReturnRequestModal, { getReturnStatusMeta } from '../../../shared/components/ReturnRequestModal';
+import ReturnRequestModal from '../../../shared/components/ReturnRequestModal';
+import { getReturnStatusMeta } from '../../../shared/utils/returnStatus';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import {

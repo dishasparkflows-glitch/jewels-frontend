@@ -18,7 +18,7 @@ import {
 import { reviewsAPI } from '../../../../shared/api/services';
 import { extractCartItemSpecs, formatInrExact } from '../../../../shared/utils/cartSpecs';
 import { getOrderItemProductPath } from '../../../../shared/utils/media';
-import { getReturnStatusMeta } from '../../../../shared/components/ReturnRequestModal';
+import { getReturnStatusMeta } from '../../../../shared/utils/returnStatus';
 import {
   formatOrderDateTime,
   getStatusBadgeMeta,

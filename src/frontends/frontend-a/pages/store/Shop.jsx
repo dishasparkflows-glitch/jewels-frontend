@@ -11,7 +11,11 @@ import FilterSidebar from '../../components/product/FilterSidebar';
 import Dropdown from '../../components/common/Dropdown';
 import LuxuryDivider from '../../components/common/LuxuryDivider';
 import ShopCatalogLoader, { ShopRefetchOverlay } from '../../../../shared/components/ShopCatalogLoader';
-import { categoriesAPI, productsAPI, diamondsAPI, bannersAPI, couponsAPI } from '../../../../shared/api/services';
+import { categoriesAPI, filtersAPI, productsAPI, diamondsAPI, bannersAPI, couponsAPI } from '../../../../shared/api/services';
+import {
+  extractFilterBundle,
+  resolveStorefrontFiltersForCategory,
+} from '../../../../shared/utils/storefrontFilters';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import {
@@ -25,7 +29,8 @@ export default function Shop({ defaultCategory = '' }) {
   const [params, setParams] = useSearchParams();
 
   const [categories, setCategories] = useState([]);
-  const [dynamicFilters, setDynamicFilters] = useState([]);
+  const [filterBundle, setFilterBundle] = useState({ filters: [], categoryCounts: null, isScopedResponse: false });
+  const [diamondMasters, setDiamondMasters] = useState(null);
   const [loadingFilters, setLoadingFilters] = useState(false);
 
   const [products, setProducts] = useState([]);
@@ -260,114 +265,17 @@ export default function Shop({ defaultCategory = '' }) {
     return () => { current = false; };
   }, [retry]);
 
-  // 2. Fetch Category-Specific Filters Dynamically (plus Diamond Attributes for Diamond category)
+  // 2. Fetch storefront filters once (all categories bundled & cached)
   useEffect(() => {
-    if (!navigationReady) return;
+    if (!navigationReady) return undefined;
     let current = true;
-    if (!dynamicFilters.length) {
-      setLoadingFilters(true);
-    }
-    const featCatId = featuredData?.categoryId?._id || featuredData?.categoryId;
-    const catQuery = categoryId || featCatId || (isDiamondCategory ? categoryParam : '');
+    setLoadingFilters((prev) => prev || filterBundle.filters.length === 0);
 
-    const requests = [
-      api.get('/filters', { params: catQuery ? { category: catQuery } : {} }),
-      ...(isDiamondCategory ? [diamondsAPI.getMasters().catch(() => null)] : []),
-    ];
-
-    Promise.all(requests)
-      .then(([res, attrRes]) => {
+    filtersAPI
+      .getStorefront()
+      .then((res) => {
         if (!current) return;
-        const data = res.data?.data;
-        let filterList = Array.isArray(data) ? data : (data?.filters || []);
-
-        if (isDiamondCategory && attrRes?.data?.data) {
-          const attrs = attrRes.data.data;
-          const existingKeys = new Set(filterList.map((f) => f.key));
-          const extraDiamondFilters = [];
-
-          if (!existingKeys.has('price')) {
-            extraDiamondFilters.push({ id: 'price', key: 'price', title: 'Price Range', type: 'range', enabled: true });
-          }
-          if (!existingKeys.has('diamondType') && Array.isArray(attrs.diamondTypes) && attrs.diamondTypes.length > 0) {
-            extraDiamondFilters.push({
-              id: 'diamondType',
-              key: 'diamondType',
-              title: 'Diamond Type',
-              type: 'checkbox',
-              enabled: true,
-              options: attrs.diamondTypes.map((o) => ({ _id: o._id, name: o.name, value: o.name })),
-            });
-          }
-          if (!existingKeys.has('diamondShape') && !existingKeys.has('shape') && Array.isArray(attrs.diamondShapes) && attrs.diamondShapes.length > 0) {
-            extraDiamondFilters.push({
-              id: 'diamondShape',
-              key: 'diamondShape',
-              title: 'Shape',
-              type: 'checkbox',
-              enabled: true,
-              options: attrs.diamondShapes.map((o) => ({ _id: o._id, name: o.name, value: o.name })),
-            });
-          }
-          if (!existingKeys.has('diamondColor') && !existingKeys.has('color') && Array.isArray(attrs.diamondColors) && attrs.diamondColors.length > 0) {
-            extraDiamondFilters.push({
-              id: 'diamondColor',
-              key: 'diamondColor',
-              title: 'Color',
-              type: 'checkbox',
-              enabled: true,
-              options: attrs.diamondColors.map((o) => ({ _id: o._id, name: o.name, value: o.name })),
-            });
-          }
-          if (!existingKeys.has('clarity') && !existingKeys.has('diamondClarity') && Array.isArray(attrs.diamondClarities) && attrs.diamondClarities.length > 0) {
-            extraDiamondFilters.push({
-              id: 'clarity',
-              key: 'clarity',
-              title: 'Clarity',
-              type: 'checkbox',
-              enabled: true,
-              options: attrs.diamondClarities.map((o) => ({ _id: o._id, name: o.name, value: o.name })),
-            });
-          }
-
-          if (extraDiamondFilters.length > 0) {
-            filterList = [...filterList, ...extraDiamondFilters];
-          }
-        }
-
-        setDynamicFilters(filterList);
-
-        // When switching category, prune incompatible filter keys from URL params
-        if (catQuery && filterList.length > 0) {
-          const validKeys = new Set([
-            'featured',
-            'title',
-            'category',
-            'menuItem',
-            'promoBanner',
-            'search',
-            'sort',
-            'page',
-            'limit',
-            'minPrice',
-            'maxPrice',
-            'priceRanges',
-            'birthMonth',
-            ...(isDiamondCategory ? ['diamondType', 'diamondShape', 'shape', 'diamondColor', 'color', 'diamondClarity', 'clarity', 'carat'] : []),
-            ...filterList.map((f) => f.key),
-          ]);
-          const next = new URLSearchParams(params);
-          let changed = false;
-          for (const key of Array.from(next.keys())) {
-            if (!validKeys.has(key)) {
-              next.delete(key);
-              changed = true;
-            }
-          }
-          if (changed) {
-            setParams(next, { replace: true });
-          }
-        }
+        setFilterBundle(extractFilterBundle(res, false));
       })
       .catch((err) => {
         console.error('Failed to load category filters:', err);
@@ -376,8 +284,127 @@ export default function Shop({ defaultCategory = '' }) {
         if (current) setLoadingFilters(false);
       });
 
-    return () => { current = false; };
-  }, [navigationReady, categoryParam, categoryId, featuredData, isDiamondCategory]);
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigationReady]);
+
+  // Fetch diamond attribute masters only when viewing Diamond category
+  useEffect(() => {
+    if (!navigationReady || !isDiamondCategory) return undefined;
+    let current = true;
+    diamondsAPI
+      .getMasters()
+      .then((res) => {
+        if (!current) return;
+        setDiamondMasters(res?.data?.data || null);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [navigationReady, isDiamondCategory]);
+
+  const featCatId = featuredData?.categoryId?._id || featuredData?.categoryId;
+  const catQuery = categoryId || featCatId || (isDiamondCategory ? categoryParam : '');
+
+  const dynamicFilters = useMemo(() => {
+    let filterList = resolveStorefrontFiltersForCategory(
+      filterBundle,
+      categoryId || featCatId || '',
+      category?.slug || categoryParam
+    );
+
+    if (isDiamondCategory && diamondMasters) {
+      const existingKeys = new Set(filterList.map((f) => f.key));
+      const extraDiamondFilters = [];
+
+      if (!existingKeys.has('price')) {
+        extraDiamondFilters.push({ id: 'price', key: 'price', title: 'Price Range', type: 'range', enabled: true });
+      }
+      if (!existingKeys.has('diamondType') && Array.isArray(diamondMasters.diamondTypes) && diamondMasters.diamondTypes.length > 0) {
+        extraDiamondFilters.push({
+          id: 'diamondType',
+          key: 'diamondType',
+          title: 'Diamond Type',
+          type: 'checkbox',
+          enabled: true,
+          options: diamondMasters.diamondTypes.map((o) => ({ _id: o._id, name: o.name, value: o.name })),
+        });
+      }
+      if (!existingKeys.has('diamondShape') && !existingKeys.has('shape') && Array.isArray(diamondMasters.diamondShapes) && diamondMasters.diamondShapes.length > 0) {
+        extraDiamondFilters.push({
+          id: 'diamondShape',
+          key: 'diamondShape',
+          title: 'Shape',
+          type: 'checkbox',
+          enabled: true,
+          options: diamondMasters.diamondShapes.map((o) => ({ _id: o._id, name: o.name, value: o.name })),
+        });
+      }
+      if (!existingKeys.has('diamondColor') && !existingKeys.has('color') && Array.isArray(diamondMasters.diamondColors) && diamondMasters.diamondColors.length > 0) {
+        extraDiamondFilters.push({
+          id: 'diamondColor',
+          key: 'diamondColor',
+          title: 'Color',
+          type: 'checkbox',
+          enabled: true,
+          options: diamondMasters.diamondColors.map((o) => ({ _id: o._id, name: o.name, value: o.name })),
+        });
+      }
+      if (!existingKeys.has('clarity') && !existingKeys.has('diamondClarity') && Array.isArray(diamondMasters.diamondClarities) && diamondMasters.diamondClarities.length > 0) {
+        extraDiamondFilters.push({
+          id: 'clarity',
+          key: 'clarity',
+          title: 'Clarity',
+          type: 'checkbox',
+          enabled: true,
+          options: diamondMasters.diamondClarities.map((o) => ({ _id: o._id, name: o.name, value: o.name })),
+        });
+      }
+
+      if (extraDiamondFilters.length > 0) {
+        filterList = [...filterList, ...extraDiamondFilters];
+      }
+    }
+
+    return filterList;
+  }, [filterBundle, categoryId, featCatId, category?.slug, categoryParam, isDiamondCategory, diamondMasters]);
+
+  // When switching category, prune incompatible filter keys from URL params
+  useEffect(() => {
+    if (!catQuery || dynamicFilters.length === 0) return;
+    const validKeys = new Set([
+      'featured',
+      'title',
+      'category',
+      'menuItem',
+      'promoBanner',
+      'search',
+      'sort',
+      'page',
+      'limit',
+      'minPrice',
+      'maxPrice',
+      'priceRanges',
+      'birthMonth',
+      ...(isDiamondCategory ? ['diamondType', 'diamondShape', 'shape', 'diamondColor', 'color', 'diamondClarity', 'clarity', 'carat'] : []),
+      ...dynamicFilters.map((f) => f.key),
+    ]);
+    const next = new URLSearchParams(params);
+    let changed = false;
+    for (const key of Array.from(next.keys())) {
+      if (!validKeys.has(key)) {
+        next.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) {
+      setParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catQuery, isDiamondCategory, dynamicFilters]);
 
   // 3. Fetch Products uniformly from the Product Table (including Loose Diamonds)
   useEffect(() => {
@@ -396,7 +423,6 @@ export default function Shop({ defaultCategory = '' }) {
       page,
       limit,
       sort,
-      includeFacets: true,
       includeGroups: true,
     };
     if (isDiamondCategory) query.productType = 'diamond';

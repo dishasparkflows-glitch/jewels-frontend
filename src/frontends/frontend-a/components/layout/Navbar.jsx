@@ -6,8 +6,7 @@ import { useWishlist } from '../../contexts/WishlistContext';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import MegaMenuNav from './MegaMenuNav';
-import { getOnce } from '../../../../shared/api/axios';
-import { productsAPI } from '../../../../shared/api/services';
+import { categoriesAPI, productsAPI } from '../../../../shared/api/services';
 import { formatProductPrice } from '../../utils/productCard';
 import { getImageUrl } from '../../utils/imageUrl';
 import {
@@ -366,7 +365,8 @@ const Navbar = () => {
 
     let active = true;
     setNavigationError(false);
-    getOnce('/categories/navigation')
+    categoriesAPI
+      .getNavigation()
       .then((response) => {
         if (!active) return;
         applyNav(response.data?.data || []);

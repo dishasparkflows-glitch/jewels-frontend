@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { getOnce } from '../../../../shared/api/axios';
+import { categoriesAPI } from '../../../../shared/api/services';
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import {
   HiOutlinePhone,
@@ -86,7 +86,8 @@ const Footer = () => {
       return;
     }
     let active = true;
-    getOnce('/categories/navigation')
+    categoriesAPI
+      .getNavigation()
       .then((res) => {
         if (!active) return;
         const list = Array.isArray(res?.data?.data)

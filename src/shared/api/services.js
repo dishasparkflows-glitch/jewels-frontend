@@ -71,12 +71,29 @@ export const settingsAPI = {
 };
 
 // ─── Common Storefront Bootstrap (Navigation, Settings, Announcement, WebsiteConfig) ───
+let bootstrapRequest = null;
+
 export const commonAPI = {
   getBootstrap: (options = {}) => {
     if (options?.fresh) {
-      return api.get('/common/bootstrap');
+      bootstrapRequest = null;
+      categoryRequestCache.delete('navigation');
+      categoryRequestCache.delete('lookup:{"status":"active"}');
+      categoryRequestCache.delete('lookup:{}');
+      storesLookupCache.delete('{}');
     }
-    return getOnce('/common/bootstrap');
+    if (!bootstrapRequest) {
+      const req = (options?.fresh ? api.get('/common/bootstrap') : getOnce('/common/bootstrap')).catch(
+        (error) => {
+          if (bootstrapRequest === req) {
+            bootstrapRequest = null;
+          }
+          throw error;
+        }
+      );
+      bootstrapRequest = req;
+    }
+    return bootstrapRequest;
   },
   getRevision: () => api.get('/common/revision'),
 };
@@ -109,14 +126,89 @@ function getCachedCategoryRequest(cacheKey, fetcher, options = {}) {
 
 export const categoriesAPI = {
   getNavigation: (options = {}) =>
-    getCachedCategoryRequest('navigation', () => getOnce('/categories/navigation'), options),
-  getAll: (params) => getOnce('/categories', { params }),
-  getLookup: (params = {}, options = {}) =>
     getCachedCategoryRequest(
-      `lookup:${JSON.stringify(params || {})}`,
-      () => getOnce('/categories/lookup', { params }),
+      'navigation',
+      () => {
+        if (options?.fresh) {
+          return api.get('/categories/navigation');
+        }
+        return commonAPI
+          .getBootstrap()
+          .then((res) => {
+            const cats = res?.data?.data?.categories;
+            if (Array.isArray(cats) && cats.length > 0) {
+              return { ...res, data: { ...res.data, data: cats } };
+            }
+            return getOnce('/categories/navigation');
+          })
+          .catch(() => getOnce('/categories/navigation'));
+      },
       options
     ),
+  getAll: (params) => getOnce('/categories', { params }),
+  getLookup: (params = {}, options = {}) => {
+    const normalizedKeys = Object.keys(params || {}).filter(
+      (k) => params[k] !== undefined && params[k] !== ''
+    );
+    const canUseBootstrap =
+      !options?.fresh &&
+      (normalizedKeys.length === 0 ||
+        (normalizedKeys.length === 1 && normalizedKeys[0] === 'status' && params.status === 'active'));
+    return getCachedCategoryRequest(
+      `lookup:${JSON.stringify(params || {})}`,
+      () => {
+        if (canUseBootstrap) {
+          return commonAPI
+            .getBootstrap()
+            .then((res) => {
+              const cats = res?.data?.data?.categories;
+              if (Array.isArray(cats) && cats.length > 0) {
+                return { ...res, data: { ...res.data, data: cats } };
+              }
+              return getOnce('/categories/lookup', { params });
+            })
+            .catch(() => getOnce('/categories/lookup', { params }));
+        }
+        return getOnce('/categories/lookup', { params });
+      },
+      options
+    );
+  },
+};
+
+// ─── Storefront Filters ───────────────────────────
+const storefrontFiltersCache = new Map();
+
+export const filtersAPI = {
+  getStorefront: (params = {}, options = {}) => {
+    const category = params?.category ? String(params.category) : '';
+    const menuItem = params?.menuItem ? String(params.menuItem) : '';
+    const isAllCategoriesBundle = !category && !menuItem;
+    const cacheKey = isAllCategoriesBundle
+      ? 'all-categories'
+      : JSON.stringify({ category, menuItem });
+    const requestParams = isAllCategoriesBundle
+      ? { includeAllCategories: true }
+      : {
+          ...(category ? { category } : {}),
+          ...(menuItem ? { menuItem } : {}),
+        };
+
+    if (options?.fresh) {
+      storefrontFiltersCache.delete(cacheKey);
+    }
+    if (!storefrontFiltersCache.has(cacheKey)) {
+      const req = getOnce('/filters', { params: requestParams }).catch((error) => {
+        storefrontFiltersCache.delete(cacheKey);
+        throw error;
+      });
+      storefrontFiltersCache.set(cacheKey, req);
+    }
+    return storefrontFiltersCache.get(cacheKey);
+  },
+  clearCache: () => {
+    storefrontFiltersCache.clear();
+  },
 };
 
 export const sizesAPI = {
@@ -125,7 +217,29 @@ export const sizesAPI = {
 
 // ─── Currencies ───────────────────────────────────
 export const currenciesAPI = {
-  getLookup: (params) => getOnce('/currencies/lookup', { params }),
+  getLookup: (params, options = {}) => {
+    const hasParams = params && Object.keys(params).length > 0;
+    if (!hasParams && !options?.fresh) {
+      return commonAPI
+        .getBootstrap()
+        .then((res) => {
+          const currencies = res?.data?.data?.currencies;
+          if (Array.isArray(currencies) && currencies.length > 0) {
+            return {
+              ...res,
+              data: {
+                ...res.data,
+                data: currencies,
+                defaultCurrency: res?.data?.data?.defaultCurrency,
+              },
+            };
+          }
+          return getOnce('/currencies/lookup', { params });
+        })
+        .catch(() => getOnce('/currencies/lookup', { params }));
+    }
+    return getOnce('/currencies/lookup', { params });
+  },
 };
 
 // ─── Coupons ───────────────────────────────────────
@@ -455,12 +569,29 @@ const storesStatesCache = new Map();
 export const storesAPI = {
   getAll: (params) => getOnce('/stores', { params }),
   getLookup: (params = {}, options = {}) => {
+    const normalizedKeys = Object.keys(params || {}).filter(
+      (k) => params[k] !== undefined && params[k] !== ''
+    );
+    const canUseBootstrap = !options?.fresh && normalizedKeys.length === 0;
     const key = JSON.stringify(params || {});
     if (options?.fresh) {
       storesLookupCache.delete(key);
     }
     if (!storesLookupCache.has(key)) {
-      const req = getOnce('/stores/lookup', { params }).catch((error) => {
+      const fetcher = canUseBootstrap
+        ? () =>
+            commonAPI
+              .getBootstrap()
+              .then((res) => {
+                const stores = res?.data?.data?.stores;
+                if (Array.isArray(stores)) {
+                  return { ...res, data: { ...res.data, data: stores } };
+                }
+                return getOnce('/stores/lookup', { params });
+              })
+              .catch(() => getOnce('/stores/lookup', { params }))
+        : () => getOnce('/stores/lookup', { params });
+      const req = fetcher().catch((error) => {
         storesLookupCache.delete(key);
         throw error;
       });

@@ -8,8 +8,11 @@ import {
   HiOutlineChevronRight,
   HiOutlineX,
 } from 'react-icons/hi';
-import api from '../../../shared/api/axios';
-import { categoriesAPI, productsAPI } from '../../../shared/api/services';
+import { categoriesAPI, filtersAPI, productsAPI } from '../../../shared/api/services';
+import {
+  extractFilterBundle,
+  resolveStorefrontFiltersForCategory,
+} from '../../../shared/utils/storefrontFilters';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { useBootstrapData } from '../contexts/BootstrapContext';
 import {
@@ -71,7 +74,7 @@ export default function Shop({ storeSettings }) {
 
   const [categories, setCategories] = useState([]);
   const [navigationReady, setNavigationReady] = useState(false);
-  const [dynamicFilters, setDynamicFilters] = useState([]);
+  const [filterBundle, setFilterBundle] = useState({ filters: [], categoryCounts: null, isScopedResponse: false });
   const [loadingFilters, setLoadingFilters] = useState(false);
 
   const [products, setProducts] = useState([]);
@@ -177,55 +180,28 @@ export default function Shop({ storeSettings }) {
     };
   }, [view]);
 
-  // 2. Fetch category-specific filters from /api/filters
+  const scopedFilterCategoryId = menuItem ? categoryId : '';
+
+  // 2. Fetch storefront filters once (all categories bundled & cached; scoped only for menuItem)
   useEffect(() => {
     if (!navigationReady || ['custom', 'account', 'wishlist', 'cart'].includes(view)) {
       return undefined;
     }
     let active = true;
     setLoadingFilters(true);
-    const filterParams = {
-      ...(categoryId ? { category: categoryId } : {}),
-      ...(menuItem ? { menuItem } : {}),
-    };
-    api
-      .get('/filters', { params: filterParams })
+    const isScoped = Boolean(menuItem);
+    const filterParams = isScoped
+      ? { ...(scopedFilterCategoryId ? { category: scopedFilterCategoryId } : {}), menuItem }
+      : {};
+
+    filtersAPI
+      .getStorefront(filterParams)
       .then((res) => {
         if (!active) return;
-        const data = res?.data?.data;
-        const filterList = Array.isArray(data) ? data : data?.filters || [];
-        setDynamicFilters(Array.isArray(filterList) ? filterList : []);
-
-        if (categoryId && filterList.length > 0) {
-          const validKeys = new Set([
-            'featured',
-            'title',
-            'category',
-            'menuItem',
-            'promoBanner',
-            'search',
-            'sort',
-            'page',
-            'limit',
-            'minPrice',
-            'maxPrice',
-            'priceRanges',
-            'birthMonth',
-            ...filterList.map((f) => f.key),
-          ]);
-          const next = new URLSearchParams(params);
-          let changed = false;
-          for (const key of Array.from(next.keys())) {
-            if (!validKeys.has(key)) {
-              next.delete(key);
-              changed = true;
-            }
-          }
-          if (changed) setParams(next, { replace: true });
-        }
+        setFilterBundle(extractFilterBundle(res, isScoped));
       })
       .catch(() => {
-        if (active) setDynamicFilters([]);
+        if (active) setFilterBundle({ filters: [], categoryCounts: null, isScopedResponse: false });
       })
       .finally(() => {
         if (active) setLoadingFilters(false);
@@ -234,8 +210,43 @@ export default function Shop({ storeSettings }) {
     return () => {
       active = false;
     };
+  }, [navigationReady, scopedFilterCategoryId, menuItem, view]);
+
+  const dynamicFilters = useMemo(
+    () => resolveStorefrontFiltersForCategory(filterBundle, categoryId, category?.slug || categoryParam),
+    [filterBundle, categoryId, category?.slug, categoryParam]
+  );
+
+  // Prune incompatible filter keys from URL params when category changes
+  useEffect(() => {
+    if (!categoryId || dynamicFilters.length === 0) return;
+    const validKeys = new Set([
+      'featured',
+      'title',
+      'category',
+      'menuItem',
+      'promoBanner',
+      'search',
+      'sort',
+      'page',
+      'limit',
+      'minPrice',
+      'maxPrice',
+      'priceRanges',
+      'birthMonth',
+      ...dynamicFilters.map((f) => f.key),
+    ]);
+    const next = new URLSearchParams(params);
+    let changed = false;
+    for (const key of Array.from(next.keys())) {
+      if (!validKeys.has(key)) {
+        next.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) setParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigationReady, categoryId, menuItem, view]);
+  }, [categoryId, dynamicFilters]);
 
   // 3. Fetch filtered & sorted products
   useEffect(() => {
@@ -251,7 +262,6 @@ export default function Shop({ storeSettings }) {
       page,
       limit,
       sort,
-      includeFacets: true,
       includeGroups: true,
     };
     if (featuredParam) query.featured = featuredParam;
