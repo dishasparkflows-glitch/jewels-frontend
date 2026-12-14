@@ -26,6 +26,7 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
   const [homeProducts, setHomeProducts] = useState([]);
   const [loadingHomeProducts, setLoadingHomeProducts] = useState(true);
   const [collectionBanners, setCollectionBanners] = useState([]);
+  const [showcaseBanners, setShowcaseBanners] = useState([]);
   const [customizeBanner, setCustomizeBanner] = useState(null);
 
   const categories = Array.isArray(bootstrapData?.categories)
@@ -81,6 +82,11 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
           .filter((b) => b?.type === 'collectionbanner')
           .sort((a, b) => Number(a.display?.order ?? 0) - Number(b.display?.order ?? 0));
         setCollectionBanners(sorted);
+
+        const showcases = list
+          .filter((b) => b?.type === 'showcasebanner')
+          .sort((a, b) => Number(a.display?.order ?? 0) - Number(b.display?.order ?? 0));
+        setShowcaseBanners(showcases);
         const custom = list.find((b) => b?.type === 'customizebanner' && b?.image?.url);
         setCustomizeBanner(custom || null);
       })
@@ -120,7 +126,7 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
         <OurosGemstoneShowcase gemstoneTypes={gemstoneTypes} />
 
         {/* 6. Diamond Cut Interactive Tabs (Brilliant, Old, Antique, Matching Pair, Color) */}
-        <OurosDiamondCuts />
+        <OurosDiamondCuts showcaseBanners={showcaseBanners} />
 
         {/* 7. Customize Banner & Custom Request Drawer */}
         <OurosCustomAtelier banner={customizeBanner} />

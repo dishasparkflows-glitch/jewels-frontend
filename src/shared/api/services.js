@@ -224,6 +224,7 @@ export const categoriesAPI = {
 };
 
 // ─── Storefront Filters ───────────────────────────
+const STOREFRONT_FILTERS_TTL_MS = 15_000;
 const storefrontFiltersCache = new Map();
 
 export const filtersAPI = {
@@ -241,17 +242,21 @@ export const filtersAPI = {
           ...(menuItem ? { menuItem } : {}),
         };
 
-    if (options?.fresh) {
+    const cached = storefrontFiltersCache.get(cacheKey);
+    if (options?.fresh || (cached && Date.now() >= cached.expiresAt)) {
       storefrontFiltersCache.delete(cacheKey);
     }
     if (!storefrontFiltersCache.has(cacheKey)) {
-      const req = getOnce('/filters', { params: requestParams }).catch((error) => {
+      const request = getOnce('/filters', { params: requestParams }).catch((error) => {
         storefrontFiltersCache.delete(cacheKey);
         throw error;
       });
-      storefrontFiltersCache.set(cacheKey, req);
+      storefrontFiltersCache.set(cacheKey, {
+        expiresAt: Date.now() + STOREFRONT_FILTERS_TTL_MS,
+        request,
+      });
     }
-    return storefrontFiltersCache.get(cacheKey);
+    return storefrontFiltersCache.get(cacheKey).request;
   },
   clearCache: () => {
     storefrontFiltersCache.clear();
