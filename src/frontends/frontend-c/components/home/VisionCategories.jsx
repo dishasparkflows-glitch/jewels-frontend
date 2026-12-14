@@ -2,51 +2,13 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import BrandVisionSection from '../../../../shared/components/BrandVisionSection';
 
-const OUROS_CATEGORIES = [
-  {
-    id: 'engagement-rings',
-    name: 'Engagement Rings',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/Rectangle_13_1.png?v=1785926657&width=500',
-    to: '/shop?search=engagement%20ring',
-  },
-  {
-    id: 'bracelets',
-    name: 'Bracelets',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/image_1_8e09ee03-8cd8-4fcb-9cab-368af53661d7.png?v=1785926658&width=500',
-    to: '/shop?search=bracelet',
-  },
-  {
-    id: 'earrings',
-    name: 'Earrings',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/image_3_a174154e-63ff-439a-8d6a-e7946d9ee813.png?v=1785926657&width=500',
-    to: '/shop?search=earring',
-  },
-  {
-    id: 'necklaces',
-    name: 'Necklaces',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/image_4.png?v=1785926658&width=500',
-    to: '/shop?search=necklace',
-  },
-  {
-    id: 'eternity-bands',
-    name: 'Eternity Bands',
-    image:
-      'https://www.ourosjewels.com/cdn/shop/files/image_2_bda0ad0e-76c2-451e-9e1c-5a08a080eacd.png?v=1785926658&width=500',
-    to: '/shop?search=eternity%20band',
-  },
-];
-
-export default function OurosVisionCategories({ categories = [], storeSettings = {} }) {
+export default function VisionCategories({ categories = [], storeSettings = {} }) {
   const trackRef = useRef(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
 
   const displayCategories = useMemo(() => {
-    const mapped = (Array.isArray(categories) ? categories : [])
+    return (Array.isArray(categories) ? categories : [])
       .filter((c) => c && c.name)
       .map((c) => ({
         id: String(c._id || c.slug || c.name),
@@ -55,8 +17,6 @@ export default function OurosVisionCategories({ categories = [], storeSettings =
         to: `/shop?category=${encodeURIComponent(c.slug || c.name)}`,
       }))
       .filter((c) => Boolean(c.image));
-
-    return mapped.length > 0 ? mapped : OUROS_CATEGORIES;
   }, [categories]);
 
   const gridColsClass =
@@ -82,11 +42,12 @@ export default function OurosVisionCategories({ categories = [], storeSettings =
 
   return (
     <>
-      {/* 1. Dynamic Tagline Section ("Your Vision. Our Craftsmanship") */}
+      {/* 1. Dynamic Tagline Section */}
       <BrandVisionSection storeSettings={storeSettings} />
 
-      {/* 2. Dynamic Category Cards */}
-      <section className="bg-white mx-auto max-w-[1920px] px-0 md:px-[35px] pt-[10px] md:pt-[40px] pb-6 md:pb-10">
+      {/* 2. Dynamic Category Cards (API only) */}
+      {displayCategories.length > 0 && (
+        <section className="bg-white mx-auto max-w-[1920px] px-0 md:px-[35px] pt-[10px] md:pt-[40px] pb-6 md:pb-10">
         <div className="relative overflow-hidden">
           <div
             ref={trackRef}
@@ -159,7 +120,8 @@ export default function OurosVisionCategories({ categories = [], storeSettings =
             </button>
           )}
         </div>
-      </section>
+        </section>
+      )}
     </>
   );
 }

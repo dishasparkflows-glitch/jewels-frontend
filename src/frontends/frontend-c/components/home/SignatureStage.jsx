@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import CollectionBannerLayout from '../../../../shared/components/CollectionBannerLayout';
 import { buildCollectionTileCtaLabel, buildCollectionTileLink } from '../../../../shared/utils/bannerLinks';
 
-export default function OurosSignatureStage({ collectionBanners = [] }) {
+export default function SignatureStage({ collectionBanners = [] }) {
   const configuredBanners = (Array.isArray(collectionBanners) ? collectionBanners : [])
     .map((banner) => {
       const tiles = (banner.collectionImages || [])
@@ -51,6 +51,6 @@ export default function OurosSignatureStage({ collectionBanners = [] }) {
   );
 }
 
-OurosSignatureStage.propTypes = {
+SignatureStage.propTypes = {
   collectionBanners: PropTypes.array,
 };

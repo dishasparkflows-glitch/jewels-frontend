@@ -10,129 +10,6 @@ function normalizeExternalUrl(rawUrl) {
   return `https://${trimmed}`;
 }
 
-const PRESS_LOGOS = [
-  {
-    name: 'Forbes',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Forbes_240x.png?v=1791203126',
-    href: 'https://forbes.com.mx/patrocinado-cinco-marcas-de-joyeria-con-diamantes-y-piezas-accesibles-para-2026/',
-  },
-  {
-    name: 'New York Post',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/New_York_Post_240x.png?v=1791203187',
-    href: 'https://nypost.com/contributor-content/cant-afford-a-10k-ring-these-affordable-engagement-ring-brands-look-just-as-good/',
-  },
-  {
-    name: 'ELLE',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/ELLE_240x.png?v=1791203294',
-    href: 'https://www.ellecanada.com/vip/elle-extra/ouros-jewels-just-earned-a-place-in-every-fashion-insiders-jewellery-box',
-  },
-  {
-    name: 'Marie Claire',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Marie_Claire_240x.png?v=1791203338',
-    href: 'https://www.marieclaire.co.uk/fashion/shopping/mc-fashion-team-payday-picks',
-  },
-  {
-    name: 'Who What Wear',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Who_What_Wear_240x.png?v=1791203375',
-    href: 'https://www.whowhatwear.com/easy-winter-outfits-uk',
-  },
-  {
-    name: 'Wonderwall',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Wonderwall_240x.png?v=1791203404',
-    href: 'https://www.wonderwall.com/news/jewelry-that-went-viral-pieces-that-defined-award-season-fashion-911350.article',
-  },
-  {
-    name: 'Hollywood Life',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Hollywood_Life_240x.png?v=1791203429',
-    href: 'https://hollywoodlife.com/2025/11/05/red-carpet-look-with-ouros-jewels/',
-  },
-  {
-    name: 'The Independent',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/The_Independent_240x.png?v=1791203488',
-    href: 'https://www.independent.co.uk/extras/indybest/fashion-beauty/womens-accessories/how-affordable-jewellery-brands-changed-everyday-diamond-style-b2980635.html',
-  },
-  {
-    name: 'Los Angeles Times',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Cos_Angeles_Cimes_240x.png?v=1791203557',
-    href: 'https://www.latimes.com/b2b/consumer-goods-retail/story/2026-05-07/gold-prices-vs-platinum-value-comparison',
-  },
-  {
-    name: 'Bustle',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Bustle_240x.png?v=1791203584',
-    href: 'https://www.bustle.com/shopping/5-jewelry-pieces-from-ouros-jewels-to-manifest-main-character-energy',
-  },
-  {
-    name: 'Flaunt',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Flaunt_240x.png?v=1791203612',
-    href: 'https://www.flaunt.com/post/three-jewelry-brands-redefining-accessible-luxury',
-  },
-  {
-    name: 'Life & Style',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Life_Style_240x.png?v=1791203640',
-    href: 'https://www.lifeandstylemag.com/contributors/minimalist-jewelry-celebrity-trend/',
-  },
-  {
-    name: 'The Standard',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/The_Standard_240x.png?v=1791203687',
-    href: 'https://www.standard.co.uk/lifestyle/timeless-jewellery-staples-b1279910.html',
-  },
-  {
-    name: 'TheStreet',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/The_Street_240x.png?v=1791203709',
-    href: 'https://www.thestreet.com/crypto/newsroom/changing-economics-of-diamond-jewelry',
-  },
-  {
-    name: 'Gigwise',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Gigwise_240x.png?v=1791203748',
-    href: 'https://www.gigwise.com/ouros-jewels-redefining-fine-jewelry-with-lab-grown-diamonds/',
-  },
-  {
-    name: 'Radar',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Radar_240x.png?v=1791203770',
-    href: 'https://radaronline.com/p/everyones-switching-to-lab-grown-diamonds/',
-  },
-  {
-    name: 'USA Today',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/USA_Today_240x.png?v=1791203802',
-    href: 'https://www.usatoday.com/press-release/story/24088/online-jewelry-retailers-respond-to-rising-made-to-order-demand/',
-  },
-  {
-    name: "Woman's World",
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Womans_World_240x.png?v=1791203830',
-    href: 'https://www.womansworld.com/contributors/jewelry-trends-women-over-40',
-  },
-  {
-    name: 'Morningstar',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Morningstar_240x.png?v=1791203884',
-    href: 'https://www.morningstar.com/news/accesswire/1166867msn/us-based-lab-grown-diamond-retailer-ouros-jewels-expands-to-the-uae',
-  },
-  {
-    name: 'Khaleej Times',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Khaleej_Cimes_240x.png?v=1791203913',
-    href: 'https://www.khaleejtimes.com/kt-network/jewellery-brands-signal-expansion-across-the-uae-and-gcc-markets',
-  },
-  {
-    name: 'Reuters',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Reuters_240x.png?v=1791203945',
-    href: 'https://www.reuters.com/press-releases/pricing-discipline-online-sales-jewelry-retailers-economic-strain-2026-01-03/',
-  },
-  {
-    name: 'Gulf News',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Wonderwall-1_240x.png?v=1791203972',
-    href: 'https://gulfnews.com/friday/us-based-lab-grown-diamond-retailer-ouros-jewels-expands-to-the-uae-1.500460922',
-  },
-  {
-    name: 'Business Insider',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/Business_Insider_240x.png?v=1791204005',
-    href: 'https://markets.businessinsider.com/news/stocks/ouros-jewels-leads-global-labgrown-diamond-revolution-with-sustainable-jewelry-and-strategic-expansion-1034763905',
-  },
-  {
-    name: 'The Jerusalem Post',
-    logo: 'https://www.ourosjewels.com/cdn/shop/files/The_Jerusalem_Post_240x.png?v=1791204048',
-    href: 'https://www.jpost.com/consumerism/article-879506',
-  },
-];
-
 const GOOGLE_ICON =
   'https://cdn.shopify.com/s/files/1/0527/7669/8040/files/logos_google.png?v=1790921703';
 const TRUSTPILOT_ICON =
@@ -141,93 +18,6 @@ const GOOGLE_WORDMARK =
   'https://cdn.shopify.com/s/files/1/0527/7669/8040/files/Google_2015_logo.svg_1.png?v=1779279334';
 const TRUSTPILOT_WORDMARK =
   'https://cdn.shopify.com/s/files/1/0527/7669/8040/files/Trustpilot_Logo__2022_.svg_1.png?v=1779279335';
-
-const OUROS_REVIEWS = [
-  {
-    platform: 'Google',
-    initials: 'C.',
-    name: 'C. Lor',
-    quote:
-      "Bought this as a surprise for my mom! Can't wait to give it to her! It's very pretty, sparkly, and exactly what I asked for. Just a lovely company and great customer service.",
-  },
-  {
-    platform: 'Trustpilot',
-    initials: 'KE',
-    name: 'Kelly V',
-    quote:
-      'Obsessed with ouros jewels! Been buying my jewelry with them for years and been nothing but excellent customer service and amazing prices and quality diamonds.',
-  },
-  {
-    platform: 'Google',
-    initials: 'ME',
-    name: 'Merry Gibson',
-    quote:
-      'I have ordered two rings from Ouros Jewels (see below) and both are absolutely stunning! I was pleased by the excellent customer service as well as the beautiful end product. Vijay was a delight to work with and I will definitely do business with him again.',
-  },
-  {
-    platform: 'Trustpilot',
-    initials: 'CH',
-    name: 'chris crawford',
-    quote:
-      'Customer service is top notch, very attentive, all documentation is in order, igl certs are real. Price is good for custom build. I’m extremely happy with quality',
-  },
-  {
-    platform: 'Google',
-    initials: 'KI',
-    name: 'Kimberly Arcoleo',
-    quote:
-      "Vijay and his team did an outstanding job on my new emerald and diamond ring!!! Great communication during the design process and he even remade my ring because he wasn't happy with the quality of the first one. I will definitely purchase more items from his store!!",
-  },
-  {
-    platform: 'Trustpilot',
-    initials: 'DE',
-    name: 'Denise Cwik',
-    quote:
-      'Simply beautiful piece, constructed in a timely manner with constant notes keeping me informed on the entire process. Very comforting to receive such personal care and attention.',
-  },
-  {
-    platform: 'Google',
-    initials: 'ZA',
-    name: 'Zamarade Y',
-    quote:
-      'I ordered a custom ring from Ouros. It was beautifully done. Looks gorgeous. Very pleased with Vijay and team. This is my 2nd item from them and both times the process was easy. I will be going back for other pieces to Ouros.',
-  },
-  {
-    platform: 'Trustpilot',
-    initials: 'KI',
-    name: 'Kim Vaughan',
-    quote:
-      'Customer service from beginning to end was fantastic. The product is better than expected. In fact I put the earrings in my ears and have not taken them out.',
-  },
-];
-
-const HAPPY_CLIENT_IMAGES = [
-  'https://www.ourosjewels.com/cdn/shop/files/50.jpg?v=1791010545&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/49.jpg?v=1791010481&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/48.jpg?v=1791010461&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/47.jpg?v=1791010440&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/46.jpg?v=1791010416&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/45.jpg?v=1791010393&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/44.jpg?v=1791010376&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/43.jpg?v=1791010359&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/42.jpg?v=1791010345&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/41.jpg?v=1791010329&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/40.jpg?v=1791010273&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/39.jpg?v=1791010257&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/38.jpg?v=1791010235&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/37.jpg?v=1791010195&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/36.jpg?v=1791010179&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/35.jpg?v=1791010161&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/34.jpg?v=1791010146&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/33.jpg?v=1791010131&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/32.jpg?v=1791010116&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/31.jpg?v=1791010095&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/30.jpg?v=1791010074&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/29.jpg?v=1791010060&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/28.jpg?v=1791010046&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/27.jpg?v=1791010029&width=600',
-  'https://www.ourosjewels.com/cdn/shop/files/26.jpg?v=1791010016&width=600',
-];
 
 function getReviewerInitials(name = '') {
   const parts = String(name || '')
@@ -239,7 +29,7 @@ function getReviewerInitials(name = '') {
   return `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
 }
 
-export default function OurosStoriesAndPress({
+export default function StoriesAndPress({
   storeSettings = {},
   featuredIn = [],
   happyClients = [],
@@ -265,13 +55,12 @@ export default function OurosStoriesAndPress({
         href: normalizeExternalUrl(item.linkUrl),
       }));
 
-    const source = dbLogos.length > 0 ? dbLogos : PRESS_LOGOS;
-    if (source.length === 0) return [];
+    if (dbLogos.length === 0) return [];
 
     // Ensure a single half of the marquee is wide enough for large viewports
-    const baseTrack = [...source];
+    const baseTrack = [...dbLogos];
     while (baseTrack.length < 12) {
-      baseTrack.push(...source);
+      baseTrack.push(...dbLogos);
     }
     return [...baseTrack, ...baseTrack];
   }, [featuredIn]);
@@ -347,28 +136,25 @@ export default function OurosStoriesAndPress({
       });
   }, [reviews]);
 
-  const hasDbReviews = dbReviewItems.length > 0;
-  const displayedReviews = useMemo(
-    () => (hasDbReviews ? dbReviewItems : OUROS_REVIEWS),
-    [hasDbReviews, dbReviewItems]
-  );
+  const displayedReviews = dbReviewItems;
+  const hasDbReviews = displayedReviews.length > 0;
 
   const summaryRating = useMemo(() => {
-    if (!hasDbReviews) return '5.0';
-    const sum = dbReviewItems.reduce((acc, r) => acc + r.rating, 0);
-    return (sum / dbReviewItems.length).toFixed(1);
-  }, [hasDbReviews, dbReviewItems]);
+    if (!hasDbReviews) return '0.0';
+    const sum = displayedReviews.reduce((acc, r) => acc + r.rating, 0);
+    return (sum / displayedReviews.length).toFixed(1);
+  }, [hasDbReviews, displayedReviews]);
 
   const summaryStarCount = Math.min(5, Math.max(1, Math.round(Number(summaryRating) || 5)));
 
   const summaryCountLabel = useMemo(() => {
-    if (!hasDbReviews) return '2500+ Reviews';
-    const count = Math.max(Number(reviewsTotal) || 0, dbReviewItems.length);
+    if (!hasDbReviews) return '0 Reviews';
+    const count = Math.max(Number(reviewsTotal) || 0, displayedReviews.length);
     return `${count} ${count === 1 ? 'Review' : 'Reviews'}`;
-  }, [hasDbReviews, reviewsTotal, dbReviewItems.length]);
+  }, [hasDbReviews, reviewsTotal, displayedReviews.length]);
 
   const clientGalleryItems = useMemo(() => {
-    const uploaded = (Array.isArray(happyClients) ? happyClients : [])
+    return (Array.isArray(happyClients) ? happyClients : [])
       .filter((item) => item && item.image?.url && item.status !== 'inactive')
       .map((item, idx) => ({
         id: item._id || `hc-${idx}`,
@@ -376,15 +162,6 @@ export default function OurosStoriesAndPress({
         alt: item.caption || item.clientName || `Happy Client ${idx + 1}`,
         linkUrl: String(item.linkUrl || '').trim(),
       }));
-
-    if (uploaded.length > 0) return uploaded;
-
-    return HAPPY_CLIENT_IMAGES.map((url, idx) => ({
-      id: `default-hc-${idx}`,
-      imageUrl: url,
-      alt: `Happy Ouros Client ${idx + 1}`,
-      linkUrl: '',
-    }));
   }, [happyClients]);
 
   const scrollReviews = (dir) => {
@@ -400,6 +177,11 @@ export default function OurosStoriesAndPress({
     if (!el) return;
     el.scrollBy({ left: dir * Math.max(220, el.clientWidth * 0.8), behavior: 'smooth' });
   };
+
+  const showReviewsSection = hasDbReviews;
+  if ((!showFeaturedIn || marqueeLogos.length === 0) && !showReviewsSection && (!showHappyClients || clientGalleryItems.length === 0)) {
+    return null;
+  }
 
   return (
     <div>
@@ -462,6 +244,7 @@ export default function OurosStoriesAndPress({
       )}
 
       {/* 2. "Stories Of Brilliance" Split Review Slider */}
+      {showReviewsSection && (
       <section className="py-[50px] mt-[30px] bg-[#DADAF8]/20 overflow-hidden">
         <div className="w-full px-3 sm:px-6 lg:px-8">
           {/* Header */}
@@ -754,6 +537,7 @@ export default function OurosStoriesAndPress({
           </div>
         </div>
       </section>
+      )}
 
       {/* 3. "Feel the Love by Happy Clients" Gallery */}
       {showHappyClients && clientGalleryItems.length > 0 && (

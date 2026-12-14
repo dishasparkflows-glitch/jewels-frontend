@@ -606,7 +606,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
         </div>
       )}
 
-      {/* ─── Row 1: Crisp Ouros Editorial Header ─── */}
+      {/* ─── Row 1: Crisp Editorial Header ─── */}
       <div className="bg-white text-[#2c2c54] border-b border-[#ece9f2]">
         <div className="mx-auto grid h-14 sm:h-[68px] max-w-[1640px] grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-8">
           {/* Left: Virtual Appointment + Mobile Menu Trigger */}
@@ -910,7 +910,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
         </div>
       </div>
 
-      {/* ─── Row 2: Ouros Alabaster Horizontal Category Navigation Bar + Mega Menu ─── */}
+      {/* ─── Row 2: Alabaster Horizontal Category Navigation Bar + Mega Menu ─── */}
       {allNavItems.length > 0 && (
         <nav
           className="hidden lg:block relative bg-[#faf9f9] border-b border-[#e9e6ef]"

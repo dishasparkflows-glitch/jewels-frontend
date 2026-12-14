@@ -129,7 +129,7 @@ ShowcaseInteractiveBlock.propTypes = {
   sectionLabel: PropTypes.string.isRequired,
 };
 
-export default function OurosDiamondCuts({ showcaseBanners = [] }) {
+export default function DiamondCuts({ showcaseBanners = [] }) {
   const configuredSections = (Array.isArray(showcaseBanners) ? showcaseBanners : [])
     .map((banner) => {
       const items = [...(banner.collectionImages || [])]
@@ -168,6 +168,6 @@ export default function OurosDiamondCuts({ showcaseBanners = [] }) {
   );
 }
 
-OurosDiamondCuts.propTypes = {
+DiamondCuts.propTypes = {
   showcaseBanners: PropTypes.arrayOf(PropTypes.object),
 };

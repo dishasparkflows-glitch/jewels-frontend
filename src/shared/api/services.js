@@ -1,4 +1,4 @@
-import api, { getOnce } from './axios';
+import api, { getOnce, getActivePreviewTenantId } from './axios';
 
 // ─── Auth ─────────────────────────────────────────
 export const authAPI = {
@@ -74,10 +74,17 @@ export const settingsAPI = {
 const BOOTSTRAP_CACHE_STORAGE_KEY = 'bootstrap_cache_v2';
 let bootstrapRequest = null;
 
+function getScopedBootstrapCacheKey() {
+  const previewTenantId = getActivePreviewTenantId();
+  return previewTenantId
+    ? `${BOOTSTRAP_CACHE_STORAGE_KEY}_${previewTenantId}`
+    : BOOTSTRAP_CACHE_STORAGE_KEY;
+}
+
 function readCachedBootstrap() {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(BOOTSTRAP_CACHE_STORAGE_KEY);
+    const raw = window.localStorage.getItem(getScopedBootstrapCacheKey());
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (
@@ -100,7 +107,7 @@ function readCachedBootstrap() {
 function writeCachedBootstrap(data) {
   if (typeof window === 'undefined' || !data || typeof data !== 'object') return;
   try {
-    window.localStorage.setItem(BOOTSTRAP_CACHE_STORAGE_KEY, JSON.stringify(data));
+    window.localStorage.setItem(getScopedBootstrapCacheKey(), JSON.stringify(data));
   } catch {
     // Ignore quota or storage errors
   }

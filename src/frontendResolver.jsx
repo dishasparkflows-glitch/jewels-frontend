@@ -1,5 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { commonAPI } from './shared/api/services';
+import {
+  getActivePreviewTenantId,
+  getActivePreviewTenantName,
+  clearPreviewTenantSession,
+} from './shared/api/axios';
 import GlobalTooltipLayer from './shared/components/GlobalTooltipLayer';
 
 /**
@@ -56,10 +61,17 @@ function getPreviewOverride() {
   return null;
 }
 
+function getScopedSelectedFrontendCacheKey() {
+  const previewTenantId = getActivePreviewTenantId();
+  return previewTenantId
+    ? `${SELECTED_FRONTEND_CACHE_KEY}_${previewTenantId}`
+    : SELECTED_FRONTEND_CACHE_KEY;
+}
+
 function getCachedFrontendKey() {
   if (typeof window === 'undefined') return null;
   try {
-    return localStorage.getItem(SELECTED_FRONTEND_CACHE_KEY);
+    return localStorage.getItem(getScopedSelectedFrontendCacheKey());
   } catch {
     return null;
   }
@@ -84,6 +96,8 @@ const ResolverLoader = () => (
 );
 
 export default function FrontendResolver() {
+  const [previewTenantId, setPreviewTenantId] = useState(() => getActivePreviewTenantId());
+  const previewTenantName = useMemo(() => getActivePreviewTenantName(), [previewTenantId]);
   const initialBootstrap = useMemo(() => commonAPI.getCachedBootstrap(), []);
   const [previewKey, setPreviewKey] = useState(() => getPreviewOverride());
   const [selectedKey, setSelectedKey] = useState(() => {
@@ -120,7 +134,7 @@ export default function FrontendResolver() {
       if (remoteKey) {
         setSelectedKey(remoteKey);
         try {
-          localStorage.setItem(SELECTED_FRONTEND_CACHE_KEY, remoteKey);
+          localStorage.setItem(getScopedSelectedFrontendCacheKey(), remoteKey);
         } catch {
           // Ignore storage error
         }
@@ -190,15 +204,23 @@ export default function FrontendResolver() {
   );
 
   const exitPreview = () => {
+    const hadTenantPreview = Boolean(previewTenantId);
     try {
       sessionStorage.removeItem(PREVIEW_FRONTEND_SESSION_KEY);
+      clearPreviewTenantSession();
       const url = new URL(window.location.href);
       url.searchParams.delete('previewFrontend');
+      url.searchParams.delete('previewTenant');
+      url.searchParams.delete('previewTenantName');
       window.history.replaceState({}, '', url.toString());
     } catch {
       // Ignore URL errors
     }
     setPreviewKey(null);
+    setPreviewTenantId('');
+    if (hadTenantPreview) {
+      window.location.reload();
+    }
   };
 
   if (!bootstrapped || !ActiveFrontend) {
@@ -217,11 +239,19 @@ export default function FrontendResolver() {
 
       <GlobalTooltipLayer activeFrontendKey={activeKey} />
 
-      {previewKey && (
+      {(previewKey || previewTenantId) && (
         <div className="fixed bottom-4 right-4 z-[99999] flex items-center gap-2.5 rounded-full border border-amber-300/60 bg-stone-950/90 px-4 py-2 text-xs text-white shadow-xl backdrop-blur-md">
           <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
           <span>
-            Previewing <strong className="font-semibold text-amber-300">{previewKey}</strong>
+            Previewing{' '}
+            {previewTenantId ? (
+              <>
+                tenant <strong className="font-semibold text-amber-300">{previewTenantName || previewTenantId}</strong>
+                {previewKey ? ` (${previewKey})` : ''}
+              </>
+            ) : (
+              <strong className="font-semibold text-amber-300">{previewKey}</strong>
+            )}
           </span>
           <button
             type="button"

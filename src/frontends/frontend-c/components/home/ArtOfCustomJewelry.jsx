@@ -16,7 +16,7 @@ import ProductCardMedia from '../ProductCardMedia';
 
 const AUTO_SCROLL_PX_PER_SEC = 28;
 
-export default function OurosArtOfCustomJewelry({
+export default function ArtOfCustomJewelry({
   products = [],
   loading = false,
 }) {

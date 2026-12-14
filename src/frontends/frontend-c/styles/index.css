@@ -213,12 +213,12 @@
   animation: fcFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--fc-stagger-delay, 0ms) both;
 }
 
-/* ─── Ouros Editorial Surface & Button Tokens ─── */
-.frontend-c .fc-ouros-surface {
+/* ─── Editorial Surface & Button Tokens ─── */
+.frontend-c .fc-editorial-surface {
   background: linear-gradient(180deg, #faf9f9 0%, #f5f3fa 100%);
 }
 
-.frontend-c .fc-ouros-indigo-stage {
+.frontend-c .fc-indigo-stage {
   background: linear-gradient(135deg, #2c2c54 0%, #1b1830 100%);
 }
 

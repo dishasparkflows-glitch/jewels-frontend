@@ -178,7 +178,7 @@ export default function Footer({
   );
 
   return (
-    <footer className="fc-ouros-indigo-stage text-[#faf9f9]">
+    <footer className="fc-indigo-stage text-[#faf9f9]">
       {/* Main Editorial Footer Body */}
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 pb-16 sm:pb-12">
         <div className="grid grid-cols-1 gap-8 sm:gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">

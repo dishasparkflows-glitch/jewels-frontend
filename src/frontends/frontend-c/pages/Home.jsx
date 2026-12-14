@@ -5,18 +5,18 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../../../shared/components/SEO';
 import { buildHomeSeoProps } from '../../../shared/utils/seo';
-import OurosHeroBanner from '../components/home/OurosHeroBanner';
-import OurosVisionCategories from '../components/home/OurosVisionCategories';
-import OurosHeartGiftSplit from '../components/home/OurosHeartGiftSplit';
-import OurosCustomizedStuds from '../components/home/OurosCustomizedStuds';
-import OurosGemstoneShowcase from '../components/home/OurosGemstoneShowcase';
-import OurosDiamondCuts from '../components/home/OurosDiamondCuts';
-import OurosCustomAtelier from '../components/home/OurosCustomAtelier';
-import OurosArtOfCustomJewelry from '../components/home/OurosArtOfCustomJewelry';
-import OurosSignatureStage from '../components/home/OurosSignatureStage';
-import OurosPerfectGift from '../components/home/OurosPerfectGift';
-import OurosBoutiqueStage from '../components/home/OurosBoutiqueStage';
-import OurosStoriesAndPress from '../components/home/OurosStoriesAndPress';
+import HeroBanner from '../components/home/HeroBanner';
+import VisionCategories from '../components/home/VisionCategories';
+import HeartGiftSplit from '../components/home/HeartGiftSplit';
+import CustomizedStuds from '../components/home/CustomizedStuds';
+import GemstoneShowcase from '../components/home/GemstoneShowcase';
+import DiamondCuts from '../components/home/DiamondCuts';
+import CustomAtelier from '../components/home/CustomAtelier';
+import ArtOfCustomJewelry from '../components/home/ArtOfCustomJewelry';
+import SignatureStage from '../components/home/SignatureStage';
+import PerfectGift from '../components/home/PerfectGift';
+import BoutiqueStage from '../components/home/BoutiqueStage';
+import StoriesAndPress from '../components/home/StoriesAndPress';
 
 const EMPTY_OBJECT = {};
 const EMPTY_ARRAY = [];
@@ -25,12 +25,19 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
   const bootstrapData = useBootstrapData();
   const [homeProducts, setHomeProducts] = useState([]);
   const [loadingHomeProducts, setLoadingHomeProducts] = useState(true);
+  const [heroBanners, setHeroBanners] = useState([]);
+  const [loadingBanners, setLoadingBanners] = useState(true);
   const [collectionBanners, setCollectionBanners] = useState([]);
   const [showcaseBanners, setShowcaseBanners] = useState([]);
   const [customizeBanner, setCustomizeBanner] = useState(null);
+  const [websiteBanner, setWebsiteBanner] = useState(null);
+  const [bookAppointBanner, setBookAppointBanner] = useState(null);
 
   const categories = Array.isArray(bootstrapData?.categories)
     ? bootstrapData.categories
+    : EMPTY_ARRAY;
+  const stores = Array.isArray(bootstrapData?.stores)
+    ? bootstrapData.stores
     : EMPTY_ARRAY;
   const happyClients = Array.isArray(bootstrapData?.happyClients)
     ? bootstrapData.happyClients
@@ -78,23 +85,27 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
       .then((res) => {
         if (!active) return;
         const list = Array.isArray(res?.data?.data) ? res.data.data : [];
-        const sorted = list
-          .filter((b) => b?.type === 'collectionbanner')
-          .sort((a, b) => Number(a.display?.order ?? 0) - Number(b.display?.order ?? 0));
-        setCollectionBanners(sorted);
+        const byOrder = (a, b) => Number(a.display?.order ?? 0) - Number(b.display?.order ?? 0);
 
-        const showcases = list
-          .filter((b) => b?.type === 'showcasebanner')
-          .sort((a, b) => Number(a.display?.order ?? 0) - Number(b.display?.order ?? 0));
-        setShowcaseBanners(showcases);
-        const custom = list.find((b) => b?.type === 'customizebanner' && b?.image?.url);
-        setCustomizeBanner(custom || null);
+        setHeroBanners(list.filter((b) => b?.type === 'herobanner' && b?.image?.url).sort(byOrder));
+        setCollectionBanners(list.filter((b) => b?.type === 'collectionbanner').sort(byOrder));
+        setShowcaseBanners(list.filter((b) => b?.type === 'showcasebanner').sort(byOrder));
+        setCustomizeBanner(list.find((b) => b?.type === 'customizebanner' && b?.image?.url) || null);
+        setWebsiteBanner(list.find((b) => b?.type === 'websitebanner' && b?.image?.url) || null);
+        setBookAppointBanner(list.find((b) => b?.type === 'bookappointbanner' && b?.image?.url) || null);
       })
       .catch(() => {
         if (active) {
+          setHeroBanners([]);
           setCollectionBanners([]);
+          setShowcaseBanners([]);
           setCustomizeBanner(null);
+          setWebsiteBanner(null);
+          setBookAppointBanner(null);
         }
+      })
+      .finally(() => {
+        if (active) setLoadingBanners(false);
       });
 
     return () => {
@@ -111,43 +122,43 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
 
       <main className="flex-1 bg-white">
         {/* 1. Hero Banner Carousel */}
-        <OurosHeroBanner />
+        <HeroBanner banners={heroBanners} loading={loadingBanners} />
 
         {/* 2. "Your Vision. Our Craftsmanship" + Category Showcase */}
-        <OurosVisionCategories categories={categories} storeSettings={storeSettings} />
+        <VisionCategories categories={categories} storeSettings={storeSettings} />
 
-        {/* 3. "A Gift From Our Heart To Yours" + Twin Promo Split */}
-        <OurosHeartGiftSplit />
+        {/* 3. Promo Split */}
+        <HeartGiftSplit />
 
-        {/* 4. "CUSTOMIZED STUD EARRINGS" Gemstone Shapes Selector + Lifestyle Image */}
-        <OurosCustomizedStuds gemstoneShapes={gemstoneShapes} />
+        {/* 4. "CUSTOMIZED STUD EARRINGS" Gemstone Shapes Selector */}
+        <CustomizedStuds gemstoneShapes={gemstoneShapes} />
 
         {/* 5. "Gemstone Collection" Tabbed Product Showcase */}
-        <OurosGemstoneShowcase gemstoneTypes={gemstoneTypes} />
+        <GemstoneShowcase gemstoneTypes={gemstoneTypes} />
 
-        {/* 6. Diamond Cut Interactive Tabs (Brilliant, Old, Antique, Matching Pair, Color) */}
-        <OurosDiamondCuts showcaseBanners={showcaseBanners} />
+        {/* 6. Diamond Cut Interactive Tabs */}
+        <DiamondCuts showcaseBanners={showcaseBanners} />
 
         {/* 7. Customize Banner & Custom Request Drawer */}
-        <OurosCustomAtelier banner={customizeBanner} />
+        <CustomAtelier banner={customizeBanner} />
 
         {/* 8. "The Art of Custom Jewelry" Asymmetric Product Carousel */}
-        <OurosArtOfCustomJewelry
+        <ArtOfCustomJewelry
           products={homeProducts}
           loading={loadingHomeProducts}
         />
 
         {/* 9. Collection Banners Stage (Controlled by Admin Layout Selector) */}
-        <OurosSignatureStage collectionBanners={collectionBanners} />
+        <SignatureStage collectionBanners={collectionBanners} />
 
-        {/* 10. "The Perfect Gift — Because Every Special Moment Deserves to Shine." */}
-        <OurosPerfectGift />
+        {/* 10. Website Banner */}
+        <PerfectGift banner={websiteBanner} />
 
-        {/* 11. "Visit Our Boutique" (New York / London / Dubai / Virtual Appointment) */}
-        <OurosBoutiqueStage />
+        {/* 11. "Visit Our Boutique" (Stores API / Book Appointment Banner) */}
+        <BoutiqueStage stores={stores} bookAppointBanner={bookAppointBanner} />
 
         {/* 12. Press Logos, "Stories Of Brilliance" 5.0 Reviews & Happy Client Gallery */}
-        <OurosStoriesAndPress
+        <StoriesAndPress
           storeSettings={storeSettings}
           featuredIn={featuredIn}
           happyClients={happyClients}

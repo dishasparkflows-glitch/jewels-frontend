@@ -13,18 +13,21 @@ import ProductCardMedia from '../ProductCardMedia';
 const FEATURE_IMAGE =
   'https://www.ourosjewels.com/cdn/shop/files/Gemstone_Jewelry-01.webp?v=1791552453&width=900';
 
-export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
+export default function GemstoneShowcase({ gemstoneTypes = [] }) {
   useCurrency();
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const [productsByTab, setProductsByTab] = useState({});
   const [loadingTabKey, setLoadingTabKey] = useState('');
+  const [tabScroll, setTabScroll] = useState({ hasOverflow: false, canLeft: false, canRight: false });
   const fetchedTabsRef = useRef(new Set());
   const trackRef = useRef(null);
   const tabListRef = useRef(null);
 
   const tabs = useMemo(() => {
-    const list = Array.isArray(gemstoneTypes) ? gemstoneTypes.filter((gt) => gt && gt.name) : [];
+    const list = Array.isArray(gemstoneTypes)
+      ? gemstoneTypes.filter((gt) => gt && gt.name && Number(gt.productCount) > 0)
+      : [];
     return list.map((gt) => {
       const slug = gt.slug || gt.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       return {
@@ -33,24 +36,16 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
         slug,
         iconUrl: gt.image?.url || gt.swatchImage?.url || '',
         href: `/shop?gemstone=${encodeURIComponent(slug || gt.name)}`,
-        productCount: typeof gt.productCount === 'number' ? gt.productCount : null,
+        productCount: Number(gt.productCount),
       };
     });
   }, [gemstoneTypes]);
 
-  const hasCountMetadata = tabs.some((t) => t.productCount !== null);
-  const totalGemstoneProducts = tabs.reduce((sum, t) => sum + (t.productCount || 0), 0);
-
-  const firstPopulatedIdx = useMemo(() => {
-    const idx = tabs.findIndex((t) => (t.productCount || 0) > 0);
-    return idx >= 0 ? idx : 0;
-  }, [tabs]);
-
   useEffect(() => {
-    setActiveIdx(firstPopulatedIdx);
+    setActiveIdx(0);
     fetchedTabsRef.current = new Set();
     setProductsByTab({});
-  }, [firstPopulatedIdx, tabs.length]);
+  }, [tabs.length]);
 
   const safeIdx = activeIdx < tabs.length ? activeIdx : 0;
   const activeTab = tabs[safeIdx] || null;
@@ -58,18 +53,10 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
   useEffect(() => {
     if (paused || tabs.length <= 1) return undefined;
     const timer = window.setInterval(() => {
-      setActiveIdx((prev) => {
-        if (hasCountMetadata && totalGemstoneProducts > 0) {
-          for (let offset = 1; offset <= tabs.length; offset += 1) {
-            const nextIdx = (prev + offset) % tabs.length;
-            if ((tabs[nextIdx]?.productCount || 0) > 0) return nextIdx;
-          }
-        }
-        return (prev + 1) % tabs.length;
-      });
+      setActiveIdx((prev) => (prev + 1) % tabs.length);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, [paused, tabs, hasCountMetadata, totalGemstoneProducts]);
+  }, [paused, tabs.length]);
 
   useEffect(() => {
     if (trackRef.current) {
@@ -81,10 +68,6 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
     const tabKey = activeTab?.key;
     const gemstoneQuery = activeTab?.slug || activeTab?.label;
     if (!tabKey || !gemstoneQuery) return undefined;
-    if (activeTab.productCount === 0) {
-      fetchedTabsRef.current.add(tabKey);
-      return undefined;
-    }
     if (fetchedTabsRef.current.has(tabKey)) return undefined;
 
     fetchedTabsRef.current.add(tabKey);
@@ -118,9 +101,35 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
     return () => {
       active = false;
     };
-  }, [activeTab?.key, activeTab?.slug, activeTab?.label, activeTab?.productCount]);
+  }, [activeTab?.key, activeTab?.slug, activeTab?.label]);
 
-  if (tabs.length === 0 || (hasCountMetadata && totalGemstoneProducts === 0)) {
+  useEffect(() => {
+    const updateTabScroll = () => {
+      const el = tabListRef.current;
+      if (!el) {
+        setTabScroll({ hasOverflow: false, canLeft: false, canRight: false });
+        return;
+      }
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      setTabScroll({
+        hasOverflow: maxScroll > 4,
+        canLeft: el.scrollLeft > 4,
+        canRight: maxScroll > 4 && el.scrollLeft < maxScroll - 4,
+      });
+    };
+
+    const raf = window.requestAnimationFrame(updateTabScroll);
+    const el = tabListRef.current;
+    el?.addEventListener('scroll', updateTabScroll, { passive: true });
+    window.addEventListener('resize', updateTabScroll);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      el?.removeEventListener('scroll', updateTabScroll);
+      window.removeEventListener('resize', updateTabScroll);
+    };
+  }, [tabs.length]);
+
+  if (tabs.length === 0) {
     return null;
   }
 
@@ -138,8 +147,7 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
 
   const liveItems = productsByTab[activeTab.key];
   const isLoadingTab =
-    loadingTabKey === activeTab.key ||
-    (activeTab.productCount !== 0 && liveItems === undefined);
+    loadingTabKey === activeTab.key || liveItems === undefined;
   const displayItems = Array.isArray(liveItems) ? liveItems : [];
 
   return (
@@ -155,12 +163,13 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
         </h2>
 
         <div className="relative flex items-center gap-1.5 min-w-0 max-w-full lg:max-w-[66%]">
-          {tabs.length > 3 && (
+          {tabScroll.hasOverflow && (
             <button
               type="button"
+              disabled={!tabScroll.canLeft}
               onClick={() => scrollTabs(-1)}
               aria-label="Scroll gemstone types left"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-[#2C2C54] hover:border-[#2C2C54] transition-colors cursor-pointer"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-[#2C2C54] hover:border-[#2C2C54] disabled:opacity-30 disabled:cursor-default transition-colors cursor-pointer"
             >
               <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
                 <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -206,12 +215,13 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
             })}
           </div>
 
-          {tabs.length > 3 && (
+          {tabScroll.hasOverflow && (
             <button
               type="button"
+              disabled={!tabScroll.canRight}
               onClick={() => scrollTabs(1)}
               aria-label="Scroll gemstone types right"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-[#2C2C54] hover:border-[#2C2C54] transition-colors cursor-pointer"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-[#2C2C54] hover:border-[#2C2C54] disabled:opacity-30 disabled:cursor-default transition-colors cursor-pointer"
             >
               <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
                 <path d="M9 6L15 12L9 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -221,7 +231,7 @@ export default function OurosGemstoneShowcase({ gemstoneTypes = [] }) {
         </div>
       </div>
 
-      {/* Body Grid: Left Sticky Feature Banner + Right 4-Card Row */}
+      {/* Body Grid: Left Sticky Feature Banner + Right Dynamic Product Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-[minmax(156px,260px)_minmax(0,1fr)] lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)] gap-6 xl:gap-[30px] items-stretch">
         {/* Sticky Left Feature Image (Hidden < 640px; shown as first slide on mobile) */}
         <div className="hidden sm:block relative rounded-[2px] overflow-hidden min-h-[220px] lg:min-h-[400px] bg-[#111]">

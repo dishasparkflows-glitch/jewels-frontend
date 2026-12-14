@@ -19,7 +19,7 @@ const PROMO_TILES = [
   },
 ];
 
-export default function OurosHeartGiftSplit() {
+export default function HeartGiftSplit() {
   return (
     <section className="w-full bg-white">
       <div className="grid grid-cols-1 sm:grid-cols-2">
@@ -34,9 +34,9 @@ export default function OurosHeartGiftSplit() {
               loading="lazy"
               className="block w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
             />
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end pb-[18px] sm:pb-[26px] lg:pb-[50px] text-center bg-gradient-to-t from-black/20 via-transparent to-transparent sm:bg-none">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end pb-[18px] sm:pb-[26px] lg:pb-[50px] text-center">
               <h2
-                className={`fc-tenor text-[20px] lg:text-[28px] font-normal uppercase leading-[1.3] mb-3 lg:mb-4 ${tile.headingClass}`}
+                className={`fc-tenor text-[20px] lg:text-[28px] font-normal uppercase leading-[1.3] tracking-[0.04em] mb-3 lg:mb-4 ${tile.headingClass}`}
               >
                 {tile.title}
               </h2>
