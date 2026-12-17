@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import {
   HiOutlineCalendar,
   HiOutlineCube,
-  HiOutlineDocumentText,
   HiOutlineLocationMarker,
   HiOutlinePhone,
   HiOutlineRefresh,
@@ -268,16 +267,7 @@ export function OrderDetailsModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[#eceaf6] bg-[#faf9ff] px-5 py-3.5 shrink-0">
-          <Link
-            to={`/order-success?orderId=${ordId}&orderNumber=${encodeURIComponent(order.orderNumber || '')}`}
-            onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white px-4 py-2 text-xs font-semibold text-[#241b52] hover:bg-[#f4f2ff] transition"
-          >
-            <HiOutlineDocumentText className="h-4 w-4 text-[#6f57d2]" />
-            <span>View Order Receipt</span>
-          </Link>
-
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#eceaf6] bg-[#faf9ff] px-5 py-3.5 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             {isDelivered && (() => {
               const retReq = order.returnRequest;

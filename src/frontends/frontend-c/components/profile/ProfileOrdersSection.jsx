@@ -27,8 +27,6 @@ import {
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest First' },
   { value: 'oldest', label: 'Oldest First' },
-  { value: 'amount_desc', label: 'Amount: High to Low' },
-  { value: 'amount_asc', label: 'Amount: Low to High' },
 ];
 
 function ThemeSelectDropdown({

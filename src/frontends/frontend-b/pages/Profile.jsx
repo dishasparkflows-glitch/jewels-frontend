@@ -27,7 +27,6 @@ import {
 } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
 import ReturnRequestModal from '../../../shared/components/ReturnRequestModal';
-import { getReturnStatusMeta } from '../../../shared/utils/returnStatus';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import {
@@ -36,9 +35,7 @@ import {
   getProductPrice,
   getProductPrimaryImage,
   getProductTitle,
-  resolveReturnDisplayItem,
 } from '../../../shared/utils/media';
-import { extractCartItemSpecs, formatInrExact } from '../../../shared/utils/cartSpecs';
 import {
   fetchCartSWR,
   fetchWishlistSWR,
@@ -48,7 +45,7 @@ import {
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../../../shared/components/SEO';
-import ProfilePaginationBar from '../../../shared/components/ProfilePaginationBar';
+import ProfileReturnsSection from '../../../shared/components/ProfileReturnsSection';
 import ProfileOrdersSection from '../components/profile/ProfileOrdersSection';
 import {
   formatOrderDateTime,
@@ -805,294 +802,22 @@ export default function Profile({ storeSettings }) {
 
               {/* TAB 3: RETURNS & REFUNDS */}
               {activeTab === 'returns' && (
-                <div className="rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <h2 className="fb-brand-font text-xl font-semibold text-[#241b52]">
-                        Returns &amp; Refunds
-                      </h2>
-                      <p className="text-xs text-[#5a527a] mt-0.5">
-                        Track your submitted return requests and refund status.
-                      </p>
-                    </div>
-                  </div>
-
-                  {loadingReturns ? (
-                    <p className="text-xs text-[#5a527a]">Loading returns…</p>
-                  ) : returnedOrders.length === 0 ? (
-                    <div className="rounded-xl bg-[#faf9ff] py-12 text-center space-y-2.5">
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#eae8ff] text-[#6f57d2]">
-                        <HiOutlineRefresh className="h-6 w-6" />
-                      </div>
-                      <p className="text-xs font-semibold text-[#241b52]">
-                        No return or refund requests found
-                      </p>
-                      <p className="text-[11px] text-[#5a527a] max-w-xs mx-auto">
-                        Need to return a delivered order? Open My Orders and click Return on any delivered item.
-                      </p>
-                    </div>
-                  ) : (
-                    (() => {
-                      const totalReturnDocs = returnedOrders.length;
-                      const totalReturnPages = Math.max(1, Math.ceil(totalReturnDocs / returnLimit));
-                      const safeReturnPage = Math.min(returnPage, totalReturnPages);
-                      const paginatedReturns = returnedOrders.slice(
-                        (safeReturnPage - 1) * returnLimit,
-                        safeReturnPage * returnLimit
-                      );
-                      return (
-                        <div className="space-y-4">
-                          <div className="space-y-3">
-                            {paginatedReturns.map((ret) => {
-                        const statusMeta = getReturnStatusMeta(ret.status);
-                        const refundAmount = Number(ret.refund?.amount || 0);
-                        const refundStatus = String(ret.refund?.status || 'pending').replace(/_/g, ' ');
-                        const itemsList = Array.isArray(ret.items) ? ret.items : [];
-                        return (
-                          <div
-                            key={ret._id}
-                            className="rounded-xl border border-[#eceaf6] bg-[#fcfbfe] p-4 text-xs space-y-3"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eef9] pb-2.5">
-                              <div>
-                                <p className="font-semibold text-[#241b52]">
-                                  {ret.returnNumber || 'Return Request'} &middot;{' '}
-                                  <span className="font-normal text-[#5a527a]">
-                                    Order #{ret.orderNumber}
-                                  </span>
-                                </p>
-                                <p className="text-[11px] text-[#5a527a] mt-0.5">
-                                  {formatOrderDateTime(ret.meta?.createdAt)}
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-2.5">
-                                <span
-                                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.className}`}
-                                >
-                                  {statusMeta.label}
-                                </span>
-                              </div>
-                            </div>
-
-                            {itemsList.length > 0 && (
-                              <div className="divide-y divide-[#f2f0fa] rounded-xl border border-[#eceaf6] bg-white px-3.5 sm:px-4">
-                                {itemsList.map((it, idx) => {
-                                  const orderItems = Array.isArray(ret.orderId?.items)
-                                    ? ret.orderId.items
-                                    : [];
-                                  const { merged, refDoc, productLink, imageUrl } =
-                                    resolveReturnDisplayItem(it, orderItems);
-                                  const specs = extractCartItemSpecs({
-                                    ...(refDoc || {}),
-                                    ...merged,
-                                  });
-                                  const metalLabel =
-                                    specs.metalDisplay || merged.selectedMetal || '';
-                                  const colorLabel = specs.metalColor || '';
-                                  const caratVal =
-                                    specs.caratDisplay || refDoc?.carat || '';
-                                  const sizeVal =
-                                    specs.sizeDisplay || merged.selectedSize || '';
-
-                                  return (
-                                    <div
-                                      key={it._id || idx}
-                                      className="py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-4"
-                                    >
-                                      <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
-                                        <div className="h-16 w-16 sm:h-[70px] sm:w-[70px] shrink-0 overflow-hidden rounded-xl border border-[#eceaf6] bg-[#faf9ff] p-1.5 flex items-center justify-center">
-                                          {productLink ? (
-                                            <Link
-                                              to={productLink}
-                                              className="flex h-full w-full items-center justify-center hover:opacity-90 transition"
-                                            >
-                                              {imageUrl ? (
-                                                <img
-                                                  src={imageUrl}
-                                                  alt={merged.title}
-                                                  className="h-full w-full object-contain"
-                                                />
-                                              ) : (
-                                                <HiOutlineShoppingBag className="h-6 w-6 text-[#b4add2]" />
-                                              )}
-                                            </Link>
-                                          ) : imageUrl ? (
-                                            <img
-                                              src={imageUrl}
-                                              alt={merged.title}
-                                              className="h-full w-full object-contain"
-                                            />
-                                          ) : (
-                                            <HiOutlineShoppingBag className="h-6 w-6 text-[#b4add2]" />
-                                          )}
-                                        </div>
-
-                                        <div className="min-w-0 flex-1 space-y-1">
-                                          {productLink ? (
-                                            <Link
-                                              to={productLink}
-                                              className="block line-clamp-2 text-xs sm:text-[13.5px] font-semibold leading-snug text-[#241b52] hover:text-[#6f57d2] transition"
-                                            >
-                                              {merged.title}
-                                            </Link>
-                                          ) : (
-                                            <p className="line-clamp-2 text-xs sm:text-[13.5px] font-semibold leading-snug text-[#241b52]">
-                                              {merged.title}
-                                            </p>
-                                          )}
-
-                                          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[#5a527a]">
-                                            {merged.sku && (
-                                              <span>
-                                                SKU:{' '}
-                                                <span className="font-medium text-[#241b52]">
-                                                  {merged.sku}
-                                                </span>
-                                              </span>
-                                            )}
-                                            <span>
-                                              Qty:{' '}
-                                              <span className="font-medium text-[#241b52]">
-                                                {merged.quantity}
-                                              </span>
-                                            </span>
-                                          </div>
-
-                                          {(metalLabel || colorLabel || caratVal || sizeVal) && (
-                                            <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[#5a527a]">
-                                              {metalLabel && (
-                                                <span>
-                                                  Metal:{' '}
-                                                  <span className="font-semibold text-[#241b52]">
-                                                    {metalLabel}
-                                                  </span>
-                                                </span>
-                                              )}
-                                              {colorLabel && colorLabel !== metalLabel && (
-                                                <span>
-                                                  Color:{' '}
-                                                  <span className="font-semibold text-[#241b52]">
-                                                    {colorLabel}
-                                                  </span>
-                                                </span>
-                                              )}
-                                              {caratVal && (
-                                                <span>
-                                                  Carat:{' '}
-                                                  <span className="font-semibold text-[#241b52]">
-                                                    {caratVal}
-                                                  </span>
-                                                </span>
-                                              )}
-                                              {sizeVal && (
-                                                <span>
-                                                  Size:{' '}
-                                                  <span className="font-semibold text-[#241b52]">
-                                                    {sizeVal}
-                                                  </span>
-                                                </span>
-                                              )}
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-
-                                      <div className="self-end sm:self-auto shrink-0 text-right leading-tight pt-0.5">
-                                        <span className="block text-[10.5px] text-[#5a527a]">
-                                          Item Price
-                                        </span>
-                                        <span className="text-xs sm:text-sm font-bold text-[#241b52] tabular-nums">
-                                          {formatInrExact(merged.totalItemPrice)}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-
-                            {ret.reason && (
-                              <p className="text-[11px] text-[#5a527a]">
-                                <span className="font-semibold text-[#241b52]">Reason:</span> {ret.reason}
-                              </p>
-                            )}
-
-                            {Array.isArray(ret.images) && ret.images.length > 0 && (
-                              <div className="flex flex-wrap gap-2 pt-0.5">
-                                {ret.images.map((img, idx) => (
-                                  <a
-                                    key={img.key || img.url || idx}
-                                    href={img.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="h-14 w-14 overflow-hidden rounded-lg border border-[#eceaf6] bg-white hover:opacity-85 transition"
-                                    title="View uploaded return photo"
-                                  >
-                                    <img
-                                      src={img.url}
-                                      alt={`Return upload ${idx + 1}`}
-                                      className="h-full w-full object-cover"
-                                    />
-                                  </a>
-                                ))}
-                              </div>
-                            )}
-
-                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
-                              <span className="text-[#5a527a]">
-                                Refund:{' '}
-                                <span className="font-bold text-[#241b52] tabular-nums">
-                                  {formatInr(refundAmount)}
-                                </span>{' '}
-                                <span className="capitalize">({refundStatus})</span>
-                              </span>
-                              <div className="flex items-center gap-2">
-                                {ret.status === 'requested' && (
-                                  <button
-                                    type="button"
-                                    disabled={cancellingReturnId === ret._id}
-                                    onClick={() => handleCancelReturnRequest(ret._id)}
-                                    className="rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
-                                  >
-                                    {cancellingReturnId === ret._id ? 'Cancelling…' : 'Cancel Request'}
-                                  </button>
-                                )}
-                                {ret.orderId && typeof ret.orderId === 'object' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedOrder({ ...ret.orderId, items: ret.orderId.items || itemsList })}
-                                    className="rounded-full border border-[#dcd7f3] bg-white px-3.5 py-1 text-[11px] font-semibold text-[#241b52] hover:bg-[#f4f2ff] cursor-pointer"
-                                  >
-                                    View Order
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                          </div>
-
-                          <ProfilePaginationBar
-                            currentPage={safeReturnPage}
-                            totalPages={totalReturnPages}
-                            totalDocs={totalReturnDocs}
-                            limit={returnLimit}
-                            itemLabel="returns"
-                            ariaLabel="Returns pagination"
-                            loading={loadingReturns}
-                            variant="indigo"
-                            onPageChange={(nextPage) => setReturnPage(nextPage)}
-                            onLimitChange={(nextLimit) => {
-                              setReturnLimit(nextLimit);
-                              setReturnPage(1);
-                            }}
-                          />
-                        </div>
-                      );
-                    })()
-                  )}
-                </div>
+                <ProfileReturnsSection
+                  returns={returnedOrders}
+                  loading={loadingReturns}
+                  page={returnPage}
+                  limit={returnLimit}
+                  cancellingReturnId={cancellingReturnId}
+                  variant="indigo"
+                  formatDate={formatOrderDateTime}
+                  onPageChange={(nextPage) => setReturnPage(nextPage)}
+                  onLimitChange={(nextLimit) => {
+                    setReturnLimit(nextLimit);
+                    setReturnPage(1);
+                  }}
+                  onCancelReturn={handleCancelReturnRequest}
+                  onViewOrder={(ord) => setSelectedOrder(ord)}
+                />
               )}
 
               {/* TAB 4: WISHLIST */}
