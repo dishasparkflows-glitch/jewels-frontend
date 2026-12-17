@@ -4,8 +4,6 @@ import {
   HiOutlineCalendar,
   HiOutlineCheck,
   HiOutlineChevronDown,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
   HiOutlineCube,
   HiOutlineEye,
   HiOutlineRefresh,
@@ -18,6 +16,7 @@ import {
 import { extractCartItemSpecs, formatInrExact } from '../../../../shared/utils/cartSpecs';
 import { getOrderItemProductPath } from '../../../../shared/utils/media';
 import { getReturnStatusMeta } from '../../../../shared/utils/returnStatus';
+import ProfilePaginationBar from '../../../../shared/components/ProfilePaginationBar';
 import {
   formatOrderDateTime,
   getStatusBadgeMeta,
@@ -30,12 +29,6 @@ const SORT_OPTIONS = [
   { value: 'oldest', label: 'Oldest First' },
   { value: 'amount_desc', label: 'Amount: High to Low' },
   { value: 'amount_asc', label: 'Amount: Low to High' },
-];
-
-const LIMIT_OPTIONS = [
-  { value: 5, label: '5' },
-  { value: 10, label: '10' },
-  { value: 20, label: '20' },
 ];
 
 function ThemeSelectDropdown({
@@ -119,20 +112,6 @@ const STATUS_TABS = [
   { key: 'delivered', label: 'Delivered' },
   { key: 'cancelled', label: 'Cancelled' },
 ];
-
-function getPageNumbers(currentPage, totalPages) {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-  const pages = [1];
-  const start = Math.max(2, currentPage - 1);
-  const end = Math.min(totalPages - 1, currentPage + 1);
-  if (start > 2) pages.push('...');
-  for (let i = start; i <= end; i += 1) pages.push(i);
-  if (end < totalPages - 1) pages.push('...');
-  pages.push(totalPages);
-  return pages;
-}
 
 export default function ProfileOrdersSection({
   orders,
@@ -544,76 +523,18 @@ export default function ProfileOrdersSection({
 
       {/* Pagination Bar */}
       {totalDocs > 0 && (totalPages > 1 || totalDocs > 5) && (
-        <nav
-          aria-label="Orders pagination"
-          className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[#eceaf6] bg-white px-4 sm:px-5 py-3 shadow-2xs"
-        >
-          <p className="text-xs text-[#5a527a]">
-            Showing{' '}
-            <span className="font-semibold text-[#241b52]">
-              {Math.min((orderPage - 1) * orderLimit + 1, totalDocs)} –{' '}
-              {Math.min(orderPage * orderLimit, totalDocs)}
-            </span>{' '}
-            of <span className="font-semibold text-[#241b52]">{totalDocs}</span> orders
-          </p>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onPageChange(orderPage - 1)}
-              disabled={orderPage <= 1 || loadingOrders}
-              aria-label="Previous page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2] disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
-            >
-              <HiOutlineChevronLeft className="h-4 w-4" />
-            </button>
-
-            {getPageNumbers(orderPage, totalPages).map((pageNum, idx) =>
-              pageNum === '...' ? (
-                <span key={`ellipsis-${idx}`} className="px-1.5 text-xs text-[#8d86aa] select-none">
-                  …
-                </span>
-              ) : (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => onPageChange(pageNum)}
-                  disabled={loadingOrders}
-                  className={`inline-flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition cursor-pointer ${
-                    pageNum === orderPage
-                      ? 'bg-[#241b52] text-white shadow-2xs'
-                      : 'border border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2]'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              )
-            )}
-
-            <button
-              type="button"
-              onClick={() => onPageChange(orderPage + 1)}
-              disabled={orderPage >= totalPages || loadingOrders}
-              aria-label="Next page"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#dcd7f3] bg-white text-[#241b52] hover:border-[#6f57d2] disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
-            >
-              <HiOutlineChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-[#5a527a]">
-            <span>Per page:</span>
-            <ThemeSelectDropdown
-              value={orderLimit}
-              options={LIMIT_OPTIONS}
-              onChange={(val) => onLimitChange(Number(val) || 5)}
-              ariaLabel="Orders per page"
-              direction="up"
-              buttonClassName="min-w-[68px]"
-              menuClassName="w-24"
-            />
-          </div>
-        </nav>
+        <ProfilePaginationBar
+          currentPage={orderPage}
+          totalPages={totalPages}
+          totalDocs={totalDocs}
+          limit={orderLimit}
+          itemLabel="orders"
+          ariaLabel="Orders pagination"
+          loading={loadingOrders}
+          variant="indigo"
+          onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
+        />
       )}
     </div>
   );

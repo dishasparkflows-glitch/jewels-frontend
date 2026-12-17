@@ -312,9 +312,6 @@ export default function Cart({ storeSettings }) {
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 sm:px-6 lg:px-10 py-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#eceaf6] pb-4">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#2c2c54]">
-              Your Selection
-            </p>
             <h1 className="fb-brand-font text-2xl font-medium text-[#2c2c54]">
               Shopping Bag <span className="text-lg text-[#7c749d]">({items.length})</span>
             </h1>
@@ -390,7 +387,7 @@ export default function Cart({ storeSettings }) {
                 </h2>
               </div>
 
-              <div className="divide-y divide-[#f0eef9]">
+              <div className="divide-y divide-[#f0eef9] max-h-[480px] sm:max-h-[520px] overflow-y-auto pr-1.5 sm:pr-2.5 fc-scrollbar">
                 {items.map((item, idx) => {
                   const specs = extractCartItemSpecs(item);
                   const qty = Math.max(1, Number(item?.quantity) || 1);

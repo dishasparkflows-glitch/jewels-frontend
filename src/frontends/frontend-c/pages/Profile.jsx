@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import {
   HiOutlineCheck,
   HiOutlineCube,
+  HiOutlineEye,
   HiOutlineHeart,
   HiOutlineHome,
   HiOutlineLocationMarker,
@@ -36,7 +37,9 @@ import {
   getProductPrice,
   getProductPrimaryImage,
   getProductTitle,
+  resolveReturnDisplayItem,
 } from '../../../shared/utils/media';
+import { extractCartItemSpecs, formatInrExact } from '../../../shared/utils/cartSpecs';
 import {
   fetchCartSWR,
   fetchWishlistSWR,
@@ -46,6 +49,7 @@ import {
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../../../shared/components/SEO';
+import ProfilePaginationBar from '../../../shared/components/ProfilePaginationBar';
 import ProfileOrdersSection from '../components/profile/ProfileOrdersSection';
 import {
   formatOrderDateTime,
@@ -149,8 +153,12 @@ export default function Profile({ storeSettings }) {
 
   // Returns state
   const [returnedOrders, setReturnedOrders] = useState([]);
+  const [returnsCount, setReturnsCount] = useState(0);
   const [loadingReturns, setLoadingReturns] = useState(false);
+  const [returnPage, setReturnPage] = useState(1);
+  const [returnLimit, setReturnLimit] = useState(5);
   const [cancellingReturnId, setCancellingReturnId] = useState('');
+  const [previewReturnImage, setPreviewReturnImage] = useState(null);
 
   // Wishlist state
   const [wishlistItems, setWishlistItems] = useState(() =>
@@ -228,9 +236,54 @@ export default function Profile({ storeSettings }) {
     if (!isAuthenticated) return;
     try {
       setLoadingReturns(true);
-      const res = await returnsAPI.getMy({ page: 1, limit: 20 });
-      const list = res?.data?.data?.items || res?.data?.data || res?.data?.items || [];
-      setReturnedOrders(Array.isArray(list) ? list : []);
+      const [retRes, reqOrdersRes] = await Promise.all([
+        returnsAPI.getMy({ page: 1, limit: 100 }),
+        ordersAPI.getMyOrders({ orderStatus: 'return_requested', page: 1, limit: 100 }),
+      ]);
+
+      const rawRetData = retRes?.data?.data;
+      const retList = Array.isArray(rawRetData)
+        ? rawRetData
+        : Array.isArray(rawRetData?.items)
+          ? rawRetData.items
+          : Array.isArray(retRes?.data?.items)
+            ? retRes.data.items
+            : [];
+      const retMeta = retRes?.data?.pagination || rawRetData?.pagination;
+
+      const rawOrdData = reqOrdersRes?.data?.data;
+      const reqOrderList = Array.isArray(rawOrdData)
+        ? rawOrdData
+        : Array.isArray(rawOrdData?.items)
+          ? rawOrdData.items
+          : [];
+
+      const coveredOrderIds = new Set(
+        retList
+          .map((r) => String(r.orderId?._id || r.orderId || ''))
+          .filter(Boolean)
+      );
+
+      const extraReturnRequestedOrders = reqOrderList
+        .filter((ord) => !coveredOrderIds.has(String(ord._id || ord.id || '')))
+        .map((ord) => ({
+          _id: `order-ret-${ord._id || ord.id}`,
+          isOrderFallback: true,
+          orderId: ord,
+          orderNumber: ord.orderNumber,
+          status: 'requested',
+          items: Array.isArray(ord.items) ? ord.items : [],
+          refund: {
+            amount: Number(ord.pricing?.total || 0),
+            status: 'pending',
+          },
+          meta: ord.meta,
+        }));
+
+      const merged = [...retList, ...extraReturnRequestedOrders];
+      const apiTotal = Number(retMeta?.totalDocs ?? retMeta?.total ?? retList.length);
+      setReturnedOrders(merged);
+      setReturnsCount(apiTotal + extraReturnRequestedOrders.length);
     } catch {
       setReturnedOrders([]);
     } finally {
@@ -282,7 +335,8 @@ export default function Profile({ storeSettings }) {
   useEffect(() => {
     if (!isAuthenticated) return;
     fetchAddresses();
-  }, [isAuthenticated, fetchAddresses]);
+    fetchReturns();
+  }, [isAuthenticated, fetchAddresses, fetchReturns]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -542,7 +596,7 @@ export default function Profile({ storeSettings }) {
       id: 'returns',
       label: 'Returns & Refunds',
       icon: HiOutlineRefresh,
-      badge: statusCounts.returned || 0,
+      badge: returnsCount,
     },
     { id: 'wishlist', label: 'Wishlist', icon: HiOutlineHeart, badge: wishlistItems.length || 0 },
     { id: 'addresses', label: 'Address Book', icon: HiOutlineLocationMarker },
@@ -822,8 +876,18 @@ export default function Profile({ storeSettings }) {
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-3">
-                      {returnedOrders.map((ret) => {
+                    (() => {
+                      const totalReturnDocs = returnedOrders.length;
+                      const totalReturnPages = Math.max(1, Math.ceil(totalReturnDocs / returnLimit));
+                      const safeReturnPage = Math.min(returnPage, totalReturnPages);
+                      const paginatedReturns = returnedOrders.slice(
+                        (safeReturnPage - 1) * returnLimit,
+                        safeReturnPage * returnLimit
+                      );
+                      return (
+                        <div className="space-y-4">
+                          <div className="space-y-3">
+                            {paginatedReturns.map((ret) => {
                         const statusMeta = getReturnStatusMeta(ret.status);
                         const refundAmount = Number(ret.refund?.amount || 0);
                         const refundStatus = String(ret.refund?.status || 'pending').replace(/_/g, ' ');
@@ -855,17 +919,139 @@ export default function Profile({ storeSettings }) {
                             </div>
 
                             {itemsList.length > 0 && (
-                              <div className="space-y-1 text-[11.5px] text-[#2c2c54]">
-                                {itemsList.map((it, idx) => (
-                                  <div key={it._id || idx} className="flex items-center justify-between gap-2">
-                                    <span className="truncate font-medium">
-                                      {it.title} &times; {it.quantity || 1}
-                                    </span>
-                                    <span className="shrink-0 font-semibold tabular-nums">
-                                      {formatInr((it.price || 0) * (it.quantity || 1))}
-                                    </span>
-                                  </div>
-                                ))}
+                              <div className="divide-y divide-[#f2f0fa] rounded-xl border border-[#eceaf6] bg-white px-3.5 sm:px-4">
+                                {itemsList.map((it, idx) => {
+                                  const orderItems = Array.isArray(ret.orderId?.items)
+                                    ? ret.orderId.items
+                                    : [];
+                                  const { merged, refDoc, productLink, imageUrl } =
+                                    resolveReturnDisplayItem(it, orderItems);
+                                  const specs = extractCartItemSpecs({
+                                    ...(refDoc || {}),
+                                    ...merged,
+                                  });
+                                  const metalLabel =
+                                    specs.metalDisplay || merged.selectedMetal || '';
+                                  const colorLabel = specs.metalColor || '';
+                                  const caratVal =
+                                    specs.caratDisplay || refDoc?.carat || '';
+                                  const sizeVal =
+                                    specs.sizeDisplay || merged.selectedSize || '';
+
+                                  return (
+                                    <div
+                                      key={it._id || idx}
+                                      className="py-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-4"
+                                    >
+                                      <div className="flex items-start gap-3 sm:gap-3.5 min-w-0 flex-1">
+                                        <div className="h-16 w-16 sm:h-[70px] sm:w-[70px] shrink-0 overflow-hidden rounded-xl border border-[#eceaf6] bg-[#faf9ff] p-1.5 flex items-center justify-center">
+                                          {productLink ? (
+                                            <Link
+                                              to={productLink}
+                                              className="flex h-full w-full items-center justify-center hover:opacity-90 transition"
+                                            >
+                                              {imageUrl ? (
+                                                <img
+                                                  src={imageUrl}
+                                                  alt={merged.title}
+                                                  className="h-full w-full object-contain"
+                                                />
+                                              ) : (
+                                                <HiOutlineShoppingBag className="h-6 w-6 text-[#b4add2]" />
+                                              )}
+                                            </Link>
+                                          ) : imageUrl ? (
+                                            <img
+                                              src={imageUrl}
+                                              alt={merged.title}
+                                              className="h-full w-full object-contain"
+                                            />
+                                          ) : (
+                                            <HiOutlineShoppingBag className="h-6 w-6 text-[#b4add2]" />
+                                          )}
+                                        </div>
+
+                                        <div className="min-w-0 flex-1 space-y-1">
+                                          {productLink ? (
+                                            <Link
+                                              to={productLink}
+                                              className="block line-clamp-2 text-xs sm:text-[13.5px] font-semibold leading-snug text-[#2c2c54] hover:underline transition"
+                                            >
+                                              {merged.title}
+                                            </Link>
+                                          ) : (
+                                            <p className="line-clamp-2 text-xs sm:text-[13.5px] font-semibold leading-snug text-[#2c2c54]">
+                                              {merged.title}
+                                            </p>
+                                          )}
+
+                                          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[#5a527a]">
+                                            {merged.sku && (
+                                              <span>
+                                                SKU:{' '}
+                                                <span className="font-medium text-[#2c2c54]">
+                                                  {merged.sku}
+                                                </span>
+                                              </span>
+                                            )}
+                                            <span>
+                                              Qty:{' '}
+                                              <span className="font-medium text-[#2c2c54]">
+                                                {merged.quantity}
+                                              </span>
+                                            </span>
+                                          </div>
+
+                                          {(metalLabel || colorLabel || caratVal || sizeVal) && (
+                                            <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-[#5a527a]">
+                                              {metalLabel && (
+                                                <span>
+                                                  Metal:{' '}
+                                                  <span className="font-semibold text-[#2c2c54]">
+                                                    {metalLabel}
+                                                  </span>
+                                                </span>
+                                              )}
+                                              {colorLabel && colorLabel !== metalLabel && (
+                                                <span>
+                                                  Color:{' '}
+                                                  <span className="font-semibold text-[#2c2c54]">
+                                                    {colorLabel}
+                                                  </span>
+                                                </span>
+                                              )}
+                                              {caratVal && (
+                                                <span>
+                                                  Carat:{' '}
+                                                  <span className="font-semibold text-[#2c2c54]">
+                                                    {caratVal}
+                                                  </span>
+                                                </span>
+                                              )}
+                                              {sizeVal && (
+                                                <span>
+                                                  Size:{' '}
+                                                  <span className="font-semibold text-[#2c2c54]">
+                                                    {sizeVal}
+                                                  </span>
+                                                </span>
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      <div className="self-end sm:self-auto shrink-0 text-right leading-tight pt-0.5">
+                                        <span className="block text-[10.5px] text-[#5a527a]">
+                                          Item Price
+                                        </span>
+                                        <span className="text-xs sm:text-sm font-bold text-[#2c2c54] tabular-nums">
+                                          {formatInrExact(merged.totalItemPrice)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             )}
 
@@ -878,20 +1064,28 @@ export default function Profile({ storeSettings }) {
                             {Array.isArray(ret.images) && ret.images.length > 0 && (
                               <div className="flex flex-wrap gap-2 pt-0.5">
                                 {ret.images.map((img, idx) => (
-                                  <a
+                                  <button
                                     key={img.key || img.url || idx}
-                                    href={img.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="h-14 w-14 overflow-hidden rounded-lg border border-[#eceaf6] bg-white hover:opacity-85 transition"
-                                    title="View uploaded return photo"
+                                    type="button"
+                                    onClick={() =>
+                                      setPreviewReturnImage({
+                                        url: img.url,
+                                        label: `${ret.returnNumber || 'Return Request'} · Photo ${idx + 1}`,
+                                      })
+                                    }
+                                    className="group relative h-14 w-14 overflow-hidden rounded-lg border border-[#eceaf6] bg-white cursor-pointer hover:border-[#2c2c54] transition"
+                                    title="Preview uploaded return photo"
+                                    aria-label={`Preview uploaded return photo ${idx + 1}`}
                                   >
                                     <img
                                       src={img.url}
                                       alt={`Return upload ${idx + 1}`}
                                       className="h-full w-full object-cover"
                                     />
-                                  </a>
+                                    <span className="absolute inset-0 flex items-center justify-center bg-[#2c2c54]/45 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                      <HiOutlineEye className="h-4 w-4" />
+                                    </span>
+                                  </button>
                                 ))}
                               </div>
                             )}
@@ -905,7 +1099,7 @@ export default function Profile({ storeSettings }) {
                                 <span className="capitalize">({refundStatus})</span>
                               </span>
                               <div className="flex items-center gap-2">
-                                {ret.status === 'requested' && (
+                                {!ret.isOrderFallback && ret.status === 'requested' && (
                                   <button
                                     type="button"
                                     disabled={cancellingReturnId === ret._id}
@@ -929,7 +1123,26 @@ export default function Profile({ storeSettings }) {
                           </div>
                         );
                       })}
-                    </div>
+                          </div>
+
+                          <ProfilePaginationBar
+                            currentPage={safeReturnPage}
+                            totalPages={totalReturnPages}
+                            totalDocs={totalReturnDocs}
+                            limit={returnLimit}
+                            itemLabel="returns"
+                            ariaLabel="Returns pagination"
+                            loading={loadingReturns}
+                            variant="navy"
+                            onPageChange={(nextPage) => setReturnPage(nextPage)}
+                            onLimitChange={(nextLimit) => {
+                              setReturnLimit(nextLimit);
+                              setReturnPage(1);
+                            }}
+                          />
+                        </div>
+                      );
+                    })()
                   )}
                 </div>
               )}
@@ -1159,6 +1372,40 @@ export default function Profile({ storeSettings }) {
             fetchReturns();
           }}
         />
+      )}
+
+      {/* Return Photo Preview Modal */}
+      {previewReturnImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPreviewReturnImage(null)}
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-2xl w-full flex flex-col items-center"
+          >
+            <div className="mb-2.5 flex w-full items-center justify-between text-white">
+              <span className="text-xs font-semibold tracking-wide">
+                {previewReturnImage.label}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewReturnImage(null)}
+                aria-label="Close photo preview"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition cursor-pointer"
+              >
+                <HiOutlineX className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={previewReturnImage.url}
+              alt={previewReturnImage.label}
+              className="max-h-[82vh] max-w-full rounded-2xl object-contain shadow-2xl bg-black/20"
+            />
+          </div>
+        </div>
       )}
 
       {/* Write Review Modal */}

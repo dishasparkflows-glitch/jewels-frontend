@@ -82,6 +82,32 @@
   scrollbar-width: none;
 }
 
+.frontend-c .fc-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.frontend-c .fc-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.frontend-c .fc-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #d4cfeb;
+  border-radius: 9999px;
+}
+
+.frontend-c .fc-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #9e96c9;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .frontend-c .fc-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #d4cfeb transparent;
+  }
+}
+
 /* ─── Hero Ken Burns, Slide Transitions & Progress ─── */
 @keyframes fcKenBurns {
   0% {

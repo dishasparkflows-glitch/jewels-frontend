@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   HiOutlineCheck,
+  HiOutlineEye,
   HiOutlineLocationMarker,
   HiOutlinePhotograph,
   HiOutlineRefresh,
@@ -77,6 +78,7 @@ export default function ReturnRequestModal({
   const [comments, setComments] = useState('');
   const [uploadedImages, setUploadedImages] = useState([]);
   const [uploadingImages, setUploadingImages] = useState(false);
+  const [previewImage, setPreviewImage] = useState(null);
   const fileInputRef = useRef(null);
   const [pickupAddress, setPickupAddress] = useState({
     fullName: '',
@@ -117,6 +119,7 @@ export default function ReturnRequestModal({
     setReason(RETURN_REASONS[0]);
     setComments('');
     setUploadedImages([]);
+    setPreviewImage(null);
   }, [order, orderItems]);
 
   const selectedItems = useMemo(() => {
@@ -430,17 +433,28 @@ export default function ReturnRequestModal({
               {uploadedImages.map((img, idx) => (
                 <div
                   key={img.key || img.url || idx}
-                  className={`relative h-16 w-16 overflow-hidden rounded-xl border ${palette.border} bg-white shrink-0`}
+                  className={`group relative h-16 w-16 overflow-hidden rounded-xl border ${palette.border} bg-white shrink-0`}
                 >
                   <img
                     src={img.url}
                     alt={`Return proof ${idx + 1}`}
-                    className="h-full w-full object-cover"
+                    onClick={() => setPreviewImage({ url: img.url, label: `Uploaded Photo ${idx + 1}` })}
+                    className="h-full w-full object-cover cursor-pointer"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImage({ url: img.url, label: `Uploaded Photo ${idx + 1}` })}
+                    aria-label="Preview uploaded image"
+                    title="Preview image"
+                    className="absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white hover:bg-[#2c2c54] transition cursor-pointer"
+                  >
+                    <HiOutlineEye className="h-3 w-3" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleRemoveImage(idx)}
                     aria-label="Remove uploaded image"
+                    title="Remove image"
                     className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white hover:bg-rose-600 transition cursor-pointer"
                   >
                     <HiOutlineTrash className="h-3 w-3" />
@@ -563,6 +577,39 @@ export default function ReturnRequestModal({
           </div>
         </form>
       </div>
+
+      {previewImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPreviewImage(null)}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-2xl w-full flex flex-col items-center"
+          >
+            <div className="mb-2.5 flex w-full items-center justify-between text-white">
+              <span className="text-xs font-semibold tracking-wide">
+                {previewImage.label}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewImage(null)}
+                aria-label="Close image preview"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition cursor-pointer"
+              >
+                <HiOutlineX className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={previewImage.url}
+              alt={previewImage.label}
+              className="max-h-[80vh] max-w-full rounded-2xl object-contain shadow-2xl bg-black/20"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   HiChevronDown,
-  HiOutlineArrowLeft,
   HiOutlineArrowRight,
   HiOutlineCheck,
   HiOutlineCreditCard,
@@ -17,6 +16,7 @@ import {
   HiOutlineOfficeBuilding,
   HiOutlineShoppingBag,
   HiOutlineTag,
+  HiOutlineTrash,
   HiOutlineUser,
   HiSparkles,
   HiX,
@@ -518,6 +518,42 @@ export default function Checkout({ storeSettings }) {
     }
   };
 
+  const handleRemoveCartItem = async (item) => {
+    const refId = getRefId(item);
+    if (!refId || busyQtyId === refId) return;
+
+    const prevItems = cart;
+    const nextItems = prevItems.filter((it) => getRefId(it) !== refId);
+    applyCartState(nextItems);
+
+    if (!isAuthenticated) {
+      toast.success('Item removed from shopping bag');
+      return;
+    }
+
+    setBusyQtyId(refId);
+    try {
+      await cartAPI.remove(refId);
+      invalidateCartCache();
+      const fresh = await fetchCartSWR({ force: true });
+      if (Array.isArray(fresh?.items)) {
+        applyCartState(fresh.items, {
+          totalItems: fresh?.totalItems ?? fresh.items.length,
+          subtotal: fresh?.subtotal,
+          shipping: fresh?.shipping,
+          tax: fresh?.tax,
+          total: fresh?.total,
+        });
+      }
+      toast.success('Item removed from shopping bag');
+    } catch {
+      applyCartState(prevItems);
+      toast.error('Could not remove item');
+    } finally {
+      setBusyQtyId('');
+    }
+  };
+
   const handleApplyCoupon = async (e) => {
     if (e?.preventDefault) e.preventDefault();
     const code = couponCode.trim();
@@ -885,7 +921,7 @@ export default function Checkout({ storeSettings }) {
                       <HiOutlineUser className="h-5 w-5" />
                     </span>
                     <div>
-                      <h2 className="fb-brand-font text-base sm:text-lg font-medium text-[#2c2c54]">
+                      <h2 className="text-base sm:text-lg font-semibold tracking-tight leading-snug text-[#2c2c54]">
                         Contact Information
                       </h2>
                       <p className="text-xs text-[#5a527a]">
@@ -917,7 +953,7 @@ export default function Checkout({ storeSettings }) {
                       <HiOutlineLocationMarker className="h-5 w-5" />
                     </span>
                     <div>
-                      <h2 className="fb-brand-font text-base sm:text-lg font-medium text-[#2c2c54]">
+                      <h2 className="text-base sm:text-lg font-semibold tracking-tight leading-snug text-[#2c2c54]">
                         Delivery Address
                       </h2>
                     </div>
@@ -925,14 +961,28 @@ export default function Checkout({ storeSettings }) {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {(addresses.length === 0 || isAddingNewAddress) && (
-                      <button
-                        type="button"
-                        onClick={handleUseLocation}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-[#f4f2ff] px-3.5 py-1.5 text-xs font-semibold text-[#2c2c54] hover:bg-[#f2f0fa] transition cursor-pointer"
-                      >
-                        <HiOutlineLocationMarker className="h-3.5 w-3.5 shrink-0" />
-                        <span>Use Current Location</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleUseLocation}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#dcd7f3] bg-[#f4f2ff] px-3.5 py-1.5 text-xs font-semibold text-[#2c2c54] hover:bg-[#f2f0fa] transition cursor-pointer"
+                        >
+                          <HiOutlineLocationMarker className="h-3.5 w-3.5 shrink-0" />
+                          <span>Use Current Location</span>
+                        </button>
+
+                        {isAuthenticated && (
+                          <button
+                            type="button"
+                            onClick={handleSaveNewAddress}
+                            disabled={savingAddress}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#2c2c54] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#352a75] transition disabled:opacity-50 cursor-pointer shadow-2xs"
+                          >
+                            <HiOutlineCheck className="h-3.5 w-3.5 shrink-0" />
+                            <span>{savingAddress ? 'Saving...' : 'Save & Use Address'}</span>
+                          </button>
+                        )}
+                      </>
                     )}
 
                     {addresses.length > 0 && (
@@ -957,7 +1007,11 @@ export default function Checkout({ storeSettings }) {
                             }));
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#2c2c54] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#352a75] transition cursor-pointer shadow-2xs"
+                        className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                          isAddingNewAddress
+                            ? 'border border-[#dcd7f3] bg-white text-[#2c2c54] hover:bg-[#faf9ff]'
+                            : 'bg-[#2c2c54] text-white hover:bg-[#352a75] shadow-2xs'
+                        }`}
                       >
                         {isAddingNewAddress ? (
                           <>
@@ -979,7 +1033,7 @@ export default function Checkout({ storeSettings }) {
                       onScroll={checkAddressesScroll}
                       className={
                         addresses.length > 4
-                          ? 'max-h-[300px] overflow-y-auto pr-1.5'
+                          ? 'max-h-[300px] overflow-y-auto pr-1.5 fc-scrollbar'
                           : ''
                       }
                     >
@@ -1150,36 +1204,6 @@ export default function Checkout({ storeSettings }) {
                       required
                       inputClassName="!text-sm !text-[#2c2c54]"
                     />
-
-                    {isAuthenticated && (
-                      <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2 border-t border-[#f0eef9]">
-                        {addresses.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsAddingNewAddress(false);
-                              const sel =
-                                addresses.find((a) => String(a._id) === selectedAddressId) ||
-                                addresses[0];
-                              if (sel) applySavedAddress(sel);
-                            }}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white px-4 py-2 text-xs font-semibold text-[#2c2c54] hover:bg-[#faf9ff] transition cursor-pointer"
-                          >
-                            <HiOutlineArrowLeft className="h-3.5 w-3.5" />
-                            <span>Use Saved Address</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleSaveNewAddress}
-                          disabled={savingAddress}
-                          className="sm:ml-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-[#2c2c54] px-5 py-2 text-xs font-semibold text-white hover:bg-[#352a75] transition disabled:opacity-50 cursor-pointer"
-                        >
-                          <HiOutlineCheck className="h-3.5 w-3.5" />
-                          <span>{savingAddress ? 'Saving...' : 'Save & Use Address'}</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
                 )}
               </section>
@@ -1191,7 +1215,7 @@ export default function Checkout({ storeSettings }) {
                     <HiOutlineCreditCard className="h-5 w-5" />
                   </span>
                   <div>
-                    <h2 className="fb-brand-font text-base sm:text-lg font-medium text-[#2c2c54]">
+                    <h2 className="text-base sm:text-lg font-semibold tracking-tight leading-snug text-[#2c2c54]">
                       Payment Method
                     </h2>
                     <p className="text-xs text-[#5a527a]">
@@ -1298,7 +1322,7 @@ export default function Checkout({ storeSettings }) {
               <div className="bg-gradient-to-r from-[#2c2c54] to-[#362973] px-4 sm:px-5 py-4 text-white flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <HiOutlineShoppingBag className="h-5 w-5 text-[#d9d0ff]" />
-                  <h2 className="fb-brand-font text-base sm:text-lg font-medium">
+                  <h2 className="text-base sm:text-lg font-semibold tracking-tight leading-snug">
                     Order Summary
                   </h2>
                   <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-[#f2f0fa]">
@@ -1312,7 +1336,7 @@ export default function Checkout({ storeSettings }) {
 
               <div className="p-5 sm:p-6 space-y-5">
                 {/* Items List */}
-                <div className="space-y-4 max-h-[380px] overflow-y-auto pr-1">
+                <div className="space-y-4 max-h-[380px] overflow-y-auto pr-1.5 fc-scrollbar">
                   {cart.map((item, idx) => {
                     const specs = extractCartItemSpecs(item);
                     const qty = Math.max(1, Number(item?.quantity) || 1);
@@ -1421,27 +1445,40 @@ export default function Checkout({ storeSettings }) {
                             </div>
                           )}
 
-                          <div className="mt-2 inline-flex items-center rounded-full border border-[#dcd8fa] bg-[#faf9ff] px-1 py-0.5 text-[#2c2c54]">
+                          <div className="mt-2 flex items-center justify-between gap-2">
+                            <div className="inline-flex items-center rounded-full border border-[#dcd8fa] bg-[#faf9ff] px-1 py-0.5 text-[#2c2c54]">
+                              <button
+                                type="button"
+                                onClick={() => handleQuantityChange(item, qty - 1)}
+                                disabled={qty <= 1 || busy}
+                                aria-label="Decrease quantity"
+                                className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#5a527a] hover:bg-[#f2f0fa] hover:text-[#2c2c54] transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                              >
+                                −
+                              </button>
+                              <span className="min-w-[22px] text-center text-xs font-bold select-none">
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleQuantityChange(item, qty + 1)}
+                                disabled={busy}
+                                aria-label="Increase quantity"
+                                className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#5a527a] hover:bg-[#f2f0fa] hover:text-[#2c2c54] transition cursor-pointer disabled:opacity-35"
+                              >
+                                +
+                              </button>
+                            </div>
+
                             <button
                               type="button"
-                              onClick={() => handleQuantityChange(item, qty - 1)}
-                              disabled={qty <= 1 || busy}
-                              aria-label="Decrease quantity"
-                              className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#5a527a] hover:bg-[#f2f0fa] hover:text-[#2c2c54] transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-                            >
-                              −
-                            </button>
-                            <span className="min-w-[22px] text-center text-xs font-bold select-none">
-                              {qty}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleQuantityChange(item, qty + 1)}
+                              onClick={() => handleRemoveCartItem(item)}
                               disabled={busy}
-                              aria-label="Increase quantity"
-                              className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#5a527a] hover:bg-[#f2f0fa] hover:text-[#2c2c54] transition cursor-pointer disabled:opacity-35"
+                              aria-label="Remove item"
+                              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#dc2626] hover:bg-[#fff1f2] transition cursor-pointer disabled:opacity-40"
                             >
-                              +
+                              <HiOutlineTrash className="h-3.5 w-3.5" />
+                              Remove
                             </button>
                           </div>
                         </div>

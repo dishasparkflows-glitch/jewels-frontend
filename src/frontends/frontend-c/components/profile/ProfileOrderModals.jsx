@@ -279,7 +279,7 @@ export function OrderDetailsModal({
           </Link>
 
           <div className="flex flex-wrap items-center gap-2">
-            {isDelivered && (() => {
+            {(isDelivered || status === 'return_requested') && (() => {
               const retReq = order.returnRequest;
               const hasActiveReturn =
                 retReq && !['rejected', 'cancelled'].includes(String(retReq.status || '').toLowerCase());
@@ -297,7 +297,7 @@ export function OrderDetailsModal({
                   </span>
                 );
               }
-              return onRequestReturn ? (
+              return isDelivered && onRequestReturn ? (
                 <button
                   type="button"
                   onClick={() => {

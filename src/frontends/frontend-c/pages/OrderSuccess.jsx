@@ -120,13 +120,10 @@ export default function OrderSuccess({ storeSettings }) {
               <div className="grid grid-cols-1 lg:grid-cols-12">
                 {/* Left Column: Items & Price Breakdown */}
                 <div className="lg:col-span-7 p-5 sm:p-7">
-                  <div className="flex items-center justify-between gap-2 mb-4">
+                  <div className="mb-4">
                     <h2 className="text-xs sm:text-[13px] font-bold text-[#1e153a]">
                       Items Ordered ({order.items?.length || 0})
                     </h2>
-                    <span className="text-xs sm:text-[13px] font-bold text-[#1e153a] tabular-nums">
-                      {formatInrExact(order.pricing?.subtotal || 0)}
-                    </span>
                   </div>
 
                   <div className="space-y-3">

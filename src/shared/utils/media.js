@@ -189,6 +189,55 @@ export function getOrderItemProductPath(item) {
   return target ? `/product/${encodeURIComponent(target)}` : null;
 }
 
+/**
+ * Merges a return line item with its matching order line item and populated productId
+ * so return cards render identical thumbnail, product link, SKU, Qty, and variant specs.
+ */
+export function resolveReturnDisplayItem(retItem = {}, orderItems = []) {
+  const prodDoc =
+    retItem?.productId && typeof retItem.productId === 'object' ? retItem.productId : null;
+  const prodId = String(
+    prodDoc?._id || retItem?.productId || retItem?.refId?._id || retItem?.refId || ''
+  ).trim();
+  const matchedOrderItem =
+    (Array.isArray(orderItems) ? orderItems : []).find((oi) => {
+      const oiProdId = String(
+        oi?.refId?._id || oi?.refId || oi?.productId?._id || oi?.productId || ''
+      ).trim();
+      if (prodId && oiProdId && oiProdId === prodId) return true;
+      return Boolean(retItem?.sku && oi?.sku && String(oi.sku).trim() === String(retItem.sku).trim());
+    }) || null;
+
+  const refDoc =
+    prodDoc ||
+    (matchedOrderItem?.refId && typeof matchedOrderItem.refId === 'object'
+      ? matchedOrderItem.refId
+      : null);
+
+  const merged = {
+    ...(matchedOrderItem || {}),
+    ...retItem,
+    refId: refDoc || retItem?.refId || matchedOrderItem?.refId,
+    title:
+      retItem?.title ||
+      matchedOrderItem?.title ||
+      refDoc?.basicInfo?.title ||
+      'Jewellery Item',
+    sku: retItem?.sku || matchedOrderItem?.sku || refDoc?.basicInfo?.sku || '',
+    quantity: retItem?.quantity || 1,
+    totalItemPrice:
+      Number(retItem?.price || 0) * Number(retItem?.quantity || 1) ||
+      Number(matchedOrderItem?.totalItemPrice || 0),
+  };
+
+  return {
+    merged,
+    refDoc,
+    productLink: getOrderItemProductPath(merged),
+    imageUrl: getProductPrimaryImage(refDoc) || merged.image || merged.thumbnail || '',
+  };
+}
+
 export function formatInr(value) {
   return formatPrice(value, 0, 2, formatPrice(0, 0, 0, '₹0'));
 }
