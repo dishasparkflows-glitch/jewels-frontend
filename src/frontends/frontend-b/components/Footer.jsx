@@ -97,8 +97,8 @@ export default function Footer({
       'Ethically crafted fine jewellery and bespoke diamond artistry designed to celebrate every milestone.'
   ).trim();
   const phone = String(business.mobileNumber || '').trim();
-  const email = String(business.email || '').trim();
-  const address = String(business.address || '').trim();
+  const email = String(business.emailAddress || '').trim();
+  const address = String(business.storeAddress || '').trim();
   const socialMedia = storeSettings?.socialMedia || EMPTY_OBJECT;
 
   const categoryLinks = useMemo(() => {

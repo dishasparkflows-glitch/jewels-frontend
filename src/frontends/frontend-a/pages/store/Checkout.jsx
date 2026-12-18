@@ -117,14 +117,18 @@ export default function Checkout() {
     try {
       const saved = sessionStorage.getItem('neirah_applied_coupon');
       if (saved) return JSON.parse(saved)?.coupon?.code || '';
-    } catch {}
+    } catch {
+      // Ignore storage access errors
+    }
     return '';
   });
   const [appliedCoupon, setAppliedCoupon] = useState(() => {
     try {
       const saved = sessionStorage.getItem('neirah_applied_coupon');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch {
+      // Ignore storage access errors
+    }
     return null;
   });
   const [couponLoading, setCouponLoading] = useState(false);
@@ -334,13 +338,17 @@ export default function Checkout() {
       setCouponError('');
       try {
         sessionStorage.setItem('neirah_applied_coupon', JSON.stringify(data));
-      } catch {}
+      } catch {
+        // Ignore storage write errors
+      }
       toast.success('Coupon applied successfully.');
     } catch (error) {
       setAppliedCoupon(null);
       try {
         sessionStorage.removeItem('neirah_applied_coupon');
-      } catch {}
+      } catch {
+        // Ignore storage cleanup errors
+      }
       const errMsg = error.response?.data?.message || 'Invalid coupon code';
       setCouponError(errMsg);
       toast.error(errMsg);
@@ -1247,7 +1255,9 @@ export default function Checkout() {
                         setCouponError('');
                         try {
                           sessionStorage.removeItem('neirah_applied_coupon');
-                        } catch {}
+                        } catch {
+                          // Ignore storage cleanup errors
+                        }
                         toast.success('Coupon removed');
                       }}
                       className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-xs font-semibold text-stone-600 shadow-2xs transition hover:border-red-300 hover:bg-red-50 hover:text-red-600 cursor-pointer shrink-0"

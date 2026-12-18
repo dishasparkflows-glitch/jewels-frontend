@@ -1524,27 +1524,41 @@ export default function ProductDetail() {
     <div className="bg-white text-stone-900 min-h-screen pb-24 lg:pb-12">
       <SEO {...seoProps} />
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 py-1.5 sm:py-2.5">
-        {/* ─── Breadcrumb Navigation ─── */}
-        <nav className="text-[10px] sm:text-[11px] text-stone-400 py-1.5 sm:py-2 flex items-center gap-1.5 overflow-hidden whitespace-nowrap border-b border-stone-100 mb-3 sm:mb-4">
-          <Link to="/" className="hover:text-stone-800 transition-colors">
-            Home
-          </Link>
-          {categoryName && (
-            <>
-              <span>/</span>
-              <Link
-                to={`/shop?category=${encodeURIComponent(categoryId || categoryName.toLowerCase())}`}
-                className="hover:text-stone-800 transition-colors"
+        {/* ─── Breadcrumb Navigation & Product Code ─── */}
+        <div className="py-1.5 sm:py-2 flex items-center justify-between gap-3 border-b border-stone-100 mb-3 sm:mb-4">
+          <nav className="text-[10px] sm:text-[11px] text-stone-400 flex items-center gap-1.5 min-w-0 overflow-hidden whitespace-nowrap">
+            <Link to="/" className="hover:text-stone-800 transition-colors shrink-0">
+              Home
+            </Link>
+            {categoryName && (
+              <>
+                <span className="shrink-0">/</span>
+                <Link
+                  to={`/shop?category=${encodeURIComponent(categoryId || categoryName.toLowerCase())}`}
+                  className="hover:text-stone-800 transition-colors shrink-0"
+                >
+                  {categoryName}
+                </Link>
+              </>
+            )}
+            <span className="shrink-0">/</span>
+            <span className="text-stone-700 font-semibold truncate">
+              {product.basicInfo?.title}
+            </span>
+          </nav>
+
+          {displayedSku && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border surface-theme-soft text-[11px] sm:text-xs text-stone-600 font-medium tracking-wide shrink-0 whitespace-nowrap">
+              <span>Product Code:</span>
+              <span
+                className="font-semibold tracking-wider font-mono"
+                style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
               >
-                {categoryName}
-              </Link>
-            </>
+                {displayedSku}
+              </span>
+            </span>
           )}
-          <span>/</span>
-          <span className="text-stone-700 font-semibold truncate max-w-[200px] sm:max-w-md">
-            {product.basicInfo?.title}
-          </span>
-        </nav>
+        </div>
 
         {/* ─── Main Product Section: 2-Column Gallery Grid & Purchase Sidebar ─── */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-14 items-start">
@@ -1570,21 +1584,6 @@ export default function ProductDetail() {
               <h1 className="text-xl sm:text-[23px] text-stone-900 font-semibold leading-snug tracking-tight font-poppins">
                 {product.basicInfo?.title || ''}
               </h1>
-
-              {/* SKU Reference */}
-              {displayedSku && (
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border surface-theme-soft text-[11px] sm:text-xs text-stone-600 font-medium tracking-wide">
-                    <span>Product Code:</span>
-                    <span
-                      className="font-semibold tracking-wider font-mono"
-                      style={{ color: 'var(--btn-primary-bg, #8b6f4e)' }}
-                    >
-                      {displayedSku}
-                    </span>
-                  </span>
-                </div>
-              )}
 
               {/* ─── Social Proof & Urgency (Reviews & Sold Counter) ─── */}
               {(() => {

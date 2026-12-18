@@ -40,37 +40,7 @@ export const bannersAPI = {
   getCategoryDisplay: (params = {}) => getOnce('/banners/category-display', { params }),
 };
 
-// ─── Store settings ───────────────────────────────
-let storeSettingsRequest;
-let commonSettingsRequest;
-export const settingsAPI = {
-  getCommonSettings: (options = {}) => {
-    if (options?.fresh) {
-      return api.get('/settings/common');
-    }
-    if (!commonSettingsRequest) {
-      commonSettingsRequest = getOnce('/settings/common').catch((error) => {
-        commonSettingsRequest = null;
-        throw error;
-      });
-    }
-    return commonSettingsRequest;
-  },
-  getStoreSettings: (options = {}) => {
-    if (options?.fresh) {
-      return api.get('/settings');
-    }
-    if (!storeSettingsRequest) {
-      storeSettingsRequest = getOnce('/settings').catch((error) => {
-        storeSettingsRequest = null;
-        throw error;
-      });
-    }
-    return storeSettingsRequest;
-  },
-};
-
-// ─── Common Storefront Bootstrap (Navigation, Settings, Announcement, WebsiteConfig) ───
+// ─── Common Storefront Bootstrap (Navigation, Settings, Announcement, Currencies, Stores) ───
 const BOOTSTRAP_CACHE_STORAGE_KEY = 'bootstrap_cache_v2';
 let bootstrapRequest = null;
 
@@ -150,11 +120,6 @@ export const commonAPI = {
     return bootstrapRequest;
   },
   getRevision: () => api.get('/common/revision'),
-};
-
-// Public, revisioned storefront presentation configuration.
-export const websiteAPI = {
-  getConfig: () => api.get('/website/config'),
 };
 
 // ─── Categories ───────────────────────────────────
@@ -561,11 +526,6 @@ export const reviewsAPI = {
 export const instagramAPI = {
   getAll: (params) => getOnce('/instagram-posts', { params }),
   getLookup: (params) => getOnce('/instagram-posts/lookup', { params }),
-};
-
-// ─── Footer Settings ──────────────────────────────
-export const footerAPI = {
-  get: () => getOnce('/footer-settings'),
 };
 
 // ─── Wishlist ─────────────────────────────────────

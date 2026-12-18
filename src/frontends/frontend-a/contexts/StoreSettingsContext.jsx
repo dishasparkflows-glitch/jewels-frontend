@@ -1,8 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { commonAPI } from '../../../shared/api/services';
 
-/* eslint-disable react/prop-types */
-
 export const defaultStoreSettingsValue = {
   settings: {},
   topAnnouncement: {
@@ -26,21 +24,6 @@ export const defaultStoreSettingsValue = {
 
 const StoreSettingsContext = createContext(defaultStoreSettingsValue);
 const BOOTSTRAP_STORAGE_KEY = 'neirah_storefront_bootstrap_v8';
-
-// Clear legacy cached bootstrap versions that may contain stale settings
-if (typeof window !== 'undefined') {
-  try {
-    sessionStorage.removeItem('neirah_storefront_bootstrap_v1');
-    sessionStorage.removeItem('neirah_storefront_bootstrap_v2');
-    sessionStorage.removeItem('neirah_storefront_bootstrap_v3');
-    sessionStorage.removeItem('neirah_storefront_bootstrap_v4');
-    sessionStorage.removeItem('neirah_storefront_bootstrap_v5');
-    sessionStorage.removeItem('neirah_storefront_bootstrap_v6');
-    sessionStorage.removeItem('neirah_storefront_bootstrap_v7');
-  } catch {
-    /* ignore */
-  }
-}
 
 function getInitialCachedBootstrap() {
   if (typeof window === 'undefined') return null;

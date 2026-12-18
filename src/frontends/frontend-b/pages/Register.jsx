@@ -6,7 +6,6 @@ import {
   HiOutlineEyeOff,
   HiOutlineLockClosed,
   HiOutlineMail,
-  HiOutlineSparkles,
   HiOutlineShieldCheck,
   HiOutlineUser
 } from 'react-icons/hi';
