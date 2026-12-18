@@ -36,104 +36,58 @@ function ScrollToTop() {
   return null;
 }
 
-const LEGACY_FA_THEME_DEFAULTS = {
-  topBarBgColor: '#201e1b',
-  topBarTextColor: '#ffffff',
-  headerBgColor: '#201e1b',
-  headerTextColor: '#ffffff',
-  navBgColor: '#201e1b',
-  navTextColor: '#d6d3d1',
-  megaMenuBgColor: '#1c1a19',
-  megaMenuTextColor: '#e7e5e4',
-  couponBgColor: '#201e1b',
-  couponTextColor: '#ffffff',
-  footerBgColor: '#0f0d0b',
-  footerTextColor: '#c8b89e'
-};
-
-const isLegacyUntouchedDefaults = (colors = {}) => {
-  if (!colors || typeof colors !== 'object') return true;
-  if (
-    colors.homeBgColor ||
-    colors.primaryAccentBgColor ||
-    colors.sectionBgColor
-  )
-    return false;
-  return Object.entries(LEGACY_FA_THEME_DEFAULTS).every(
-    ([key, val]) => !colors[key] || String(colors[key]).toLowerCase() === val
-  );
-};
-
 export default function App({ storeSettings, bootstrapData }) {
   const { themeStyle, hasCustomColors } = useMemo(() => {
     const activeThemeColors = storeSettings?.themeColors || {};
     const frontendConfigs = Array.isArray(storeSettings?.frontendConfigs)
       ? storeSettings.frontendConfigs
       : [];
-    const matchedConfig = frontendConfigs.find((cfg) => {
-      const k = String(cfg?.frontendKey || '').toLowerCase();
-      return k === 'frontend-b' || k.includes('indigo');
-    });
-    const activeKey = String(activeThemeColors?.frontendKey || '').toLowerCase();
-    const isActiveForThisFrontend =
-      !activeKey || activeKey === 'frontend-b' || activeKey.includes('indigo');
-    const saved = matchedConfig || (isActiveForThisFrontend ? activeThemeColors : {});
+    const matchedConfig = frontendConfigs.find(
+      (cfg) => cfg?.frontendId?.key === 'frontend-b'
+    );
+    const saved =
+      matchedConfig ||
+      (activeThemeColors?.frontendId?.key === 'frontend-b' ? activeThemeColors : null);
     const themeColors =
       bootstrapData?.websiteConfig?.theme?.config?.colors || {};
-    const custom = !isLegacyUntouchedDefaults(saved);
+    const custom = Boolean(saved);
 
     const primary =
-      custom && saved.primaryAccentBgColor
-        ? saved.primaryAccentBgColor
-        : themeColors.primary && themeColors.primary.toLowerCase() !== '#8b6c3a'
-          ? themeColors.primary
-          : '#2c2c54';
-    const accentText =
-      custom && saved.primaryAccentTextColor
-        ? saved.primaryAccentTextColor
-        : '#ffffff';
+      saved?.primaryAccentBgColor ||
+      (themeColors.primary && themeColors.primary.toLowerCase() !== '#8b6c3a'
+        ? themeColors.primary
+        : '#2c2c54');
+    const accentText = saved?.primaryAccentTextColor || '#ffffff';
 
     const styleMap = {
-      '--fc-topbar-bg': custom ? saved.topBarBgColor || primary : '#2c2c54',
-      '--fc-topbar-text': custom
-        ? saved.topBarTextColor || '#f2f0fa'
-        : '#f2f0fa',
-      '--fc-header-bg': custom ? saved.headerBgColor || '#ffffff' : '#ffffff',
-      '--fc-header-text': custom ? saved.headerTextColor || primary : '#2c2c54',
-      '--fc-nav-bg': custom ? saved.navBgColor || '#faf9f9' : '#faf9f9',
-      '--fc-nav-text': custom ? saved.navTextColor || '#3a3650' : '#3a3650',
-      '--fc-megamenu-bg': custom
-        ? saved.megaMenuBgColor || '#ffffff'
-        : '#ffffff',
-      '--fc-megamenu-text': custom
-        ? saved.megaMenuTextColor || primary
-        : '#2c2c54',
-      '--fc-coupon-bg': custom ? saved.couponBgColor || primary : '#2c2c54',
-      '--fc-coupon-text': custom
-        ? saved.couponTextColor || '#ffffff'
-        : '#ffffff',
-      '--fc-footer-bg': custom ? saved.footerBgColor || '#1b1830' : '#2c2c54',
-      '--fc-footer-text': custom
-        ? saved.footerTextColor || '#d9d6eb'
-        : '#d9d6eb',
-      '--fc-surface': custom ? saved.homeBgColor || '#ffffff' : '#ffffff',
-      '--fc-ink': custom ? saved.homeTextColor || '#121212' : '#121212',
-      '--fc-alabaster': custom ? saved.sectionBgColor || '#faf9f9' : '#faf9f9',
-      '--fc-section-text': custom
-        ? saved.sectionTextColor || primary
-        : '#2c2c54',
+      '--fc-topbar-bg': saved?.topBarBgColor || '#2c2c54',
+      '--fc-topbar-text': saved?.topBarTextColor || '#f2f0fa',
+      '--fc-header-bg': saved?.headerBgColor || '#ffffff',
+      '--fc-header-text': saved?.headerTextColor || '#2c2c54',
+      '--fc-nav-bg': saved?.navBgColor || '#faf9f9',
+      '--fc-nav-text': saved?.navTextColor || '#3a3650',
+      '--fc-megamenu-bg': saved?.megaMenuBgColor || '#ffffff',
+      '--fc-megamenu-text': saved?.megaMenuTextColor || '#2c2c54',
+      '--fc-coupon-bg': saved?.couponBgColor || '#2c2c54',
+      '--fc-coupon-text': saved?.couponTextColor || '#ffffff',
+      '--fc-footer-bg': saved?.footerBgColor || '#1b1830',
+      '--fc-footer-text': saved?.footerTextColor || '#d9d6eb',
+      '--fc-surface': saved?.homeBgColor || '#ffffff',
+      '--fc-ink': saved?.homeTextColor || '#121212',
+      '--fc-alabaster': saved?.sectionBgColor || '#faf9f9',
+      '--fc-section-text': saved?.sectionTextColor || '#2c2c54',
       '--fc-accent': primary,
       '--fc-accent-text': accentText,
       '--fc-indigo': primary,
       '--btn-primary-bg': primary,
-      '--btn-primary-text': accentText
+      '--btn-primary-text': accentText,
     };
 
     return { themeStyle: styleMap, hasCustomColors: custom };
   }, [
     storeSettings?.themeColors,
     storeSettings?.frontendConfigs,
-    bootstrapData?.websiteConfig?.theme?.config?.colors
+    bootstrapData?.websiteConfig?.theme?.config?.colors,
   ]);
 
   useEffect(() => {

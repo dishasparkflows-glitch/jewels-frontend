@@ -101,7 +101,7 @@ export default function FrontendResolver() {
   const initialBootstrap = useMemo(() => commonAPI.getCachedBootstrap(), []);
   const [previewKey, setPreviewKey] = useState(() => getPreviewOverride());
   const [selectedKey, setSelectedKey] = useState(() => {
-    const remoteKey = pickExistingKey(initialBootstrap?.settings?.selectedFrontend);
+    const remoteKey = pickExistingKey(initialBootstrap?.settings?.selectedFrontendId?.key);
     if (remoteKey) return remoteKey;
     const cached = getCachedFrontendKey();
     return cached ? pickExistingKey(cached) : null;
@@ -130,7 +130,7 @@ export default function FrontendResolver() {
       if (data.settings) setStoreSettings(data.settings);
       if (typeof data.revision === 'number') revisionRef.current = data.revision;
 
-      const remoteKey = pickExistingKey(data?.settings?.selectedFrontend);
+      const remoteKey = pickExistingKey(data?.settings?.selectedFrontendId?.key);
       if (remoteKey) {
         setSelectedKey(remoteKey);
         try {

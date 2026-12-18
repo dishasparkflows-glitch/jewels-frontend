@@ -166,10 +166,13 @@ export function StoreSettingsProvider({ children }) {
   useEffect(() => {
     const root = document.documentElement;
     const configs = Array.isArray(settings?.frontendConfigs) ? settings.frontendConfigs : [];
-    const faConfig = configs.find((cfg) => String(cfg?.frontendKey || '').toLowerCase() === 'frontend-a');
-    const activeKey = String(settings?.themeColors?.frontendKey || '').toLowerCase();
+    const faConfig = configs.find((cfg) => cfg?.frontendId?.key === 'frontend-a');
     const colors =
-      faConfig || (!activeKey || activeKey === 'frontend-a' ? settings?.themeColors : {}) || {};
+      faConfig ||
+      (!settings?.themeColors?.frontendId || settings?.themeColors?.frontendId?.key === 'frontend-a'
+        ? settings?.themeColors
+        : {}) ||
+      {};
     const topBarBg = colors.topBarBgColor || theme?.colors?.primary || '#8b6f4e';
     const topBarText = colors.topBarTextColor || '#ffffff';
     const btnBg = colors.primaryAccentBgColor || topBarBg;
@@ -238,10 +241,13 @@ export function StoreSettingsProvider({ children }) {
   const themeStyle = useMemo(() => {
     const colors = theme?.colors || {};
     const configs = Array.isArray(settings?.frontendConfigs) ? settings.frontendConfigs : [];
-    const faConfig = configs.find((cfg) => String(cfg?.frontendKey || '').toLowerCase() === 'frontend-a');
-    const activeKey = String(settings?.themeColors?.frontendKey || '').toLowerCase();
+    const faConfig = configs.find((cfg) => cfg?.frontendId?.key === 'frontend-a');
     const savedColors =
-      faConfig || (!activeKey || activeKey === 'frontend-a' ? settings?.themeColors : {}) || {};
+      faConfig ||
+      (!settings?.themeColors?.frontendId || settings?.themeColors?.frontendId?.key === 'frontend-a'
+        ? settings?.themeColors
+        : {}) ||
+      {};
     const btnBg =
       savedColors.primaryAccentBgColor ||
       savedColors.topBarBgColor ||
