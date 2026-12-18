@@ -4,8 +4,6 @@ import {
   HiOutlineAdjustments,
   HiOutlineCheck,
   HiOutlineChevronDown,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
   HiOutlineX,
 } from 'react-icons/hi';
 import { categoriesAPI, filtersAPI, productsAPI } from '../../../shared/api/services';
@@ -33,6 +31,14 @@ import WishlistHeartButton from '../components/WishlistHeartButton';
 import ProductCardMedia from '../components/ProductCardMedia';
 import ShopFilterSidebar from '../components/ShopFilterSidebar';
 import ShopCatalogLoader, { ShopRefetchOverlay } from '../../../shared/components/ShopCatalogLoader';
+import ProfilePaginationBar from '../../../shared/components/ProfilePaginationBar';
+
+const SHOP_LIMIT_OPTIONS = [
+  { value: 20, label: '20' },
+  { value: 30, label: '30' },
+  { value: 50, label: '50' },
+];
+const VALID_SHOP_LIMITS = SHOP_LIMIT_OPTIONS.map((o) => o.value);
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
@@ -107,7 +113,8 @@ export default function Shop({ storeSettings }) {
   const selectedBirthMonth = params.get('birthMonth') || '';
   const sort = params.get('sort') || (minPrice || maxPrice ? 'price-low' : 'newest');
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const limit = 24;
+  const rawLimit = Number(params.get('limit'));
+  const limit = VALID_SHOP_LIMITS.includes(rawLimit) ? rawLimit : 20;
 
   const category = useMemo(
     () =>
@@ -341,6 +348,7 @@ export default function Shop({ storeSettings }) {
     selectedBirthMonth,
     sort,
     page,
+    limit,
   ]);
 
   if (view === 'custom') return <Navigate to="/custom-design" replace />;
@@ -363,6 +371,15 @@ export default function Shop({ storeSettings }) {
     const next = new URLSearchParams(params);
     if (nextPage <= 1) next.delete('page');
     else next.set('page', String(nextPage));
+    setParams(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLimitChange = (nextLimit) => {
+    if (!VALID_SHOP_LIMITS.includes(nextLimit)) return;
+    const next = new URLSearchParams(params);
+    next.delete('page');
+    next.set('limit', String(nextLimit));
     setParams(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -749,29 +766,21 @@ export default function Shop({ storeSettings }) {
                   })}
                 </div>
 
-                {pagination.totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-2 pt-4">
-                    <button
-                      type="button"
-                      disabled={page <= 1}
-                      onClick={() => goToPage(page - 1)}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#dcd7f3] bg-white text-[#2c2c54] hover:bg-[#f4f2ff] disabled:opacity-40 cursor-pointer"
-                      aria-label="Previous page"
-                    >
-                      <HiOutlineChevronLeft className="h-4 w-4" />
-                    </button>
-                    <span className="px-3 text-xs font-medium text-[#5a527a]">
-                      Page {page} of {pagination.totalPages}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={page >= pagination.totalPages}
-                      onClick={() => goToPage(page + 1)}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#dcd7f3] bg-white text-[#2c2c54] hover:bg-[#f4f2ff] disabled:opacity-40 cursor-pointer"
-                      aria-label="Next page"
-                    >
-                      <HiOutlineChevronRight className="h-4 w-4" />
-                    </button>
+                {pagination.totalDocs > 0 && (
+                  <div className="pt-4">
+                    <ProfilePaginationBar
+                      currentPage={page}
+                      totalPages={pagination.totalPages}
+                      totalDocs={pagination.totalDocs}
+                      limit={limit}
+                      limitOptions={SHOP_LIMIT_OPTIONS}
+                      itemLabel="products"
+                      ariaLabel="Shop pagination"
+                      loading={loading}
+                      variant="navy"
+                      onPageChange={goToPage}
+                      onLimitChange={handleLimitChange}
+                    />
                   </div>
                 )}
               </div>

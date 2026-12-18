@@ -42,8 +42,8 @@ export default function StoriesAndPress({
   const reviewTrackRef = useRef(null);
   const galleryTrackRef = useRef(null);
 
-  const showFeaturedIn = storeSettings?.featuredIn?.showOnStorefront !== false;
-  const showHappyClients = storeSettings?.happyClients?.showOnStorefront !== false;
+  const showFeaturedIn = storeSettings?.featureFlags?.showFeaturedIn !== false;
+  const showHappyClients = storeSettings?.featureFlags?.showHappyClients !== false;
 
   const marqueeLogos = useMemo(() => {
     const dbLogos = (Array.isArray(featuredIn) ? featuredIn : [])

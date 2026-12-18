@@ -21,7 +21,6 @@ export default function HomeProductCard({ product, isSilver: isSilverProp }) {
     activeColorName,
     selectColor,
     activeImage,
-    isSilver,
     title,
     href,
     wished,

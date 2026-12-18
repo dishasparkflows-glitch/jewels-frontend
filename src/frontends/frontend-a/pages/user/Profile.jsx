@@ -4,7 +4,6 @@ import SEO from '../../components/common/SEO';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useWishlist } from '../../contexts/WishlistContext';
-import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import WishlistProductCard from '../../components/product/WishlistProductCard';
 import { addressesAPI, ordersAPI, returnsAPI, reviewsAPI } from '../../../../shared/api/services';
 import ReturnRequestModal from '../../../../shared/components/ReturnRequestModal';
@@ -230,7 +229,6 @@ const getStatusBannerInfo = (status = '') => {
 
 const Profile = () => {
   const { user, logout } = useAuth();
-  const { brandName } = useStoreSettings();
   const { addToCart, openCartDrawer, orderCount, returnOrderCount } = useCart();
   const {
     wishlistItems,

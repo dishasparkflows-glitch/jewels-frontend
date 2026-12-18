@@ -9,8 +9,6 @@ import {
   HiOutlineArrowNarrowLeft,
   HiOutlineLockClosed,
   HiChevronDown,
-  HiOutlineInformationCircle,
-  HiOutlineCheckCircle,
   HiOutlineTag,
   HiOutlineCheck,
   HiOutlineExclamationCircle,
@@ -43,7 +41,7 @@ const formatCategoryName = (cat) => {
 };
 
 const Cart = () => {
-  const { cart, updateQuantity, removeFromCart, subtotal, shipping, tax, total } = useCart();
+  const { cart, updateQuantity, removeFromCart, subtotal, tax, total } = useCart();
   const navigate = useNavigate();
   const [couponCode, setCouponCode] = useState(() => {
     try {

@@ -18,7 +18,6 @@ export default function ProductCertificateModal({
   isOpen = false,
   onClose,
   certificateUrl = '',
-  product = {},
 }) {
   const [isCertFullscreen, setIsCertFullscreen] = useState(false);
   const [certZoom, setCertZoom] = useState(1);
@@ -277,5 +276,4 @@ ProductCertificateModal.propTypes = {
   isOpen: PropTypes.bool,
   onClose: PropTypes.func,
   certificateUrl: PropTypes.string,
-  product: PropTypes.object,
 };

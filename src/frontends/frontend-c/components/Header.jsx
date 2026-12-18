@@ -538,7 +538,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
           onMouseEnter={() => setAnnouncementPaused(true)}
           onMouseLeave={() => setAnnouncementPaused(false)}
         >
-          <div className="mx-auto flex h-8 sm:h-9 max-w-[1640px] items-center justify-between gap-2 px-3 sm:px-6">
+          <div className="mx-auto flex h-8 sm:h-9 max-w-[1820px] items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
             <div className="flex w-7 shrink-0 items-center justify-start">
               {announcements.length > 1 && (
                 <button
@@ -608,7 +608,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
 
       {/* ─── Row 1: Crisp Editorial Header ─── */}
       <div className="bg-white text-[#2c2c54] border-b border-[#ece9f2]">
-        <div className="mx-auto grid h-14 sm:h-[68px] max-w-[1640px] grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-8">
+        <div className="mx-auto grid h-14 sm:h-[68px] max-w-[1820px] grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-8">
           {/* Left: Virtual Appointment + Mobile Menu Trigger */}
           <div className="flex items-center gap-1 sm:gap-2.5 min-w-0 justify-self-start">
             <button
@@ -770,6 +770,24 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               )}
             </Link>
 
+            <Link
+              to="/cart"
+              onMouseEnter={() => {
+                if (isAuthenticated) prefetchCart();
+              }}
+              onFocus={() => {
+                if (isAuthenticated) prefetchCart();
+              }}
+              className="relative inline-flex items-center justify-center p-1 text-[#2c2c54] hover:opacity-75 transition"
+              title="Shopping Bag"
+              aria-label={`Shopping Bag, ${counts.cartCount} items`}
+            >
+              <HiOutlineShoppingBag className="h-[20px] w-[20px]" />
+              <span className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#2c2c54] text-white text-[9px] font-bold leading-none flex items-center justify-center shadow-xs ring-2 ring-white">
+                {counts.cartCount > 99 ? '99+' : counts.cartCount}
+              </span>
+            </Link>
+
             <div className="group relative">
               <Link
                 to={isAuthenticated ? '/profile' : '/login'}
@@ -888,24 +906,6 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                 </div>
               </div>
             </div>
-
-            <Link
-              to="/cart"
-              onMouseEnter={() => {
-                if (isAuthenticated) prefetchCart();
-              }}
-              onFocus={() => {
-                if (isAuthenticated) prefetchCart();
-              }}
-              className="relative inline-flex items-center justify-center p-1 text-[#2c2c54] hover:opacity-75 transition"
-              title="Shopping Bag"
-              aria-label={`Shopping Bag, ${counts.cartCount} items`}
-            >
-              <HiOutlineShoppingBag className="h-[20px] w-[20px]" />
-              <span className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#2c2c54] text-white text-[9px] font-bold leading-none flex items-center justify-center shadow-xs ring-2 ring-white">
-                {counts.cartCount > 99 ? '99+' : counts.cartCount}
-              </span>
-            </Link>
           </div>
         </div>
       </div>

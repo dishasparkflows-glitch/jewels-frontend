@@ -3,12 +3,12 @@ import RevealSection from './RevealSection';
 
 /**
  * Editorial "Featured In" publication logos showcase strip.
- * Controlled globally by Admin Setting `storeSettings.featuredIn.showOnStorefront`.
+ * Controlled globally by Admin Setting `storeSettings.featureFlags.showFeaturedIn`.
  */
 export default function FeaturedInSection({ storeSettings, items = [], className = '' }) {
   const [brokenIds, setBrokenIds] = useState({});
 
-  const showOnStorefront = storeSettings?.featuredIn?.showOnStorefront !== false;
+  const showOnStorefront = storeSettings?.featureFlags?.showFeaturedIn !== false;
 
   if (!showOnStorefront) return null;
 
