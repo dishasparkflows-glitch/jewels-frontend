@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
 import BannerMedia from '../../../../shared/components/BannerMedia';
 import { buildCollectionTileLink } from '../../../../shared/utils/bannerLinks';
 import { getMediaUrl } from '../../../frontend-a/utils/imageUrl';
@@ -113,19 +114,27 @@ export default function HeroBanner({ banners = [], loading = false }) {
         <>
           <button
             type="button"
-            onClick={goPrev}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              goPrev();
+            }}
             aria-label="Previous slide"
-            className="hidden md:flex absolute left-[10px] top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center text-white text-2xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] hover:scale-110 transition cursor-pointer bg-transparent border-0"
+            className="flex absolute left-2 sm:left-3.5 top-1/2 -translate-y-1/2 z-10 h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-black/15 hover:bg-black/35 text-white/90 hover:text-white backdrop-blur-[1px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border-0"
           >
-            â®
+            <HiOutlineChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
           <button
             type="button"
-            onClick={goNext}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              goNext();
+            }}
             aria-label="Next slide"
-            className="hidden md:flex absolute right-[10px] top-1/2 -translate-y-1/2 z-10 h-10 w-10 items-center justify-center text-white text-2xl drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] hover:scale-110 transition cursor-pointer bg-transparent border-0"
+            className="flex absolute right-2 sm:right-3.5 top-1/2 -translate-y-1/2 z-10 h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-black/15 hover:bg-black/35 text-white/90 hover:text-white backdrop-blur-[1px] drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border-0"
           >
-            â¯
+            <HiOutlineChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
         </>
       )}

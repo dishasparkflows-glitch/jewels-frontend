@@ -54,10 +54,16 @@ export default function CustomizedStuds({ gemstoneShapes = [] }) {
                   <Link
                     to={shape.to}
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                    title={shape.name}
                     aria-label={shape.name}
-                    className="group flex flex-col items-center transition-transform duration-300 hover:-translate-y-[3px]"
+                    className="group relative flex flex-col items-center transition-transform duration-300 hover:-translate-y-[3px] focus:outline-none"
                   >
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-20 whitespace-nowrap rounded-md bg-[#2c2c54] px-2.5 py-1 text-[11px] font-medium tracking-[0.04em] text-white shadow-md opacity-0 translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-active:opacity-100 group-active:translate-y-0"
+                    >
+                      {shape.name}
+                      <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-[#2c2c54]" />
+                    </span>
                     <div className="w-full aspect-square max-w-[120px] flex items-center justify-center rounded-[8px] lg:rounded-[12px] p-0 sm:p-2 lg:p-0">
                       <img
                         src={shape.image}

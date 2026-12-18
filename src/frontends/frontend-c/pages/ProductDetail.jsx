@@ -742,17 +742,8 @@ export default function ProductDetail({ storeSettings }) {
         value: `${priceBreakup.diamondCarat} Ct`,
       });
     }
-    if (priceBreakup?.sideDiamondPieces > 0) {
-      rows.push({ key: 'Side Diamond Pieces', value: `${priceBreakup.sideDiamondPieces}` });
-    }
-    if (priceBreakup?.sideDiamondShape) {
-      rows.push({ key: 'Side Diamond Shape', value: priceBreakup.sideDiamondShape });
-    }
     if (isColorStone && priceBreakup?.sideDiamondQuality && !isSilver) {
       rows.push({ key: 'Side Diamond Quality', value: priceBreakup.sideDiamondQuality });
-    }
-    if (Array.isArray(product?.basicInfo?.gender) && product.basicInfo.gender.length > 0) {
-      rows.push({ key: 'Designed For', value: product.basicInfo.gender.join(', ') });
     }
     (product?.productSpecifications || []).forEach((s) => {
       if (s?.key && s?.value && !rows.some((r) => r.key.toLowerCase() === s.key.toLowerCase())) {

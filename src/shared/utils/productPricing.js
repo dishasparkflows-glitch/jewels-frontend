@@ -30,6 +30,12 @@ export const formatBreakdownRate = (val, unit = 'g') => {
   return formatted ? `${formatted}/${unit}` : '-';
 };
 
+export const roundWeight = (val) => {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num === 0) return 0;
+  return Math.round((num + Number.EPSILON) * 1000) / 1000;
+};
+
 export const formatBreakdownWeight = (val, unit = 'g') => {
   if (!val || Number.isNaN(Number(val)) || Number(val) === 0) return '-';
   return `${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 3 })} ${unit}`;
@@ -196,12 +202,14 @@ export function computeProductPriceBreakup({
   const gstPct = gstPercentage / 100;
   const baseSubtotal = Math.round((baseFinal / (1 + gstPct)) * 100) / 100;
   const rawMetalWeight = Number(v.metalWeight || product?.specifications?.metalWeight || 0);
-  const adjMetalWeight = calculateSizeAdjustedMetalWeight({
-    baseMetalWeight: rawMetalWeight,
-    selectedSize,
-    sizeList,
-    category: product,
-  });
+  const adjMetalWeight = roundWeight(
+    calculateSizeAdjustedMetalWeight({
+      baseMetalWeight: rawMetalWeight,
+      selectedSize,
+      sizeList,
+      category: product,
+    })
+  );
   const weightMult = rawMetalWeight > 0 ? adjMetalWeight / rawMetalWeight : 1;
 
   const baseLabour = Number(v.labourCharge || product?.pricing?.baseLabourCharge || 0);
@@ -251,15 +259,17 @@ export function computeProductPriceBreakup({
           0
       );
 
-  const diamondCarat = isColorStone
-    ? Number(v.sideDiamondWeight || matchedSideRow?.caratWeight || 0)
-    : Number(
-        Number(v.centerDiamondWeight || 0) + Number(v.sideDiamondWeight || 0) ||
-          v.caratWeight ||
-          selectedCarat ||
-          matchedSideRow?.caratWeight ||
-          0
-      );
+  const diamondCarat = roundWeight(
+    isColorStone
+      ? Number(v.sideDiamondWeight || matchedSideRow?.caratWeight || 0)
+      : Number(
+          Number(v.centerDiamondWeight || 0) + Number(v.sideDiamondWeight || 0) ||
+            v.caratWeight ||
+            selectedCarat ||
+            matchedSideRow?.caratWeight ||
+            0
+        )
+  );
 
   if (!isColorStone && !diamondCost && matchedSideRow) {
     const rate = Number(matchedSideRow.priceINR || 0);
@@ -288,17 +298,19 @@ export function computeProductPriceBreakup({
   const gstAmount = Math.round(subtotal * gstPct * 100) / 100;
   const finalPrice = Math.round((subtotal + gstAmount) * 100) / 100;
 
-  const colorStoneWeight = Number(
-    v.colorStoneWeight ||
-      (isColorStone ? v.caratWeight || selectedCarat || matchedColorStoneRow?.caratWeight || 0 : 0)
+  const colorStoneWeight = roundWeight(
+    Number(
+      v.colorStoneWeight ||
+        (isColorStone ? v.caratWeight || selectedCarat || matchedColorStoneRow?.caratWeight || 0 : 0)
+    )
   );
   const colorStoneRate = Number(v.colorStoneRate || matchedColorStoneRow?.pricePerCarat || 0);
   const colorStoneShape = referenceName(
     matchedColorStoneRow?.diamondShapeId || matchedColorStoneRow?.diamondShape
   );
 
-  const sideColorStoneWeight = Number(
-    v.sideColorStoneWeight || product?.sideColorStoneRows?.[0]?.caratWeight || 0
+  const sideColorStoneWeight = roundWeight(
+    Number(v.sideColorStoneWeight || product?.sideColorStoneRows?.[0]?.caratWeight || 0)
   );
   const sideColorStoneRate = Number(
     v.sideColorStoneRate || product?.sideColorStoneRows?.[0]?.pricePerCarat || 0
