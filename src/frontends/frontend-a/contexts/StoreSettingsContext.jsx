@@ -165,7 +165,11 @@ export function StoreSettingsProvider({ children }) {
   // Dynamically apply Top Announcement Bar as the main accent/button color across the entire storefront
   useEffect(() => {
     const root = document.documentElement;
-    const colors = settings?.themeColors || {};
+    const configs = Array.isArray(settings?.frontendConfigs) ? settings.frontendConfigs : [];
+    const faConfig = configs.find((cfg) => String(cfg?.frontendKey || '').toLowerCase() === 'frontend-a');
+    const activeKey = String(settings?.themeColors?.frontendKey || '').toLowerCase();
+    const colors =
+      faConfig || (!activeKey || activeKey === 'frontend-a' ? settings?.themeColors : {}) || {};
     const topBarBg = colors.topBarBgColor || theme?.colors?.primary || '#8b6f4e';
     const topBarText = colors.topBarTextColor || '#ffffff';
     const btnBg = colors.primaryAccentBgColor || topBarBg;
@@ -211,7 +215,7 @@ export function StoreSettingsProvider({ children }) {
     root.style.setProperty('--storefront-page-text', pageText);
     root.style.setProperty('--storefront-section-bg', sectionBg);
     root.style.setProperty('--storefront-section-text', sectionText);
-  }, [settings?.themeColors, theme?.colors?.primary, theme?.colors?.accent, theme?.colors?.secondary]);
+  }, [settings?.themeColors, settings?.frontendConfigs, theme?.colors?.primary, theme?.colors?.accent, theme?.colors?.secondary]);
 
   const brandName = useMemo(() => {
     return String(settings?.businessDetails?.companyName || settings?.storeName || '').trim() || 'Jewels';
@@ -233,7 +237,11 @@ export function StoreSettingsProvider({ children }) {
 
   const themeStyle = useMemo(() => {
     const colors = theme?.colors || {};
-    const savedColors = settings?.themeColors || {};
+    const configs = Array.isArray(settings?.frontendConfigs) ? settings.frontendConfigs : [];
+    const faConfig = configs.find((cfg) => String(cfg?.frontendKey || '').toLowerCase() === 'frontend-a');
+    const activeKey = String(settings?.themeColors?.frontendKey || '').toLowerCase();
+    const savedColors =
+      faConfig || (!activeKey || activeKey === 'frontend-a' ? settings?.themeColors : {}) || {};
     const btnBg =
       savedColors.primaryAccentBgColor ||
       savedColors.topBarBgColor ||
@@ -257,7 +265,7 @@ export function StoreSettingsProvider({ children }) {
       '--jewel-body-font': `'${theme?.typography?.bodyFont || 'Montserrat'}', system-ui, sans-serif`,
       '--jewel-radius': `${Math.min(32, Math.max(0, Number(theme?.borderRadius) || 0))}px`,
     };
-  }, [theme, settings?.themeColors]);
+  }, [theme, settings?.themeColors, settings?.frontendConfigs]);
 
   const topAnnouncement = useMemo(() => (
     settings?.topAnnouncement || {

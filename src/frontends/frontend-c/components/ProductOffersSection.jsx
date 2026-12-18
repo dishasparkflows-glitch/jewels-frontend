@@ -11,7 +11,7 @@ import { formatInr } from '../../../shared/utils/media';
 import { useCurrency } from '../contexts/CurrencyContext';
 
 /**
- * Ticket-styled Available Offers accordion with one-click coupon copy for frontend-b.
+ * Ticket-styled Available Offers accordion with one-click coupon copy for frontend-c.
  */
 export default function ProductOffersSection({
   coupons = [],

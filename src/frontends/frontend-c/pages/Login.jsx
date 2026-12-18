@@ -139,7 +139,7 @@ export default function Login({ storeSettings }) {
   };
 
   return (
-    <div className="frontend-b flex flex-col">
+    <div className="frontend-c flex flex-col">
       <SEO storeSettings={storeSettings} title="Sign In" noindex />
       <Header storeSettings={storeSettings} />
 

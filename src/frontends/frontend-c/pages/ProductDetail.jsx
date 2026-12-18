@@ -1103,7 +1103,7 @@ export default function ProductDetail({ storeSettings }) {
 
   if (loading && !product) {
     return (
-      <div className="frontend-b flex flex-col">
+      <div className="frontend-c flex flex-col">
         <SEO storeSettings={storeSettings} />
         <Header storeSettings={storeSettings} />
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 sm:px-6 lg:px-10 py-10">
@@ -1124,7 +1124,7 @@ export default function ProductDetail({ storeSettings }) {
 
   if (!product) {
     return (
-      <div className="frontend-b flex flex-col">
+      <div className="frontend-c flex flex-col">
         <SEO storeSettings={storeSettings} title="Creation Not Found" noindex />
         <Header storeSettings={storeSettings} />
         <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-6 py-24 text-center space-y-4">
@@ -1170,7 +1170,7 @@ export default function ProductDetail({ storeSettings }) {
   });
 
   return (
-    <div className="frontend-b flex flex-col pb-16 sm:pb-0">
+    <div className="frontend-c flex flex-col pb-16 sm:pb-0">
       <SEO {...seoProps} />
       <Header storeSettings={storeSettings} />
 

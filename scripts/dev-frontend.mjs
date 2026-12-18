@@ -29,8 +29,8 @@ function launch(frontendKey, port) {
 }
 
 if (args.includes('--all')) {
-  console.log('Starting frontend-a (5173) and frontend-b (5176) ...');
-  const children = [launch('frontend-a', 5173), launch('frontend-b', 5176)];
+  console.log('Starting frontend-a (5173) and frontend-c (5176) ...');
+  const children = [launch('frontend-a', 5173), launch('frontend-c', 5176)];
   const shutdown = () => {
     children.forEach((child) => child.kill());
     process.exit(0);
@@ -40,7 +40,7 @@ if (args.includes('--all')) {
 } else {
   const defaultPorts = {
     'frontend-a': '5173',
-    'frontend-b': '5176'
+    'frontend-c': '5176'
   };
   const frontendKey = args[0] || 'frontend-a';
   const port = args[1] || defaultPorts[frontendKey] || '5173';

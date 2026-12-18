@@ -244,7 +244,7 @@ export default function Register({ storeSettings }) {
   };
 
   return (
-    <div className="frontend-b flex flex-col">
+    <div className="frontend-c flex flex-col">
       <SEO storeSettings={storeSettings} title="Create Account" noindex />
       <Header storeSettings={storeSettings} />
 

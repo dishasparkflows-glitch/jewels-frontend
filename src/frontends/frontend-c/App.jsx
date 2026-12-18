@@ -66,7 +66,18 @@ const isLegacyUntouchedDefaults = (colors = {}) => {
 
 export default function App({ storeSettings, bootstrapData }) {
   const { themeStyle, hasCustomColors } = useMemo(() => {
-    const saved = storeSettings?.themeColors || {};
+    const activeThemeColors = storeSettings?.themeColors || {};
+    const frontendConfigs = Array.isArray(storeSettings?.frontendConfigs)
+      ? storeSettings.frontendConfigs
+      : [];
+    const matchedConfig = frontendConfigs.find((cfg) => {
+      const k = String(cfg?.frontendKey || '').toLowerCase();
+      return k === 'frontend-c' || k.includes('indigo');
+    });
+    const activeKey = String(activeThemeColors?.frontendKey || '').toLowerCase();
+    const isActiveForThisFrontend =
+      !activeKey || activeKey === 'frontend-c' || activeKey.includes('indigo');
+    const saved = matchedConfig || (isActiveForThisFrontend ? activeThemeColors : {});
     const themeColors =
       bootstrapData?.websiteConfig?.theme?.config?.colors || {};
     const custom = !isLegacyUntouchedDefaults(saved);
@@ -121,6 +132,7 @@ export default function App({ storeSettings, bootstrapData }) {
     return { themeStyle: styleMap, hasCustomColors: custom };
   }, [
     storeSettings?.themeColors,
+    storeSettings?.frontendConfigs,
     bootstrapData?.websiteConfig?.theme?.config?.colors
   ]);
 
@@ -133,7 +145,7 @@ export default function App({ storeSettings, bootstrapData }) {
 
   return (
     <div
-      className="frontend-b"
+      className="frontend-c"
       data-fc-custom-theme={hasCustomColors ? 'true' : 'false'}
       style={themeStyle}
     >

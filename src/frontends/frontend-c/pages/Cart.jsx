@@ -309,7 +309,7 @@ export default function Cart({ storeSettings }) {
   }
 
   return (
-    <div className="frontend-b flex min-h-screen flex-col">
+    <div className="frontend-c flex min-h-screen flex-col">
       <SEO storeSettings={storeSettings} title="Shopping Bag" noindex />
       <Header storeSettings={storeSettings} />
 
