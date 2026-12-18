@@ -120,7 +120,7 @@ export default function CustomAtelier({ banner = null }) {
             aria-label="Close"
             className="absolute top-4 right-5 w-9 h-9 flex items-center justify-center text-3xl text-black bg-transparent border-0 cursor-pointer hover:opacity-70"
           >
-            Ã—
+            ×
           </button>
 
           <h2 className="fc-tenor text-[24px] font-medium text-[#2c2c54] pb-5 mb-5 border-b border-black/20">

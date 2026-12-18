@@ -253,9 +253,9 @@ export default function Wishlist({ storeSettings }) {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <div key={idx} className="h-64 sm:h-80 animate-pulse rounded-2xl bg-[#f2f0fa]/50" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
+            {Array.from({ length: 10 }).map((_, idx) => (
+              <div key={idx} className="h-64 sm:h-72 animate-pulse rounded-2xl bg-[#f2f0fa]/50" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -277,7 +277,7 @@ export default function Wishlist({ storeSettings }) {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
             {items.map((rawItem) => {
               const cardItem = normalizeCardItem(rawItem);
               const refId = getItemId(cardItem);
@@ -299,7 +299,7 @@ export default function Wishlist({ storeSettings }) {
                   <Link
                     to={detailPath}
                     state={{ previewProduct: cardItem }}
-                    className="relative block aspect-square bg-[#f7f6fd] overflow-hidden"
+                    className="relative block aspect-square bg-white overflow-hidden"
                   >
                     <button
                       type="button"
@@ -324,7 +324,7 @@ export default function Wishlist({ storeSettings }) {
                       </Link>
                       {salePrice > 0 && (
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="text-xs sm:text-sm font-semibold text-[#2c2c54]">
+                          <span className="text-xs font-semibold text-[#2c2c54]">
                             {formatInr(salePrice)}
                           </span>
                           {mrp > salePrice && (
@@ -340,7 +340,7 @@ export default function Wishlist({ storeSettings }) {
                       type="button"
                       onClick={(e) => handleAddToBag(e, cardItem)}
                       disabled={busyId === refId}
-                      className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2c2c54] px-3 py-2 text-xs font-semibold text-white hover:bg-[#2c2c54] transition cursor-pointer disabled:opacity-60"
+                      className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2c2c54] px-3 py-2 text-xs font-semibold text-white hover:bg-[#2c2c54] transition cursor-pointer disabled:opacity-60"
                     >
                       <HiOutlineShoppingBag className="h-3.5 w-3.5" />
                       {busyId === refId ? 'Adding...' : 'Add to Bag'}

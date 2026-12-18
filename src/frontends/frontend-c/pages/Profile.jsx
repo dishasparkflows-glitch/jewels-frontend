@@ -912,7 +912,21 @@ export default function Profile({ storeSettings }) {
                             className="flex flex-col justify-between rounded-xl border border-[#eceaf6] bg-[#fcfbfe] p-3.5 space-y-3"
                           >
                             <Link to={path} className="group space-y-2.5 block">
-                              <div className="aspect-square w-full overflow-hidden rounded-xl border border-[#eceaf6] bg-white p-3 flex items-center justify-center">
+                              <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#eceaf6] bg-white p-3 flex items-center justify-center">
+                                <button
+                                  type="button"
+                                  disabled={removingWishlistId === id}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleRemoveWishlistItem(id);
+                                  }}
+                                  aria-label="Remove from wishlist"
+                                  title="Remove from wishlist"
+                                  className="absolute top-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#2c2c54] shadow-sm border border-[#eceaf6] hover:bg-[#fff1f2] hover:text-[#e11d48] transition cursor-pointer disabled:opacity-50"
+                                >
+                                  <HiOutlineX className="h-4 w-4" />
+                                </button>
                                 {imgUrl ? (
                                   <img
                                     src={imgUrl}
@@ -928,24 +942,13 @@ export default function Profile({ storeSettings }) {
                               </p>
                             </Link>
 
-                            <div className="flex items-center justify-between gap-2 pt-1">
-                              {price != null ? (
+                            {price != null && (
+                              <div className="pt-1">
                                 <p className="text-xs font-bold text-[#2c2c54]">
                                   {formatInr(price)}
                                 </p>
-                              ) : (
-                                <span />
-                              )}
-                              <button
-                                type="button"
-                                disabled={removingWishlistId === id}
-                                onClick={() => handleRemoveWishlistItem(id)}
-                                className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
-                                title="Remove from wishlist"
-                              >
-                                <HiOutlineTrash className="h-4 w-4" />
-                              </button>
-                            </div>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
