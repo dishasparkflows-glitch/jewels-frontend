@@ -29,7 +29,7 @@ FallbackBadgeIcon.propTypes = {
 };
 
 /**
- * Displays dynamic storeSettings.trustBadges (like frontend-b) alongside
+ * Displays dynamic storeSettings.trustBadges alongside
  * an optional Gold/Diamond Authenticity Certificate thumbnail preview.
  */
 export default function ProductTrustBadges({
