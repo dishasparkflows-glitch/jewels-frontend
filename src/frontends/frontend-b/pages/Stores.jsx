@@ -162,7 +162,7 @@ const formatBrandDisplay = (value) => {
 };
 
 /**
- * Showrooms & Store Locator page for frontend-c displaying active states, cities, and stores.
+ * Showrooms & Store Locator page for frontend-b displaying active states, cities, and stores.
  */
 export default function Stores({ storeSettings }) {
   const brandName = formatBrandDisplay(
@@ -345,7 +345,7 @@ export default function Stores({ storeSettings }) {
   }, [stores]);
 
   return (
-    <div className="frontend-c flex flex-col min-h-screen">
+    <div className="frontend-b flex flex-col min-h-screen">
       <SEO
         storeSettings={storeSettings}
         title="Our Showrooms"

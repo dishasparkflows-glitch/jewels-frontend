@@ -18,7 +18,7 @@ export default function OrderFailed({ storeSettings }) {
   ).trim();
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col bg-[#faf9ff]">
+    <div className="frontend-b flex min-h-screen flex-col bg-[#faf9ff]">
       <SEO storeSettings={storeSettings} title="Order Incomplete" noindex />
       <Header storeSettings={storeSettings} />
 

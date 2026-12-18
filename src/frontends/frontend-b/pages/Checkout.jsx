@@ -966,7 +966,7 @@ export default function Checkout({ storeSettings }) {
     'h-11 w-full rounded-xl border border-[#dcd7f3] bg-white pl-10 pr-3.5 text-sm text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:ring-2 focus:ring-[#2c2c54]/15 focus:outline-none transition';
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col bg-[#faf9ff]">
+    <div className="frontend-b flex min-h-screen flex-col bg-[#faf9ff]">
       <SEO
         storeSettings={storeSettings}
         title="Secure Luxury Checkout"

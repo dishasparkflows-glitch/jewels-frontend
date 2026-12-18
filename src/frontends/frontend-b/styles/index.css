@@ -10,7 +10,7 @@
   font-display: swap;
 }
 
-.frontend-c {
+.frontend-b {
   --fc-header-bg: #ffffff;
   --fc-header-text: #2c2c54;
   --fc-topbar-bg: #2c2c54;
@@ -48,15 +48,15 @@
   overflow-x: clip;
 }
 
-.frontend-c .fc-tenor {
+.frontend-b .fc-tenor {
   font-family: 'Tenor Sans', 'Playfair Display', sans-serif;
 }
 
-.frontend-c .fc-mulish {
+.frontend-b .fc-mulish {
   font-family: 'Mulish', 'Poppins', sans-serif;
 }
 
-.frontend-c .fc-adelia {
+.frontend-b .fc-adelia {
   font-family: 'Adelia', 'Great Vibes', cursive;
 }
 
@@ -69,59 +69,59 @@
   }
 }
 
-.frontend-c .fc-logo-marquee {
+.frontend-b .fc-logo-marquee {
   display: flex;
   width: max-content;
   animation: fcLogoMarquee 42s linear infinite;
 }
 
-.frontend-c .fc-logo-marquee:hover {
+.frontend-b .fc-logo-marquee:hover {
   animation-play-state: paused;
 }
 
-.frontend-c .fc-serif,
-.frontend-c .fc-editorial-heading {
+.frontend-b .fc-serif,
+.frontend-b .fc-editorial-heading {
   font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
 }
 
-.frontend-c .fb-brand-font {
+.frontend-b .fb-brand-font {
   font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
 }
 
-.frontend-c .fb-editorial-font {
+.frontend-b .fb-editorial-font {
   font-family: 'Poppins', 'Montserrat', sans-serif;
 }
 
-.frontend-c .no-scrollbar::-webkit-scrollbar {
+.frontend-b .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 
-.frontend-c .no-scrollbar {
+.frontend-b .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.frontend-c .fc-scrollbar::-webkit-scrollbar {
+.frontend-b .fc-scrollbar::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 
-.frontend-c .fc-scrollbar::-webkit-scrollbar-track {
+.frontend-b .fc-scrollbar::-webkit-scrollbar-track {
   background: transparent;
   border-radius: 9999px;
 }
 
-.frontend-c .fc-scrollbar::-webkit-scrollbar-thumb {
+.frontend-b .fc-scrollbar::-webkit-scrollbar-thumb {
   background-color: #d4cfeb;
   border-radius: 9999px;
 }
 
-.frontend-c .fc-scrollbar::-webkit-scrollbar-thumb:hover {
+.frontend-b .fc-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: #9e96c9;
 }
 
 @supports not selector(::-webkit-scrollbar) {
-  .frontend-c .fc-scrollbar {
+  .frontend-b .fc-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: #d4cfeb transparent;
   }
@@ -199,43 +199,43 @@
   }
 }
 
-.frontend-c .fb-hero-kenburns,
-.frontend-c .fc-hero-kenburns {
+.frontend-b .fb-hero-kenburns,
+.frontend-b .fc-hero-kenburns {
   animation: fcKenBurns 7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.frontend-c .fb-hero-slide,
-.frontend-c .fc-hero-slide {
+.frontend-b .fb-hero-slide,
+.frontend-b .fc-hero-slide {
   animation: fcHeroSlideFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.frontend-c .fb-slide-progress-fill,
-.frontend-c .fc-slide-progress-fill {
+.frontend-b .fb-slide-progress-fill,
+.frontend-b .fc-slide-progress-fill {
   transform-origin: left center;
   animation: fcSlideProgress 5.5s linear forwards;
 }
 
-.frontend-c .fb-fade-up,
-.frontend-c .fc-fade-up {
+.frontend-b .fb-fade-up,
+.frontend-b .fc-fade-up {
   animation: fcFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.frontend-c .fb-tab-grid-enter > *,
-.frontend-c .fc-tab-grid-enter > * {
+.frontend-b .fb-tab-grid-enter > *,
+.frontend-b .fc-tab-grid-enter > * {
   animation: fcTabEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.frontend-c .fb-announcement-horizontal {
+.frontend-b .fb-announcement-horizontal {
   animation: fcAnnouncementHorizontal 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.frontend-c .fb-announcement-vertical {
+.frontend-b .fb-announcement-vertical {
   animation: fcAnnouncementVertical 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* ─── Scroll Reveal & Staggered Cascade ─── */
-.frontend-c .fb-reveal,
-.frontend-c .fc-reveal {
+.frontend-b .fb-reveal,
+.frontend-b .fc-reveal {
   opacity: 0;
   transform: translateY(22px);
   transition:
@@ -244,23 +244,23 @@
   will-change: opacity, transform;
 }
 
-.frontend-c .fb-reveal.is-visible,
-.frontend-c .fc-reveal.is-visible {
+.frontend-b .fb-reveal.is-visible,
+.frontend-b .fc-reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
 }
 
-.frontend-c .fb-reveal .fb-stagger-child {
+.frontend-b .fb-reveal .fb-stagger-child {
   opacity: 0;
 }
 
-.frontend-c .fb-reveal.is-visible .fb-stagger-child {
+.frontend-b .fb-reveal.is-visible .fb-stagger-child {
   animation: fcFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1)
     var(--fc-stagger-delay, 0ms) both;
 }
 
 /* ─── Editorial Surface & Button Tokens ─── */
-.frontend-c .fc-editorial-surface {
+.frontend-b .fc-editorial-surface {
   background: linear-gradient(
     180deg,
     var(--fc-alabaster, #faf9f9) 0%,
@@ -274,7 +274,7 @@
   color: var(--fc-section-text, #2c2c54);
 }
 
-.frontend-c .fc-indigo-stage {
+.frontend-b .fc-indigo-stage {
   background: linear-gradient(
     135deg,
     var(--fc-footer-bg, #2c2c54) 0%,
@@ -282,7 +282,7 @@
   );
 }
 
-.frontend-c .fc-btn-primary {
+.frontend-b .fc-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -301,14 +301,14 @@
     box-shadow 0.22s ease;
 }
 
-.frontend-c .fc-btn-primary:hover {
+.frontend-b .fc-btn-primary:hover {
   background-color: color-mix(in srgb, var(--fc-accent, #2c2c54) 84%, black);
   transform: translateY(-1px);
   box-shadow: 0 12px 26px -10px
     color-mix(in srgb, var(--fc-accent, #2c2c54) 45%, transparent);
 }
 
-.frontend-c .fc-btn-outline {
+.frontend-b .fc-btn-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -328,70 +328,70 @@
     transform 0.22s ease;
 }
 
-.frontend-c .fc-btn-outline:hover {
+.frontend-b .fc-btn-outline:hover {
   background-color: var(--fc-accent, #2c2c54);
   color: var(--fc-accent-text, #ffffff);
   transform: translateY(-1px);
 }
 
 /* ─── Live Dynamic Home Theme Bindings (when customized in Admin) ─── */
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas {
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas {
   background-color: var(--fc-surface);
   color: var(--fc-ink);
 }
 
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas > section.bg-white {
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas > section.bg-white {
   background-color: var(--fc-surface) !important;
   color: var(--fc-ink);
 }
 
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas .bg-\[\#faf9f9\] {
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas .bg-\[\#faf9f9\] {
   background-color: var(--fc-alabaster) !important;
 }
 
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas .bg-\[\#2c2c54\],
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas .bg-\[\#2C2C54\] {
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas .bg-\[\#2c2c54\],
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas .bg-\[\#2C2C54\] {
   background-color: var(--fc-accent) !important;
   color: var(--fc-accent-text) !important;
 }
 
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas .text-\[\#2c2c54\],
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas .text-\[\#2C2C54\],
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas .text-\[\#2C2C45\] {
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas .text-\[\#2c2c54\],
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas .text-\[\#2C2C54\],
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas .text-\[\#2C2C45\] {
   color: var(--fc-section-text) !important;
 }
 
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas .border-\[\#2C2C54\],
-.frontend-c[data-fc-custom-theme='true'] .fc-home-canvas .border-\[\#2c2c54\] {
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas .border-\[\#2C2C54\],
+.frontend-b[data-fc-custom-theme='true'] .fc-home-canvas .border-\[\#2c2c54\] {
   border-color: var(--fc-accent) !important;
 }
 
-.frontend-c[data-fc-custom-theme='true']
+.frontend-b[data-fc-custom-theme='true']
   .fc-home-canvas
   h2:not(.fc-hero-keep-color) {
   color: var(--fc-ink);
 }
 
 /* ─── Product Card Hover Zoom & Details Compatibility ─── */
-.frontend-c .fb-hover-zoom {
+.frontend-b .fb-hover-zoom {
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.frontend-c .group:hover .fb-hover-zoom {
+.frontend-b .group:hover .fb-hover-zoom {
   transform: scale(1.05);
 }
 
-.frontend-c .fb-product-detail-shell {
+.frontend-b .fb-product-detail-shell {
   background-color: #ffffff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frontend-c .fb-reveal,
-  .frontend-c .fc-reveal,
-  .frontend-c .fb-hero-kenburns,
-  .frontend-c .fc-hero-kenburns,
-  .frontend-c .fb-tab-grid-enter > *,
-  .frontend-c .fc-tab-grid-enter > * {
+  .frontend-b .fb-reveal,
+  .frontend-b .fc-reveal,
+  .frontend-b .fb-hero-kenburns,
+  .frontend-b .fc-hero-kenburns,
+  .frontend-b .fb-tab-grid-enter > *,
+  .frontend-b .fc-tab-grid-enter > * {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;

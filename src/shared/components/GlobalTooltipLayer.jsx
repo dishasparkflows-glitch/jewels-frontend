@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 
 const TOOLTIP_COLORS = {
   'frontend-a': '#1c1917',
-  'frontend-c': '#2c2c54'
+  'frontend-b': '#2c2c54'
 };
 
 const EDGE_PADDING = 10;

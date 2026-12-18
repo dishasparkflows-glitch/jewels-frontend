@@ -81,7 +81,7 @@ function parseLocalDate(val) {
 }
 
 /**
- * Reusable calendar DatePicker component styled for frontend-c.
+ * Reusable calendar DatePicker component styled for frontend-b.
  */
 export default function DatePicker({
   value,
@@ -460,7 +460,7 @@ export default function DatePicker({
       {isOpen &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div className="frontend-c">
+          <div className="frontend-b">
             <div
               ref={popupRef}
               style={popupStyle}

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 
 /**
  * Interactive Virtual Try-On (VTO) gallery card with skin-tone background crossfade slider
- * and calibrated product overlay positioning, styled for frontend-c.
+ * and calibrated product overlay positioning, styled for frontend-b.
  */
 export default function VtoGalleryCard({
   vtoData,

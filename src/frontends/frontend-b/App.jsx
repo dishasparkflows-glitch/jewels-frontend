@@ -72,11 +72,11 @@ export default function App({ storeSettings, bootstrapData }) {
       : [];
     const matchedConfig = frontendConfigs.find((cfg) => {
       const k = String(cfg?.frontendKey || '').toLowerCase();
-      return k === 'frontend-c' || k.includes('indigo');
+      return k === 'frontend-b' || k.includes('indigo');
     });
     const activeKey = String(activeThemeColors?.frontendKey || '').toLowerCase();
     const isActiveForThisFrontend =
-      !activeKey || activeKey === 'frontend-c' || activeKey.includes('indigo');
+      !activeKey || activeKey === 'frontend-b' || activeKey.includes('indigo');
     const saved = matchedConfig || (isActiveForThisFrontend ? activeThemeColors : {});
     const themeColors =
       bootstrapData?.websiteConfig?.theme?.config?.colors || {};
@@ -145,7 +145,7 @@ export default function App({ storeSettings, bootstrapData }) {
 
   return (
     <div
-      className="frontend-c"
+      className="frontend-b"
       data-fc-custom-theme={hasCustomColors ? 'true' : 'false'}
       style={themeStyle}
     >

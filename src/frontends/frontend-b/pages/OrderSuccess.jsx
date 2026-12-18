@@ -74,7 +74,7 @@ export default function OrderSuccess({ storeSettings }) {
   }, [orderId, orderNumber, orderToken]);
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col bg-[#faf8fd]">
+    <div className="frontend-b flex min-h-screen flex-col bg-[#faf8fd]">
       <SEO storeSettings={storeSettings} title="Order Confirmed" noindex />
       <Header storeSettings={storeSettings} />
 

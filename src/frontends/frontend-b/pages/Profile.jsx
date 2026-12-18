@@ -631,7 +631,7 @@ export default function Profile({ storeSettings }) {
   ];
 
   return (
-    <div className="frontend-c flex flex-col min-h-screen">
+    <div className="frontend-b flex flex-col min-h-screen">
       <SEO storeSettings={storeSettings} title="My Account & Orders" noindex />
       <Header storeSettings={storeSettings} />
 

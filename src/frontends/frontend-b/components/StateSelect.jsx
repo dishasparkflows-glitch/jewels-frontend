@@ -7,7 +7,7 @@ import {
 } from 'react-icons/hi';
 
 /**
- * Searchable single-select dropdown styled in frontend-c's lavender palette.
+ * Searchable single-select dropdown styled in frontend-b's lavender palette.
  */
 export default function StateSelect({
   value = '',

@@ -302,7 +302,7 @@ export default function CustomDesign({
   };
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col">
+    <div className="frontend-b flex min-h-screen flex-col">
       <SEO
         storeSettings={storeSettings}
         title="Custom Bespoke Jewellery Design"

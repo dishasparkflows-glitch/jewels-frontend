@@ -39,7 +39,7 @@ const parseSlotStartTime = (slot) => {
 };
 
 /**
- * Virtual appointment scheduling modal styled for frontend-c using frontend-c DatePicker.
+ * Virtual appointment scheduling modal styled for frontend-b using frontend-b DatePicker.
  */
 export default function VirtualAppointmentModal({ isOpen, onClose }) {
   const timeInputId = useId();

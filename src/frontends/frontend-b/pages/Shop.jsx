@@ -564,7 +564,7 @@ export default function Shop({ storeSettings }) {
   });
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col">
+    <div className="frontend-b flex min-h-screen flex-col">
       <SEO {...shopSeoProps} />
       <Header storeSettings={storeSettings} />
 
