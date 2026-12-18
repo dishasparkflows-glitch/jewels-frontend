@@ -609,8 +609,8 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
       {/* ─── Row 1: Crisp Editorial Header ─── */}
       <div className="bg-white text-[#2c2c54] border-b border-[#ece9f2]">
         <div className="mx-auto grid h-14 sm:h-[68px] max-w-[1820px] grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-8">
-          {/* Left: Virtual Appointment + Mobile Menu Trigger */}
-          <div className="flex items-center gap-1 sm:gap-2.5 min-w-0 justify-self-start">
+          {/* Left: Mobile Menu Trigger + Virtual Appointment + Stores */}
+          <div className="flex items-center gap-1 sm:gap-2.5 lg:gap-4 min-w-0 justify-self-start">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -624,11 +624,27 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               type="button"
               onClick={() => setAppointmentModalOpen(true)}
               title="Book Virtual Appointment"
-              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.04em] text-[#2c2c54] hover:opacity-75 transition cursor-pointer p-1 sm:p-0 shrink-0"
+              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.04em] text-[#2c2c54] hover:opacity-75 transition cursor-pointer p-1 sm:p-0 shrink-0 whitespace-nowrap"
             >
               <HiOutlineVideoCamera className="h-4 w-4 shrink-0" />
               <span className="hidden lg:inline">Virtual Appointment</span>
             </button>
+
+            {showStoresOnStorefront && (
+              <>
+                <span className="hidden lg:inline-block h-3.5 w-px bg-[#e4e0ef]" aria-hidden="true" />
+                <Link
+                  to="/stores"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="hidden sm:inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.04em] text-[#2c2c54] hover:opacity-75 transition p-1 sm:p-0 shrink-0 whitespace-nowrap"
+                  title="Our Stores"
+                  aria-label="Our Stores"
+                >
+                  <HiOutlineBuildingStorefront className="h-4 w-4 shrink-0" />
+                  <span className="hidden lg:inline">Stores</span>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Center: Luxury Brand Wordmark */}
@@ -661,20 +677,6 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
             >
               <HiOutlineSearch className="h-[19px] w-[19px]" />
             </button>
-
-            {showStoresOnStorefront && (
-              <Link
-                to="/stores"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="hidden sm:inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-full hover:bg-[#faf9f9] text-[#2c2c54] transition-all shrink-0 group"
-                title="Find our Stores"
-              >
-                <HiOutlineBuildingStorefront className="w-[18px] h-[18px] text-[#2c2c54] group-hover:text-[#345450] transition-colors shrink-0" />
-                <span className="hidden lg:inline text-[11px] font-medium tracking-[0.12em] uppercase text-[#2c2c54] group-hover:text-[#345450] transition-colors">
-                  STORES
-                </span>
-              </Link>
-            )}
 
             {/* Currency Switcher */}
             {showCurrencyOnStorefront && currencies.length > 0 && (

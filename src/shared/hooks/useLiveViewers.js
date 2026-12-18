@@ -42,7 +42,7 @@ function getNextNaturalCount(current) {
  * Custom hook for live viewing counter on product pages
  * Uses real-time Socket.IO synchronization with automatic organic fallback
  */
-export function useLiveViewers(productId) {
+export function useLiveViewers(productId, enabled = true) {
   const pid = productId ? String(productId).trim() : '';
 
   const [count, setCount] = useState(() => {
@@ -66,7 +66,7 @@ export function useLiveViewers(productId) {
   const localTimerRef = useRef(null);
 
   useEffect(() => {
-    if (!pid) return;
+    if (!pid || !enabled) return;
 
     // Initialize or retrieve initial seed for new pid
     let initialCount = getDeterministicSeed(pid);
@@ -157,7 +157,7 @@ export function useLiveViewers(productId) {
       }, 5000);
       return () => clearInterval(interval);
     }
-  }, [pid]);
+  }, [pid, enabled]);
 
   // Flash highlight animation reset
   useEffect(() => {

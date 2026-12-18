@@ -6,7 +6,6 @@ import {
   HiOutlineShoppingBag,
   HiOutlineSparkles,
   HiOutlineTruck,
-  HiStar,
 } from 'react-icons/hi';
 import {
   cartAPI,
@@ -98,7 +97,11 @@ export default function ProductDetail({ storeSettings }) {
   const [addingToCart, setAddingToCart] = useState(false);
   const [similarProducts, setSimilarProducts] = useState([]);
   const [coupons, setCoupons] = useState([]);
-  const { count: liveViewersCount, hasUpdated: liveViewersUpdated } = useLiveViewers(product?._id || identifier);
+  const showLiveWatchCount = storeSettings?.socialProof?.liveWatchCount !== false;
+  const { count: liveViewersCount, hasUpdated: liveViewersUpdated } = useLiveViewers(
+    product?._id || identifier,
+    showLiveWatchCount
+  );
 
   useEffect(() => {
     let active = true;
@@ -1037,34 +1040,82 @@ export default function ProductDetail({ storeSettings }) {
             <div className="lg:col-span-6 space-y-4 sm:space-y-5">
               {/* Header & Price */}
               <div className="space-y-2 border-b border-[#eceaf6] pb-4">
-                {(categoryObj?.name || reviewStats.total > 0) && (
+                {categoryObj?.name && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    {categoryObj?.name ? (
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7b67d6]">
-                        {categoryObj.name}
-                      </span>
-                    ) : (
-                      <span />
-                    )}
-                    {reviewStats.total > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById('fb-product-reviews')?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                        className="inline-flex items-center gap-1 text-[11px] text-[#5a527a] hover:text-[#2c2c54] transition cursor-pointer"
-                      >
-                        <HiStar className="h-3.5 w-3.5 text-[#eab308]" />
-                        <span className="font-semibold text-[#2c2c54]">{reviewStats.average}</span>
-                        <span className="text-[#8b84a8]">({reviewStats.total} reviews)</span>
-                      </button>
-                    )}
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#7b67d6]">
+                      {categoryObj.name}
+                    </span>
                   </div>
                 )}
 
                 <h1 className="text-[18px] sm:text-[21px] font-semibold leading-[1.35] tracking-[-0.01em] text-[#2c2c54]">
                   {title}
                 </h1>
+
+                {/* Social Proof & Urgency (Reviews & Sold Counter) */}
+                {(() => {
+                  const spConfig = storeSettings?.socialProof || {};
+                  const showReviews = spConfig.showReviews !== false;
+                  const showSold = spConfig.showSoldCounter !== false;
+                  if (!showReviews && !showSold) return null;
+
+                  const soldHours = spConfig.soldTimeHours || 3;
+                  const customSoldCount = Number(product?.demoMetrics?.soldCount || 0);
+                  const soldCount =
+                    customSoldCount > 0
+                      ? customSoldCount
+                      : Number(spConfig.defaultSoldCount ?? 24);
+                  const customReviewCount = Number(product?.demoMetrics?.reviewCount || 0);
+                  const displayReviewCount =
+                    reviewStats.total > 0
+                      ? reviewStats.total
+                      : customReviewCount > 0
+                        ? customReviewCount
+                        : Number(spConfig.defaultReviewCount ?? 13);
+
+                  if (soldCount <= 0 && displayReviewCount <= 0) return null;
+
+                  return (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 select-none">
+                      {showReviews && displayReviewCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            document
+                              .getElementById('fb-product-reviews')
+                              ?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className="flex items-center gap-1.5 hover:opacity-80 transition-opacity text-left cursor-pointer"
+                        >
+                          <div
+                            className="flex items-center text-amber-400 text-xs sm:text-sm tracking-normal leading-none"
+                            aria-label="star rating"
+                          >
+                            ★★★★★
+                          </div>
+                          <span className="text-xs sm:text-[13px] text-[#5a527a] font-medium">
+                            <strong className="font-semibold text-[#2c2c54]">
+                              {displayReviewCount}
+                            </strong>{' '}
+                            reviews
+                          </span>
+                        </button>
+                      )}
+
+                      {showSold && soldCount > 0 && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm leading-none" role="img" aria-label="fire">
+                            🔥
+                          </span>
+                          <span className="text-xs sm:text-[13px] font-medium text-[#5a527a]">
+                            <strong className="font-semibold text-[#2c2c54]">{soldCount}</strong>{' '}
+                            sold in last {soldHours} hours
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Price & Utility Row */}
                 <div className="pt-1.5 space-y-1">
@@ -1110,7 +1161,7 @@ export default function ProductDetail({ storeSettings }) {
               </div>
 
               {/* People Viewing Banner (Live Socket Real Viewer Count) */}
-              {liveViewersCount > 0 && (
+              {showLiveWatchCount && liveViewersCount > 0 && (
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-50/70 border border-rose-100/90 text-xs text-[#4b4372] select-none">
                   <span className="relative flex h-2 w-2 shrink-0">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />

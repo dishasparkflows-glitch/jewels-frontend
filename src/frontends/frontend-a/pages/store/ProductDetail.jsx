@@ -227,7 +227,12 @@ export default function ProductDetail() {
     }
   };
 
-  const { count: liveViewersCount, hasUpdated: liveViewersUpdated } = useLiveViewers(product?._id || id);
+  const { settings: storeSettings, brandName } = useStoreSettings();
+  const showLiveWatchCount = storeSettings?.socialProof?.liveWatchCount !== false;
+  const { count: liveViewersCount, hasUpdated: liveViewersUpdated } = useLiveViewers(
+    product?._id || id,
+    showLiveWatchCount
+  );
 
   // Selections
   const [selectedPurity, setSelectedPurity] = useState('');
@@ -252,8 +257,6 @@ export default function ProductDetail() {
   const [showCertificateModal, setShowCertificateModal] = useState(false);
   const openCertificateModal = () => setShowCertificateModal(true);
   const closeCertificateModal = () => setShowCertificateModal(false);
-
-  const { settings: storeSettings, brandName } = useStoreSettings();
 
   const certificateUrl =
     product?.certificateImage?.url ||
@@ -1591,8 +1594,16 @@ export default function ProductDetail() {
                 if (!showReviews && !showSold) return null;
 
                 const soldHours = spConfig.soldTimeHours || 3;
-                const soldCount = Number(product?.demoMetrics?.soldCount ?? spConfig.defaultSoldCount ?? 24);
-                const displayReviewCount = reviewStats.total > 0 ? reviewStats.total : Number(product?.demoMetrics?.reviewCount ?? spConfig.defaultReviewCount ?? 13);
+                const customSoldCount = Number(product?.demoMetrics?.soldCount || 0);
+                const soldCount =
+                  customSoldCount > 0 ? customSoldCount : Number(spConfig.defaultSoldCount ?? 24);
+                const customReviewCount = Number(product?.demoMetrics?.reviewCount || 0);
+                const displayReviewCount =
+                  reviewStats.total > 0
+                    ? reviewStats.total
+                    : customReviewCount > 0
+                      ? customReviewCount
+                      : Number(spConfig.defaultReviewCount ?? 13);
 
                 if (soldCount <= 0 && displayReviewCount <= 0) return null;
 
@@ -1691,7 +1702,7 @@ export default function ProductDetail() {
             </div>
 
             {/* People Viewing Banner (Live Socket Real Viewer Count) */}
-            {liveViewersCount > 0 && (
+            {showLiveWatchCount && liveViewersCount > 0 && (
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-50/70 border border-rose-100/90 text-xs text-stone-600 select-none">
                 <span className="relative flex h-2 w-2 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />

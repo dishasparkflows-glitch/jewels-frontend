@@ -373,7 +373,7 @@ export default function Register({ storeSettings }) {
           </section>
 
           {/* Right: Editorial Panel */}
-          <aside className="relative hidden md:flex flex-col justify-between bg-gradient-to-br from-[#2c2c54] via-[#34276e] to-[#5642a8] p-9 text-white">
+          <aside className="relative hidden md:flex flex-col justify-end bg-gradient-to-br from-[#2c2c54] via-[#34276e] to-[#5642a8] p-9 text-white">
             {authBannerUrl ? (
               <img
                 src={authBannerUrl}
@@ -381,12 +381,6 @@ export default function Register({ storeSettings }) {
                 className="absolute inset-0 h-full w-full object-cover opacity-35"
               />
             ) : null}
-            <div className="relative z-10 space-y-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f2f0fa]">
-                <HiOutlineSparkles className="h-3.5 w-3.5" />
-                Exclusive Privileges
-              </span>
-            </div>
 
             <div className="relative z-10 space-y-4">
               <h2 className="fb-brand-font text-2xl leading-snug">
