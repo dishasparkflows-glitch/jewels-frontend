@@ -4,16 +4,19 @@ import {
   HiCheck,
   HiOutlineChevronDown,
   HiOutlineDuplicate,
-  HiOutlineTag,
+  HiOutlineTag
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { formatInr } from '../../../shared/utils/media';
 import { useCurrency } from '../contexts/CurrencyContext';
 
 /**
- * Ticket-styled Available Offers accordion with one-click coupon copy for frontend-c.
+ * Ticket-styled Available Offers accordion with one-click coupon copy for frontend-b.
  */
-export default function ProductOffersSection({ coupons = [], defaultOpen = true }) {
+export default function ProductOffersSection({
+  coupons = [],
+  defaultOpen = true
+}) {
   useCurrency();
   const [offersOpen, setOffersOpen] = useState(defaultOpen);
   const [copiedCode, setCopiedCode] = useState('');
@@ -126,7 +129,9 @@ export default function ProductOffersSection({ coupons = [], defaultOpen = true 
                   </div>
 
                   {subLabel && (
-                    <p className="text-[11px] text-[#6d658f] truncate">{subLabel}</p>
+                    <p className="text-[11px] text-[#6d658f] truncate">
+                      {subLabel}
+                    </p>
                   )}
                 </div>
 
@@ -159,5 +164,5 @@ export default function ProductOffersSection({ coupons = [], defaultOpen = true 
 
 ProductOffersSection.propTypes = {
   coupons: PropTypes.array,
-  defaultOpen: PropTypes.bool,
+  defaultOpen: PropTypes.bool
 };

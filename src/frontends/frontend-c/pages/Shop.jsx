@@ -4,24 +4,28 @@ import {
   HiOutlineAdjustments,
   HiOutlineCheck,
   HiOutlineChevronDown,
-  HiOutlineX,
+  HiOutlineX
 } from 'react-icons/hi';
-import { categoriesAPI, filtersAPI, productsAPI } from '../../../shared/api/services';
+import {
+  categoriesAPI,
+  filtersAPI,
+  productsAPI
+} from '../../../shared/api/services';
 import {
   extractFilterBundle,
-  resolveStorefrontFiltersForCategory,
+  resolveStorefrontFiltersForCategory
 } from '../../../shared/utils/storefrontFilters';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { useBootstrapData } from '../contexts/BootstrapContext';
 import {
   formatCurrencyAmountFromInr,
-  formatPriceTokenLabel,
+  formatPriceTokenLabel
 } from '../../../shared/utils/priceFilterCurrency';
 import {
   formatInr,
   getProductDetailPath,
   getProductPrice,
-  getProductTitle,
+  getProductTitle
 } from '../../../shared/utils/media';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -30,20 +34,22 @@ import { buildShopSeoProps } from '../../../shared/utils/seo';
 import WishlistHeartButton from '../components/WishlistHeartButton';
 import ProductCardMedia from '../components/ProductCardMedia';
 import ShopFilterSidebar from '../components/ShopFilterSidebar';
-import ShopCatalogLoader, { ShopRefetchOverlay } from '../../../shared/components/ShopCatalogLoader';
+import ShopCatalogLoader, {
+  ShopRefetchOverlay
+} from '../../../shared/components/ShopCatalogLoader';
 import ProfilePaginationBar from '../../../shared/components/ProfilePaginationBar';
 
 const SHOP_LIMIT_OPTIONS = [
   { value: 20, label: '20' },
   { value: 30, label: '30' },
-  { value: 50, label: '50' },
+  { value: 50, label: '50' }
 ];
 const VALID_SHOP_LIMITS = SHOP_LIMIT_OPTIONS.map((o) => o.value);
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest' },
   { value: 'price-low', label: 'Price: Low to High' },
-  { value: 'price-high', label: 'Price: High to Low' },
+  { value: 'price-high', label: 'Price: High to Low' }
 ];
 
 const MULTI_FILTER_KEYS = [
@@ -61,7 +67,7 @@ const MULTI_FILTER_KEYS = [
   'metal',
   'stockStatus',
   'gemstone',
-  'gemstoneShape',
+  'gemstoneShape'
 ];
 
 function slugify(val = '') {
@@ -80,7 +86,11 @@ export default function Shop({ storeSettings }) {
 
   const [categories, setCategories] = useState([]);
   const [navigationReady, setNavigationReady] = useState(false);
-  const [filterBundle, setFilterBundle] = useState({ filters: [], categoryCounts: null, isScopedResponse: false });
+  const [filterBundle, setFilterBundle] = useState({
+    filters: [],
+    categoryCounts: null,
+    isScopedResponse: false
+  });
   const [loadingFilters, setLoadingFilters] = useState(false);
 
   const [products, setProducts] = useState([]);
@@ -101,17 +111,23 @@ export default function Shop({ storeSettings }) {
   const selectedPriceRanges = params.get('priceRanges') || '';
   const shopFor = params.get('shopFor') || '';
   const selectedDiamondType = params.get('diamondType') || '';
-  const selectedDiamondShape = params.get('diamondShape') || params.get('shape') || '';
-  const selectedDiamondColor = params.get('diamondColor') || params.get('color') || '';
-  const selectedClarity = params.get('clarity') || params.get('diamondClarity') || '';
+  const selectedDiamondShape =
+    params.get('diamondShape') || params.get('shape') || '';
+  const selectedDiamondColor =
+    params.get('diamondColor') || params.get('color') || '';
+  const selectedClarity =
+    params.get('clarity') || params.get('diamondClarity') || '';
   const selectedCarat = params.get('carat') || '';
   const selectedCollection = params.get('collection') || '';
   const selectedMetal = params.get('metal') || '';
   const selectedStockStatus = params.get('stockStatus') || '';
-  const selectedGemstone = params.get('gemstone') || params.get('stone_names') || '';
-  const selectedGemstoneShape = params.get('gemstoneShape') || params.get('stone_shapes') || '';
+  const selectedGemstone =
+    params.get('gemstone') || params.get('stone_names') || '';
+  const selectedGemstoneShape =
+    params.get('gemstoneShape') || params.get('stone_shapes') || '';
   const selectedBirthMonth = params.get('birthMonth') || '';
-  const sort = params.get('sort') || (minPrice || maxPrice ? 'price-low' : 'newest');
+  const sort =
+    params.get('sort') || (minPrice || maxPrice ? 'price-low' : 'newest');
   const page = Math.max(1, Number(params.get('page')) || 1);
   const rawLimit = Number(params.get('limit'));
   const limit = VALID_SHOP_LIMITS.includes(rawLimit) ? rawLimit : 20;
@@ -126,7 +142,8 @@ export default function Shop({ storeSettings }) {
     [categories, categoryParam]
   );
   const categoryId =
-    category?._id || (/^[a-f0-9]{24}$/i.test(categoryParam) ? categoryParam : '');
+    category?._id ||
+    (/^[a-f0-9]{24}$/i.test(categoryParam) ? categoryParam : '');
 
   const menuItemLabel = useMemo(() => {
     if (!menuItem) return '';
@@ -135,7 +152,9 @@ export default function Shop({ storeSettings }) {
     const searchSources = [
       ...(category ? [category] : []),
       ...categories,
-      ...(Array.isArray(bootstrapData?.categories) ? bootstrapData.categories : []),
+      ...(Array.isArray(bootstrapData?.categories)
+        ? bootstrapData.categories
+        : [])
     ];
 
     for (const cat of searchSources) {
@@ -169,7 +188,8 @@ export default function Shop({ storeSettings }) {
 
   // 1. Fetch navigation categories to resolve category IDs and menu item labels
   useEffect(() => {
-    if (['custom', 'account', 'wishlist', 'cart'].includes(view)) return undefined;
+    if (['custom', 'account', 'wishlist', 'cart'].includes(view))
+      return undefined;
     let active = true;
     categoriesAPI
       .getNavigation()
@@ -191,14 +211,22 @@ export default function Shop({ storeSettings }) {
 
   // 2. Fetch storefront filters once (all categories bundled & cached; scoped only for menuItem)
   useEffect(() => {
-    if (!navigationReady || ['custom', 'account', 'wishlist', 'cart'].includes(view)) {
+    if (
+      !navigationReady ||
+      ['custom', 'account', 'wishlist', 'cart'].includes(view)
+    ) {
       return undefined;
     }
     let active = true;
     setLoadingFilters(true);
     const isScoped = Boolean(menuItem);
     const filterParams = isScoped
-      ? { ...(scopedFilterCategoryId ? { category: scopedFilterCategoryId } : {}), menuItem }
+      ? {
+          ...(scopedFilterCategoryId
+            ? { category: scopedFilterCategoryId }
+            : {}),
+          menuItem
+        }
       : {};
 
     filtersAPI
@@ -208,7 +236,12 @@ export default function Shop({ storeSettings }) {
         setFilterBundle(extractFilterBundle(res, isScoped));
       })
       .catch(() => {
-        if (active) setFilterBundle({ filters: [], categoryCounts: null, isScopedResponse: false });
+        if (active)
+          setFilterBundle({
+            filters: [],
+            categoryCounts: null,
+            isScopedResponse: false
+          });
       })
       .finally(() => {
         if (active) setLoadingFilters(false);
@@ -220,7 +253,12 @@ export default function Shop({ storeSettings }) {
   }, [navigationReady, scopedFilterCategoryId, menuItem, view]);
 
   const dynamicFilters = useMemo(
-    () => resolveStorefrontFiltersForCategory(filterBundle, categoryId, category?.slug || categoryParam),
+    () =>
+      resolveStorefrontFiltersForCategory(
+        filterBundle,
+        categoryId,
+        category?.slug || categoryParam
+      ),
     [filterBundle, categoryId, category?.slug, categoryParam]
   );
 
@@ -241,7 +279,7 @@ export default function Shop({ storeSettings }) {
       'maxPrice',
       'priceRanges',
       'birthMonth',
-      ...dynamicFilters.map((f) => f.key),
+      ...dynamicFilters.map((f) => f.key)
     ]);
     const next = new URLSearchParams(params);
     let changed = false;
@@ -257,7 +295,10 @@ export default function Shop({ storeSettings }) {
 
   // 3. Fetch filtered & sorted products
   useEffect(() => {
-    if (!navigationReady || ['custom', 'account', 'wishlist', 'cart'].includes(view)) {
+    if (
+      !navigationReady ||
+      ['custom', 'account', 'wishlist', 'cart'].includes(view)
+    ) {
       return undefined;
     }
     let active = true;
@@ -269,10 +310,11 @@ export default function Shop({ storeSettings }) {
       page,
       limit,
       sort,
-      includeGroups: true,
+      includeGroups: true
     };
     if (featuredParam) query.featured = featuredParam;
-    if (categoryId || categoryParam) query.category = categoryId || categoryParam;
+    if (categoryId || categoryParam)
+      query.category = categoryId || categoryParam;
     if (promoBanner) query.promoBanner = promoBanner;
     if (menuItem) query.menuItem = menuItem;
     if (shopFor) query.shopFor = shopFor;
@@ -305,8 +347,12 @@ export default function Shop({ storeSettings }) {
         setProducts(Array.isArray(list) ? list : []);
         const pg = res?.data?.pagination || res?.data?.data?.pagination || {};
         setPagination({
-          totalDocs: Number(pg.totalDocs ?? pg.totalItems ?? (Array.isArray(list) ? list.length : 0)),
-          totalPages: Math.max(1, Number(pg.totalPages ?? 1)),
+          totalDocs: Number(
+            pg.totalDocs ??
+              pg.totalItems ??
+              (Array.isArray(list) ? list.length : 0)
+          ),
+          totalPages: Math.max(1, Number(pg.totalPages ?? 1))
         });
       })
       .catch(() => {
@@ -348,7 +394,7 @@ export default function Shop({ storeSettings }) {
     selectedBirthMonth,
     sort,
     page,
-    limit,
+    limit
   ]);
 
   if (view === 'custom') return <Navigate to="/custom-design" replace />;
@@ -386,25 +432,25 @@ export default function Shop({ storeSettings }) {
 
   const filtersActive = Boolean(
     featuredParam ||
-      categoryParam ||
-      promoBanner ||
-      menuItem ||
-      search ||
-      minPrice ||
-      maxPrice ||
-      selectedPriceRanges ||
-      shopFor ||
-      selectedDiamondType ||
-      selectedDiamondShape ||
-      selectedDiamondColor ||
-      selectedClarity ||
-      selectedCarat ||
-      selectedCollection ||
-      selectedMetal ||
-      selectedStockStatus ||
-      selectedGemstone ||
-      selectedGemstoneShape ||
-      selectedBirthMonth
+    categoryParam ||
+    promoBanner ||
+    menuItem ||
+    search ||
+    minPrice ||
+    maxPrice ||
+    selectedPriceRanges ||
+    shopFor ||
+    selectedDiamondType ||
+    selectedDiamondShape ||
+    selectedDiamondColor ||
+    selectedClarity ||
+    selectedCarat ||
+    selectedCollection ||
+    selectedMetal ||
+    selectedStockStatus ||
+    selectedGemstone ||
+    selectedGemstoneShape ||
+    selectedBirthMonth
   );
 
   // Build active filter chips
@@ -412,19 +458,25 @@ export default function Shop({ storeSettings }) {
   if (category?.name) {
     activeChips.push({
       label: category.name,
-      onRemove: () => updateFilters({ category: '', menuItem: '', promoBanner: '', title: '' }),
+      onRemove: () =>
+        updateFilters({
+          category: '',
+          menuItem: '',
+          promoBanner: '',
+          title: ''
+        })
     });
   }
   if (menuItemLabel) {
     activeChips.push({
       label: menuItemLabel,
-      onRemove: () => updateFilters({ menuItem: '', title: '' }),
+      onRemove: () => updateFilters({ menuItem: '', title: '' })
     });
   }
   if (search) {
     activeChips.push({
       label: `Search: ${search}`,
-      onRemove: () => updateFilters({ search: '' }),
+      onRemove: () => updateFilters({ search: '' })
     });
   }
   if (minPrice || maxPrice) {
@@ -434,8 +486,8 @@ export default function Shop({ storeSettings }) {
         updateFilters({
           minPrice: '',
           maxPrice: '',
-          ...(params.get('sort') === 'price-low' ? { sort: 'newest' } : {}),
-        }),
+          ...(params.get('sort') === 'price-low' ? { sort: 'newest' } : {})
+        })
     });
   }
   if (selectedPriceRanges) {
@@ -443,13 +495,18 @@ export default function Shop({ storeSettings }) {
       (f) => f.type === 'range' || f.key === 'price'
     );
     const rangeOpts = rangeFilter?.options || [];
-    const tokens = selectedPriceRanges.split(',').map((s) => s.trim()).filter(Boolean);
+    const tokens = selectedPriceRanges
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
     tokens.forEach((token) => {
       const label = formatPriceTokenLabel(token, rangeOpts, selectedCurrency);
       activeChips.push({
         label,
         onRemove: () =>
-          updateFilters({ priceRanges: tokens.filter((t) => t !== token).join(',') }),
+          updateFilters({
+            priceRanges: tokens.filter((t) => t !== token).join(',')
+          })
       });
     });
   }
@@ -458,7 +515,9 @@ export default function Shop({ storeSettings }) {
     const raw = params.get(key) || '';
     if (!raw) return;
     const filterGroup = dynamicFilters.find((f) => f.key === key);
-    const groupOptions = Array.isArray(filterGroup?.options) ? filterGroup.options : [];
+    const groupOptions = Array.isArray(filterGroup?.options)
+      ? filterGroup.options
+      : [];
     const extraOptions =
       key === 'gemstoneShape' && Array.isArray(bootstrapData?.gemstoneShapes)
         ? bootstrapData.gemstoneShapes
@@ -466,7 +525,10 @@ export default function Shop({ storeSettings }) {
           ? bootstrapData.gemstoneTypes
           : [];
     const allOptions = [...groupOptions, ...extraOptions];
-    const parts = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    const parts = raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
     parts.forEach((val) => {
       const lowerVal = val.toLowerCase();
       const matchedOpt = allOptions.find(
@@ -480,7 +542,7 @@ export default function Shop({ storeSettings }) {
       activeChips.push({
         label: key === 'birthMonth' ? `Birthstone: ${displayVal}` : displayVal,
         onRemove: () =>
-          updateFilters({ [key]: parts.filter((p) => p !== val).join(',') }),
+          updateFilters({ [key]: parts.filter((p) => p !== val).join(',') })
       });
     });
   });
@@ -492,11 +554,17 @@ export default function Shop({ storeSettings }) {
     titleParam ||
     (search
       ? `Search: "${search}"`
-      : category?.name || (categoryParam ? categoryParam.replace(/-/g, ' ') : 'All Jewellery'));
-  const shopSeoProps = buildShopSeoProps({ storeSettings, pageTitle, category, search });
+      : category?.name ||
+        (categoryParam ? categoryParam.replace(/-/g, ' ') : 'All Jewellery'));
+  const shopSeoProps = buildShopSeoProps({
+    storeSettings,
+    pageTitle,
+    category,
+    search
+  });
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col">
+    <div className="frontend-b flex min-h-screen flex-col">
       <SEO {...shopSeoProps} />
       <Header storeSettings={storeSettings} />
 
@@ -566,7 +634,9 @@ export default function Shop({ storeSettings }) {
                         }`}
                       >
                         <span>{opt.label}</span>
-                        {active && <HiOutlineCheck className="h-3.5 w-3.5 text-[#2c2c54]" />}
+                        {active && (
+                          <HiOutlineCheck className="h-3.5 w-3.5 text-[#2c2c54]" />
+                        )}
                       </button>
                     );
                   })}
@@ -585,19 +655,29 @@ export default function Shop({ storeSettings }) {
               params={params}
               onFilterChange={(key, value, isCategory) => {
                 if (isCategory) {
-                  updateFilters({ category: value, menuItem: '', promoBanner: '' });
+                  updateFilters({
+                    category: value,
+                    menuItem: '',
+                    promoBanner: ''
+                  });
                 } else {
                   updateFilters({ [key]: value });
                 }
               }}
               onPriceChange={(min, max) => {
                 if (min || max) {
-                  updateFilters({ minPrice: min, maxPrice: max, sort: 'price-low' });
+                  updateFilters({
+                    minPrice: min,
+                    maxPrice: max,
+                    sort: 'price-low'
+                  });
                 } else {
                   updateFilters({
                     minPrice: '',
                     maxPrice: '',
-                    ...(params.get('sort') === 'price-low' ? { sort: 'newest' } : {}),
+                    ...(params.get('sort') === 'price-low'
+                      ? { sort: 'newest' }
+                      : {})
                   });
                 }
               }}
@@ -623,7 +703,9 @@ export default function Shop({ storeSettings }) {
                 <div className="flex items-center justify-between border-b border-[#eceaf6] px-4 py-3.5">
                   <div className="flex items-center gap-2">
                     <HiOutlineAdjustments className="h-4 w-4 text-[#2c2c54]" />
-                    <span className="text-sm font-semibold text-[#2c2c54]">Filters</span>
+                    <span className="text-sm font-semibold text-[#2c2c54]">
+                      Filters
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -642,19 +724,29 @@ export default function Shop({ storeSettings }) {
                     params={params}
                     onFilterChange={(key, value, isCategory) => {
                       if (isCategory) {
-                        updateFilters({ category: value, menuItem: '', promoBanner: '' });
+                        updateFilters({
+                          category: value,
+                          menuItem: '',
+                          promoBanner: ''
+                        });
                       } else {
                         updateFilters({ [key]: value });
                       }
                     }}
                     onPriceChange={(min, max) => {
                       if (min || max) {
-                        updateFilters({ minPrice: min, maxPrice: max, sort: 'price-low' });
+                        updateFilters({
+                          minPrice: min,
+                          maxPrice: max,
+                          sort: 'price-low'
+                        });
                       } else {
                         updateFilters({
                           minPrice: '',
                           maxPrice: '',
-                          ...(params.get('sort') === 'price-low' ? { sort: 'newest' } : {}),
+                          ...(params.get('sort') === 'price-low'
+                            ? { sort: 'newest' }
+                            : {})
                         });
                       }
                     }}
@@ -733,7 +825,9 @@ export default function Shop({ storeSettings }) {
                 {loading && <ShopRefetchOverlay accentColor="#2c2c54" />}
                 <div
                   className={`grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 transition-all duration-200 ${
-                    loading ? 'opacity-45 blur-[1px] pointer-events-none' : 'opacity-100'
+                    loading
+                      ? 'opacity-45 blur-[1px] pointer-events-none'
+                      : 'opacity-100'
                   }`}
                 >
                   {products.map((item) => {

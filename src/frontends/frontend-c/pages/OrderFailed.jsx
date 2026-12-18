@@ -1,5 +1,9 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { HiOutlinePhone, HiOutlineRefresh, HiOutlineXCircle } from 'react-icons/hi';
+import {
+  HiOutlinePhone,
+  HiOutlineRefresh,
+  HiOutlineXCircle
+} from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../../../shared/components/SEO';
@@ -7,11 +11,14 @@ import SEO from '../../../shared/components/SEO';
 export default function OrderFailed({ storeSettings }) {
   const [searchParams] = useSearchParams();
   const orderNumber = searchParams.get('orderNumber');
-  const errorMsg = searchParams.get('error') || 'The transaction could not be processed.';
-  const supportPhone = String(storeSettings?.businessDetails?.mobileNumber || '').trim();
+  const errorMsg =
+    searchParams.get('error') || 'The transaction could not be processed.';
+  const supportPhone = String(
+    storeSettings?.businessDetails?.mobileNumber || ''
+  ).trim();
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col bg-[#faf9ff]">
+    <div className="frontend-b flex min-h-screen flex-col bg-[#faf9ff]">
       <SEO storeSettings={storeSettings} title="Order Incomplete" noindex />
       <Header storeSettings={storeSettings} />
 
@@ -32,7 +39,9 @@ export default function OrderFailed({ storeSettings }) {
         )}
 
         <p className="mt-4 text-xs leading-relaxed text-[#7c749d]">
-          If any amount was debited from your bank or card account, it will automatically be refunded to your original payment method within 5-7 working days.
+          If any amount was debited from your bank or card account, it will
+          automatically be refunded to your original payment method within 5-7
+          working days.
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 w-full">

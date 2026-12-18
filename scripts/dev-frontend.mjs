@@ -2,7 +2,13 @@ import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const args = process.argv.slice(2);
-const viteBin = resolve(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js');
+const viteBin = resolve(
+  process.cwd(),
+  'node_modules',
+  'vite',
+  'bin',
+  'vite.js'
+);
 
 function launch(frontendKey, port) {
   const child = spawn(
@@ -12,8 +18,8 @@ function launch(frontendKey, port) {
       stdio: 'inherit',
       env: {
         ...process.env,
-        ...(frontendKey ? { VITE_FORCE_FRONTEND: frontendKey } : {}),
-      },
+        ...(frontendKey ? { VITE_FORCE_FRONTEND: frontendKey } : {})
+      }
     }
   );
   child.on('exit', (code) => {
@@ -23,13 +29,8 @@ function launch(frontendKey, port) {
 }
 
 if (args.includes('--all')) {
-  console.log(
-    'Starting frontend-a (5173) and frontend-c (5176) ...'
-  );
-  const children = [
-    launch('frontend-a', 5173),
-    launch('frontend-c', 5176),
-  ];
+  console.log('Starting frontend-a (5173) and frontend-b (5176) ...');
+  const children = [launch('frontend-a', 5173), launch('frontend-b', 5176)];
   const shutdown = () => {
     children.forEach((child) => child.kill());
     process.exit(0);
@@ -39,7 +40,7 @@ if (args.includes('--all')) {
 } else {
   const defaultPorts = {
     'frontend-a': '5173',
-    'frontend-c': '5176',
+    'frontend-b': '5176'
   };
   const frontendKey = args[0] || 'frontend-a';
   const port = args[1] || defaultPorts[frontendKey] || '5173';

@@ -168,9 +168,9 @@ export function StoreSettingsProvider({ children }) {
     const colors = settings?.themeColors || {};
     const topBarBg = colors.topBarBgColor || theme?.colors?.primary || '#8b6f4e';
     const topBarText = colors.topBarTextColor || '#ffffff';
-    const btnBg = topBarBg;
-    const btnHover = `color-mix(in srgb, ${topBarBg} 85%, black)`;
-    const btnText = topBarText;
+    const btnBg = colors.primaryAccentBgColor || topBarBg;
+    const btnHover = `color-mix(in srgb, ${btnBg} 85%, black)`;
+    const btnText = colors.primaryAccentTextColor || topBarText;
 
     const headerBg = colors.headerBgColor || '#201e1b';
     const headerText = colors.headerTextColor || '#ffffff';
@@ -184,6 +184,10 @@ export function StoreSettingsProvider({ children }) {
     const couponText = colors.couponTextColor || '#ffffff';
     const footerBg = colors.footerBgColor || '#1F4E56';
     const footerText = colors.footerTextColor || '#ffffff';
+    const pageBg = colors.homeBgColor || theme?.colors?.background || '#FBF9F5';
+    const pageText = colors.homeTextColor || theme?.colors?.text || '#29251F';
+    const sectionBg = colors.sectionBgColor || theme?.colors?.secondary || '#F4EFE6';
+    const sectionText = colors.sectionTextColor || pageText;
 
     root.style.setProperty('--btn-primary-bg', btnBg);
     root.style.setProperty('--btn-primary-hover', btnHover);
@@ -203,6 +207,10 @@ export function StoreSettingsProvider({ children }) {
     root.style.setProperty('--storefront-coupon-text', couponText);
     root.style.setProperty('--storefront-footer-bg', footerBg);
     root.style.setProperty('--storefront-footer-text', footerText);
+    root.style.setProperty('--storefront-page-bg', pageBg);
+    root.style.setProperty('--storefront-page-text', pageText);
+    root.style.setProperty('--storefront-section-bg', sectionBg);
+    root.style.setProperty('--storefront-section-text', sectionText);
   }, [settings?.themeColors, theme?.colors?.primary, theme?.colors?.accent, theme?.colors?.secondary]);
 
   const brandName = useMemo(() => {
@@ -226,19 +234,24 @@ export function StoreSettingsProvider({ children }) {
   const themeStyle = useMemo(() => {
     const colors = theme?.colors || {};
     const savedColors = settings?.themeColors || {};
-    const btnBg = savedColors.topBarBgColor || colors.primary || '#8b6f4e';
+    const btnBg =
+      savedColors.primaryAccentBgColor ||
+      savedColors.topBarBgColor ||
+      colors.primary ||
+      '#8b6f4e';
     const btnHover = `color-mix(in srgb, ${btnBg} 85%, black)`;
-    const btnText = savedColors.topBarTextColor || '#ffffff';
+    const btnText =
+      savedColors.primaryAccentTextColor || savedColors.topBarTextColor || '#ffffff';
 
     return {
       '--btn-primary-bg': btnBg,
       '--btn-primary-hover': btnHover,
       '--btn-primary-text': btnText,
       '--jewel-primary': btnBg,
-      '--jewel-secondary': colors.secondary || '#EADCC8',
-      '--jewel-paper': colors.background || '#FBF9F5',
-      '--jewel-surface': colors.surface || '#FFFFFF',
-      '--jewel-ink': colors.text || '#29251F',
+      '--jewel-secondary': savedColors.sectionBgColor || colors.secondary || '#EADCC8',
+      '--jewel-paper': savedColors.homeBgColor || colors.background || '#FBF9F5',
+      '--jewel-surface': savedColors.sectionBgColor || colors.surface || '#FFFFFF',
+      '--jewel-ink': savedColors.homeTextColor || colors.text || '#29251F',
       '--jewel-accent': btnBg,
       '--jewel-heading-font': `'${theme?.typography?.headingFont || 'Cormorant Garamond'}', Georgia, serif`,
       '--jewel-body-font': `'${theme?.typography?.bodyFont || 'Montserrat'}', system-ui, sans-serif`,

@@ -6,7 +6,7 @@ import {
   HiOutlineCheckCircle,
   HiOutlinePhotograph,
   HiOutlineUpload,
-  HiOutlineX,
+  HiOutlineX
 } from 'react-icons/hi';
 import api from '../../../shared/api/axios';
 import { customInquiryAPI } from '../../../shared/api/services';
@@ -24,7 +24,7 @@ const JEWELLERY_TYPES = [
   'Necklace',
   'Bangles',
   'Bridal Set',
-  'Other',
+  'Other'
 ];
 const BUDGET_OPTIONS = [
   'Under ₹25,000',
@@ -33,12 +33,15 @@ const BUDGET_OPTIONS = [
   '₹1,00,000 - ₹2,50,000',
   '₹2,50,000 - ₹5,00,000',
   'Above ₹5,00,000+',
-  'Flexible / Discuss Later',
+  'Flexible / Discuss Later'
 ];
 
 const EMPTY_CATEGORIES = [];
 
-export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGORIES }) {
+export default function CustomDesign({
+  storeSettings,
+  categories = EMPTY_CATEGORIES
+}) {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -46,7 +49,7 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
     stoneType: '',
     metalType: '',
     budget: '',
-    comments: '',
+    comments: ''
   });
   const [countryCode, setCountryCode] = useState('+91');
   const [selectedTypes, setSelectedTypes] = useState([]);
@@ -67,20 +70,26 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
     let mounted = true;
     Promise.allSettled([
       api.get('/diamond-types/lookup'),
-      api.get('/metal-purities/lookup'),
+      api.get('/metal-purities/lookup')
     ]).then(([diamondRes, metalRes]) => {
       if (!mounted) return;
       if (diamondRes.status === 'fulfilled') {
         const list = diamondRes.value?.data?.data || [];
         const names = list
-          .filter((item) => item?.name && (!item.status || item.status === 'active'))
+          .filter(
+            (item) => item?.name && (!item.status || item.status === 'active')
+          )
           .map((item) => item.name);
         if (names.length > 0) setStoneOptions(names);
       }
       if (metalRes.status === 'fulfilled') {
         const list = metalRes.value?.data?.data || [];
         const names = list
-          .filter((item) => (item?.name || item?.purity) && (!item.status || item.status === 'active'))
+          .filter(
+            (item) =>
+              (item?.name || item?.purity) &&
+              (!item.status || item.status === 'active')
+          )
           .map((item) => item.name || item.purity);
         if (names.length > 0) setMetalOptions(names);
       }
@@ -109,7 +118,7 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
     try {
       const presignedRes = await api.post('/upload/presigned-url', {
         module: 'custom-inquiries',
-        contentType,
+        contentType
       });
       const uploadData = presignedRes.data?.data;
       if (!uploadData?.uploadUrl || !uploadData?.key) {
@@ -117,7 +126,7 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
       }
 
       await axios.put(uploadData.uploadUrl, file, {
-        headers: { 'Content-Type': contentType },
+        headers: { 'Content-Type': contentType }
       });
 
       const finalUrl = uploadData.fileUrl || uploadData.url;
@@ -134,7 +143,12 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
         setImages((prev) =>
           prev.map((img) =>
             img.id === targetId
-              ? { ...img, url: reader.result, key: `local-${targetId}`, uploading: false }
+              ? {
+                  ...img,
+                  url: reader.result,
+                  key: `local-${targetId}`,
+                  uploading: false
+                }
               : img
           )
         );
@@ -142,7 +156,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
       reader.onerror = () => {
         setImages((prev) =>
           prev.map((img) =>
-            img.id === targetId ? { ...img, uploading: false, error: 'Failed' } : img
+            img.id === targetId
+              ? { ...img, uploading: false, error: 'Failed' }
+              : img
           )
         );
       };
@@ -171,7 +187,7 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
       preview: URL.createObjectURL(file),
       url: '',
       key: '',
-      uploading: true,
+      uploading: true
     }));
 
     setImages((prev) => [...prev, ...queued]);
@@ -196,7 +212,10 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
       toast.error('Please enter your full name');
       return;
     }
-    if (!formData.email.trim() || !/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
+    if (
+      !formData.email.trim() ||
+      !/^\S+@\S+\.\S+$/.test(formData.email.trim())
+    ) {
       toast.error('Please enter a valid email address');
       return;
     }
@@ -233,22 +252,22 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
           email: formData.email.trim().toLowerCase(),
           phone: {
             countryCode: countryCode.replace(/^\+/, ''),
-            number: formData.phone.trim(),
-          },
+            number: formData.phone.trim()
+          }
         },
         requirements: {
           stoneType: formData.stoneType,
           jewelryTypes: selectedTypes,
           metalType: formData.metalType,
           budget: formData.budget,
-          comments: formData.comments.trim(),
+          comments: formData.comments.trim()
         },
         referenceImages: images
           .filter((img) => img.url)
           .map((img) => ({
             url: img.url,
-            key: img.key || '',
-          })),
+            key: img.key || ''
+          }))
       };
 
       const res = await customInquiryAPI.create(payload);
@@ -259,7 +278,8 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       toast.error(
-        err?.response?.data?.message || 'Unable to submit custom inquiry. Please try again.'
+        err?.response?.data?.message ||
+          'Unable to submit custom inquiry. Please try again.'
       );
     } finally {
       setSubmitting(false);
@@ -274,7 +294,7 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
       stoneType: '',
       metalType: '',
       budget: '',
-      comments: '',
+      comments: ''
     });
     setSelectedTypes([]);
     setImages([]);
@@ -282,13 +302,15 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
   };
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col">
+    <div className="frontend-b flex min-h-screen flex-col">
       <SEO
         storeSettings={storeSettings}
         title="Custom Bespoke Jewellery Design"
         description="Design your custom handcrafted jewellery or engagement ring with bespoke CAD consultation."
         keywords={
-          normalizeSeoKeywords(storeSettings?.seo?.keywords || storeSettings?.seo?.metaKeywords) ||
+          normalizeSeoKeywords(
+            storeSettings?.seo?.keywords || storeSettings?.seo?.metaKeywords
+          ) ||
           'custom jewellery, bespoke engagement ring, CAD jewellery design, handcrafted fine jewellery'
         }
       />
@@ -302,7 +324,8 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
               Design Your Custom Jewellery
             </h1>
             <p className="mx-auto max-w-xl text-xs sm:text-sm text-[#5a527a] leading-relaxed">
-              Share your sketch, preferred stones, metal purity, and notes. Our design consultants will prepare a bespoke CAD concept and quote.
+              Share your sketch, preferred stones, metal purity, and notes. Our
+              design consultants will prepare a bespoke CAD concept and quote.
             </p>
           </div>
         </section>
@@ -321,8 +344,12 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                 Thank You for Crafting With Us
               </h2>
               <p className="mx-auto max-w-md text-xs sm:text-sm text-[#5a527a] leading-relaxed">
-                Our design consultant has received your custom jewellery requirements and will contact you shortly at{' '}
-                <span className="font-semibold text-[#2c2c54]">{formData.email}</span>.
+                Our design consultant has received your custom jewellery
+                requirements and will contact you shortly at{' '}
+                <span className="font-semibold text-[#2c2c54]">
+                  {formData.email}
+                </span>
+                .
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
                 <button
@@ -348,7 +375,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
               {/* Contact Information */}
               <div className="space-y-4">
                 <div className="border-b border-[#f0eef9] pb-2.5">
-                  <h2 className="text-sm font-semibold text-[#2c2c54]">Contact Information</h2>
+                  <h2 className="text-sm font-semibold text-[#2c2c54]">
+                    Contact Information
+                  </h2>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -358,7 +387,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                     <input
                       type="text"
                       value={formData.name}
-                      onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((p) => ({ ...p, name: e.target.value }))
+                      }
                       placeholder="Enter your full name"
                       className="w-full h-10 rounded-xl border border-[#dcd7f3] bg-white px-3.5 text-xs sm:text-sm text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:outline-none transition"
                       required
@@ -371,7 +402,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                     <input
                       type="email"
                       value={formData.email}
-                      onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
+                      onChange={(e) =>
+                        setFormData((p) => ({ ...p, email: e.target.value }))
+                      }
                       placeholder="you@example.com"
                       className="w-full h-10 rounded-xl border border-[#dcd7f3] bg-white px-3.5 text-xs sm:text-sm text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:outline-none transition"
                       required
@@ -379,11 +412,14 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                   </div>
                   <div className="sm:col-span-2 max-w-md">
                     <label className="block text-xs font-medium text-[#3d355e] mb-1.5">
-                      Phone / WhatsApp Number <span className="text-[#2c2c54]">*</span>
+                      Phone / WhatsApp Number{' '}
+                      <span className="text-[#2c2c54]">*</span>
                     </label>
                     <PhoneInput
                       value={formData.phone}
-                      onChange={(phone) => setFormData((p) => ({ ...p, phone }))}
+                      onChange={(phone) =>
+                        setFormData((p) => ({ ...p, phone }))
+                      }
                       countryCode={countryCode}
                       onCountryCodeChange={setCountryCode}
                       placeholder="Phone number"
@@ -399,7 +435,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
               {/* Design Specifications */}
               <div className="space-y-5">
                 <div className="border-b border-[#f0eef9] pb-2.5">
-                  <h2 className="text-sm font-semibold text-[#2c2c54]">Design Specifications</h2>
+                  <h2 className="text-sm font-semibold text-[#2c2c54]">
+                    Design Specifications
+                  </h2>
                 </div>
 
                 {/* Jewellery Types */}
@@ -434,7 +472,8 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                     {stoneOptions.length > 0 && (
                       <div>
                         <label className="block text-xs font-medium text-[#3d355e] mb-2">
-                          Preferred Stone <span className="text-[#2c2c54]">*</span>
+                          Preferred Stone{' '}
+                          <span className="text-[#2c2c54]">*</span>
                         </label>
                         <div className="flex flex-wrap gap-2">
                           {stoneOptions.map((stone) => {
@@ -443,7 +482,12 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                               <button
                                 key={stone}
                                 type="button"
-                                onClick={() => setFormData((p) => ({ ...p, stoneType: stone }))}
+                                onClick={() =>
+                                  setFormData((p) => ({
+                                    ...p,
+                                    stoneType: stone
+                                  }))
+                                }
                                 className={`rounded-lg border px-3.5 py-2 text-xs transition cursor-pointer ${
                                   active
                                     ? 'border-[#2c2c54] bg-[#f3f0fc] font-semibold text-[#2c2c54] ring-1 ring-[#2c2c54]/15'
@@ -461,7 +505,8 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                     {metalOptions.length > 0 && (
                       <div>
                         <label className="block text-xs font-medium text-[#3d355e] mb-2">
-                          Metal &amp; Purity <span className="text-[#2c2c54]">*</span>
+                          Metal &amp; Purity{' '}
+                          <span className="text-[#2c2c54]">*</span>
                         </label>
                         <div className="flex flex-wrap gap-2">
                           {metalOptions.map((metal) => {
@@ -470,7 +515,12 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                               <button
                                 key={metal}
                                 type="button"
-                                onClick={() => setFormData((p) => ({ ...p, metalType: metal }))}
+                                onClick={() =>
+                                  setFormData((p) => ({
+                                    ...p,
+                                    metalType: metal
+                                  }))
+                                }
                                 className={`rounded-lg border px-3.5 py-2 text-xs transition cursor-pointer ${
                                   active
                                     ? 'border-[#2c2c54] bg-[#f3f0fc] font-semibold text-[#2c2c54] ring-1 ring-[#2c2c54]/15'
@@ -499,7 +549,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                         <button
                           key={budgetOption}
                           type="button"
-                          onClick={() => setFormData((p) => ({ ...p, budget: budgetOption }))}
+                          onClick={() =>
+                            setFormData((p) => ({ ...p, budget: budgetOption }))
+                          }
                           className={`rounded-lg border px-3.5 py-2 text-xs transition cursor-pointer ${
                             active
                               ? 'border-[#2c2c54] bg-[#f3f0fc] font-semibold text-[#2c2c54] ring-1 ring-[#2c2c54]/15'
@@ -517,7 +569,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
               {/* Inspiration Images & Notes */}
               <div className="space-y-4">
                 <div className="border-b border-[#f0eef9] pb-2.5">
-                  <h2 className="text-sm font-semibold text-[#2c2c54]">Reference Images &amp; Notes</h2>
+                  <h2 className="text-sm font-semibold text-[#2c2c54]">
+                    Reference Images &amp; Notes
+                  </h2>
                 </div>
 
                 <div>
@@ -611,7 +665,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                   <textarea
                     rows={4}
                     value={formData.comments}
-                    onChange={(e) => setFormData((p) => ({ ...p, comments: e.target.value }))}
+                    onChange={(e) =>
+                      setFormData((p) => ({ ...p, comments: e.target.value }))
+                    }
                     placeholder="Share diamond cut, carat weight, engraving details, ring size, or target occasion date..."
                     className="w-full rounded-xl border border-[#dcd7f3] bg-white p-3.5 text-xs sm:text-sm text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:outline-none transition"
                   />
@@ -625,7 +681,9 @@ export default function CustomDesign({ storeSettings, categories = EMPTY_CATEGOR
                   disabled={submitting}
                   className="inline-flex w-full sm:w-auto items-center justify-center rounded-full bg-[#2c2c54] px-8 py-3 text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#34286e] disabled:opacity-50 transition cursor-pointer"
                 >
-                  {submitting ? 'Submitting Request…' : 'Submit Custom Design Request'}
+                  {submitting
+                    ? 'Submitting Request…'
+                    : 'Submit Custom Design Request'}
                 </button>
               </div>
             </form>

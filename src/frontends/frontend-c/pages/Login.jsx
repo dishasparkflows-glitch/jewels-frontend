@@ -6,7 +6,7 @@ import {
   HiOutlineEyeOff,
   HiOutlineLockClosed,
   HiOutlineMail,
-  HiOutlineShieldCheck,
+  HiOutlineShieldCheck
 } from 'react-icons/hi';
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
@@ -27,7 +27,9 @@ export default function Login({ storeSettings }) {
   const googleButtonRef = useRef(null);
   const googleInitRef = useRef(false);
 
-  const brandName = (storeSettings?.businessDetails?.companyName || 'NEIRAH').toUpperCase();
+  const brandName = (
+    storeSettings?.businessDetails?.companyName || 'NEIRAH'
+  ).toUpperCase();
   const authBannerUrl = storeSettings?.loginModalImage?.url || '';
   const returnTo = location.state?.from;
 
@@ -67,9 +69,11 @@ export default function Login({ storeSettings }) {
                 const data = await loginWithGoogle(credential);
                 finishLogin(data.user);
               } catch (err) {
-                toast.error(err?.response?.data?.message || 'Google sign-in failed');
+                toast.error(
+                  err?.response?.data?.message || 'Google sign-in failed'
+                );
               }
-            },
+            }
           });
           googleInitRef.current = true;
         }
@@ -78,10 +82,16 @@ export default function Login({ storeSettings }) {
           size: 'large',
           shape: 'pill',
           text: 'continue_with',
-          width: Math.max(240, Math.floor(googleButtonRef.current.clientWidth || 320)),
+          width: Math.max(
+            240,
+            Math.floor(googleButtonRef.current.clientWidth || 320)
+          )
         });
         setTimeout(() => {
-          if (googleButtonRef.current && googleButtonRef.current.children.length > 0) {
+          if (
+            googleButtonRef.current &&
+            googleButtonRef.current.children.length > 0
+          ) {
             setGoogleReady(true);
           }
         }, 200);
@@ -90,7 +100,9 @@ export default function Login({ storeSettings }) {
       }
     };
 
-    let script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    let script = document.querySelector(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
     if (!script) {
       script = document.createElement('script');
       script.src = 'https://accounts.google.com/gsi/client';
@@ -116,7 +128,9 @@ export default function Login({ storeSettings }) {
       const data = await login(identifier.trim(), password);
       finishLogin(data.user);
     } catch (err) {
-      const msg = err?.response?.data?.message || 'Invalid email/mobile number or password';
+      const msg =
+        err?.response?.data?.message ||
+        'Invalid email/mobile number or password';
       setErrorMessage(msg);
       toast.error(msg);
     } finally {
@@ -125,7 +139,7 @@ export default function Login({ storeSettings }) {
   };
 
   return (
-    <div className="frontend-c flex flex-col">
+    <div className="frontend-b flex flex-col">
       <SEO storeSettings={storeSettings} title="Sign In" noindex />
       <Header storeSettings={storeSettings} />
 
@@ -138,7 +152,8 @@ export default function Login({ storeSettings }) {
                 Welcome Back
               </h1>
               <p className="mt-1.5 text-xs sm:text-[13px] text-[#5a527a]">
-                Sign in with your email address or mobile number to access your account.
+                Sign in with your email address or mobile number to access your
+                account.
               </p>
             </div>
 
@@ -183,10 +198,16 @@ export default function Login({ storeSettings }) {
                   <button
                     type="button"
                     onClick={() => setShowPassword((p) => !p)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={
+                      showPassword ? 'Hide password' : 'Show password'
+                    }
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b84a8] hover:text-[#2c2c54] cursor-pointer"
                   >
-                    {showPassword ? <HiOutlineEyeOff className="h-4 w-4" /> : <HiOutlineEye className="h-4 w-4" />}
+                    {showPassword ? (
+                      <HiOutlineEyeOff className="h-4 w-4" />
+                    ) : (
+                      <HiOutlineEye className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -243,7 +264,8 @@ export default function Login({ storeSettings }) {
                 Timeless Craftsmanship Tailored to You
               </h2>
               <p className="text-xs leading-relaxed text-[#e8e5ff]/90">
-                Save your bespoke inspirations, track custom CAD requests, and enjoy priority concierge service across every milestone.
+                Save your bespoke inspirations, track custom CAD requests, and
+                enjoy priority concierge service across every milestone.
               </p>
               <div className="flex items-center gap-2 pt-2 text-[11px] font-medium text-[#dad6f6]">
                 <HiOutlineShieldCheck className="h-4 w-4 text-[#c89216]" />

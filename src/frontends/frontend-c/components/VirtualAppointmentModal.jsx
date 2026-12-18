@@ -7,7 +7,7 @@ import {
   HiOutlineClock,
   HiOutlineMail,
   HiOutlineUser,
-  HiOutlineX,
+  HiOutlineX
 } from 'react-icons/hi';
 import { appointmentsAPI } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
@@ -23,7 +23,7 @@ const TIME_SLOTS = [
   '03:00 PM',
   '04:00 PM',
   '05:00 PM',
-  '06:00 PM',
+  '06:00 PM'
 ];
 
 const parseSlotStartTime = (slot) => {
@@ -39,7 +39,7 @@ const parseSlotStartTime = (slot) => {
 };
 
 /**
- * Virtual appointment scheduling modal styled for frontend-c using frontend-c DatePicker.
+ * Virtual appointment scheduling modal styled for frontend-b using frontend-b DatePicker.
  */
 export default function VirtualAppointmentModal({ isOpen, onClose }) {
   const timeInputId = useId();
@@ -52,7 +52,7 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
     email: '',
     phoneNumber: '',
     appointmentDate: formatDateToISO(new Date()),
-    preferredTime: '',
+    preferredTime: ''
   });
   const timeBoxRef = useRef(null);
   const timePointerInteractingRef = useRef(false);
@@ -60,7 +60,8 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
   const availableTimeSlots = useMemo(() => {
     const now = new Date();
     const todayStr = formatDateToISO(now);
-    if (!formData.appointmentDate || formData.appointmentDate < todayStr) return [];
+    if (!formData.appointmentDate || formData.appointmentDate < todayStr)
+      return [];
     if (formData.appointmentDate > todayStr) return TIME_SLOTS;
 
     const currentHour = now.getHours();
@@ -68,12 +69,18 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
     return TIME_SLOTS.filter((slot) => {
       const start = parseSlotStartTime(slot);
       if (!start) return false;
-      return start.hour > currentHour || (start.hour === currentHour && start.minute > currentMinute);
+      return (
+        start.hour > currentHour ||
+        (start.hour === currentHour && start.minute > currentMinute)
+      );
     });
   }, [formData.appointmentDate]);
 
   useEffect(() => {
-    if (formData.preferredTime && !availableTimeSlots.includes(formData.preferredTime)) {
+    if (
+      formData.preferredTime &&
+      !availableTimeSlots.includes(formData.preferredTime)
+    ) {
       setFormData((prev) => ({ ...prev, preferredTime: '' }));
     }
   }, [availableTimeSlots, formData.preferredTime]);
@@ -110,7 +117,9 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
 
   const openTimeMenu = () => {
     const currentIdx = availableTimeSlots.indexOf(formData.preferredTime);
-    setHighlightedTimeIdx(currentIdx >= 0 ? currentIdx : availableTimeSlots.length > 0 ? 0 : -1);
+    setHighlightedTimeIdx(
+      currentIdx >= 0 ? currentIdx : availableTimeSlots.length > 0 ? 0 : -1
+    );
     setTimeOpen(true);
   };
 
@@ -133,13 +142,23 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
         return;
       }
       if (availableTimeSlots.length > 0) {
-        setHighlightedTimeIdx((prev) => (prev <= 0 ? availableTimeSlots.length - 1 : prev - 1));
+        setHighlightedTimeIdx((prev) =>
+          prev <= 0 ? availableTimeSlots.length - 1 : prev - 1
+        );
       }
       return;
     }
-    if (e.key === 'Enter' && timeOpen && highlightedTimeIdx >= 0 && availableTimeSlots[highlightedTimeIdx]) {
+    if (
+      e.key === 'Enter' &&
+      timeOpen &&
+      highlightedTimeIdx >= 0 &&
+      availableTimeSlots[highlightedTimeIdx]
+    ) {
       e.preventDefault();
-      setFormData((prev) => ({ ...prev, preferredTime: availableTimeSlots[highlightedTimeIdx] }));
+      setFormData((prev) => ({
+        ...prev,
+        preferredTime: availableTimeSlots[highlightedTimeIdx]
+      }));
       setTimeOpen(false);
     }
   };
@@ -178,27 +197,31 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
           email: formData.email.trim(),
           phone: {
             countryCode: countryCode.replace('+', ''),
-            number: rawPhone,
-          },
+            number: rawPhone
+          }
         },
         appointment: {
           date: new Date(`${formData.appointmentDate}T00:00:00`),
-          preferredTime: formData.preferredTime,
-        },
+          preferredTime: formData.preferredTime
+        }
       };
 
       await appointmentsAPI.create(payload);
-      toast.success('Virtual appointment scheduled successfully! Our jewellery expert will contact you.');
+      toast.success(
+        'Virtual appointment scheduled successfully! Our jewellery expert will contact you.'
+      );
       onClose();
       setFormData({
         fullName: '',
         email: '',
         phoneNumber: '',
         appointmentDate: formatDateToISO(new Date()),
-        preferredTime: '',
+        preferredTime: ''
       });
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to schedule appointment. Please try again.';
+      const msg =
+        err.response?.data?.message ||
+        'Failed to schedule appointment. Please try again.';
       toast.error(msg);
     } finally {
       setLoading(false);
@@ -253,7 +276,9 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
                 type="text"
                 placeholder="Enter your full name"
                 value={formData.fullName}
-                onChange={(e) => setFormData((prev) => ({ ...prev, fullName: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, fullName: e.target.value }))
+                }
                 required
                 className="w-full bg-transparent text-sm text-[#2c2c54] placeholder:text-[#8b84a8] focus:outline-none"
               />
@@ -271,7 +296,9 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
                 type="email"
                 placeholder="Enter your email address"
                 value={formData.email}
-                onChange={(e) => setFormData((prev) => ({ ...prev, email: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, email: e.target.value }))
+                }
                 required
                 className="w-full bg-transparent text-sm text-[#2c2c54] placeholder:text-[#8b84a8] focus:outline-none"
               />
@@ -288,7 +315,9 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
               size="md"
               value={formData.phoneNumber}
               countryCode={countryCode}
-              onChange={(val) => setFormData((prev) => ({ ...prev, phoneNumber: val }))}
+              onChange={(val) =>
+                setFormData((prev) => ({ ...prev, phoneNumber: val }))
+              }
               onCountryCodeChange={setCountryCode}
               placeholder="98765 43210"
               required
@@ -302,7 +331,9 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
               label="Date"
               required
               value={formData.appointmentDate}
-              onChange={(dateStr) => setFormData((prev) => ({ ...prev, appointmentDate: dateStr }))}
+              onChange={(dateStr) =>
+                setFormData((prev) => ({ ...prev, appointmentDate: dateStr }))
+              }
               minDate={new Date()}
               placeholder="Select Date"
             />
@@ -311,7 +342,10 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
             <div
               ref={timeBoxRef}
               onBlur={(e) => {
-                if (timeBoxRef.current && !timeBoxRef.current.contains(e.relatedTarget)) {
+                if (
+                  timeBoxRef.current &&
+                  !timeBoxRef.current.contains(e.relatedTarget)
+                ) {
                   timePointerInteractingRef.current = false;
                   setTimeOpen(false);
                 }
@@ -358,7 +392,9 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
                   <HiOutlineClock className="w-4 h-4 shrink-0 text-[#2c2c54]" />
                   <span
                     className={`truncate ${
-                      formData.preferredTime ? 'text-[#2c2c54] font-medium' : 'text-[#8b84a8]'
+                      formData.preferredTime
+                        ? 'text-[#2c2c54] font-medium'
+                        : 'text-[#8b84a8]'
                     }`}
                   >
                     {formData.preferredTime || 'Select Time'}
@@ -394,7 +430,10 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
                           tabIndex={-1}
                           onMouseEnter={() => setHighlightedTimeIdx(idx)}
                           onClick={() => {
-                            setFormData((prev) => ({ ...prev, preferredTime: slot }));
+                            setFormData((prev) => ({
+                              ...prev,
+                              preferredTime: slot
+                            }));
                             setTimeOpen(false);
                           }}
                           className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
@@ -406,7 +445,9 @@ export default function VirtualAppointmentModal({ isOpen, onClose }) {
                           }`}
                         >
                           <span>{slot}</span>
-                          {active && <HiOutlineCheck className="h-3.5 w-3.5 text-[#2c2c54]" />}
+                          {active && (
+                            <HiOutlineCheck className="h-3.5 w-3.5 text-[#2c2c54]" />
+                          )}
                         </button>
                       );
                     })

@@ -1,8 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { HiCheck, HiOutlineChevronDown, HiOutlineSearch, HiOutlineX } from 'react-icons/hi';
+import {
+  HiCheck,
+  HiOutlineChevronDown,
+  HiOutlineSearch,
+  HiOutlineX
+} from 'react-icons/hi';
 
 /**
- * Searchable single-select dropdown styled in frontend-c's lavender palette.
+ * Searchable single-select dropdown styled in frontend-b's lavender palette.
  */
 export default function StateSelect({
   value = '',
@@ -11,7 +16,7 @@ export default function StateSelect({
   placeholder = 'Select State *',
   searchPlaceholder = 'Search state...',
   disabled = false,
-  id,
+  id
 }) {
   const generatedId = useId();
   const selectId = id || generatedId;
@@ -30,7 +35,10 @@ export default function StateSelect({
     () =>
       options.map((opt) =>
         typeof opt === 'object' && opt !== null
-          ? { value: String(opt.value ?? opt.label ?? ''), label: String(opt.label ?? opt.value ?? '') }
+          ? {
+              value: String(opt.value ?? opt.label ?? ''),
+              label: String(opt.label ?? opt.value ?? '')
+            }
           : { value: String(opt), label: String(opt) }
       ),
     [options]
@@ -39,10 +47,14 @@ export default function StateSelect({
   const filteredOptions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return normalizedOptions;
-    return normalizedOptions.filter((opt) => opt.label.toLowerCase().includes(q));
+    return normalizedOptions.filter((opt) =>
+      opt.label.toLowerCase().includes(q)
+    );
   }, [normalizedOptions, searchQuery]);
 
-  const selectedOption = normalizedOptions.find((opt) => opt.value === String(value));
+  const selectedOption = normalizedOptions.find(
+    (opt) => opt.value === String(value)
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -99,9 +111,16 @@ export default function StateSelect({
         setIsOpen(true);
         setHighlightedIdx(Math.max(0, filteredOptions.length - 1));
       } else if (filteredOptions.length > 0) {
-        setHighlightedIdx((prev) => (prev <= 0 ? filteredOptions.length - 1 : prev - 1));
+        setHighlightedIdx((prev) =>
+          prev <= 0 ? filteredOptions.length - 1 : prev - 1
+        );
       }
-    } else if (e.key === 'Enter' && isOpen && highlightedIdx >= 0 && filteredOptions[highlightedIdx]) {
+    } else if (
+      e.key === 'Enter' &&
+      isOpen &&
+      highlightedIdx >= 0 &&
+      filteredOptions[highlightedIdx]
+    ) {
       e.preventDefault();
       handleSelect(filteredOptions[highlightedIdx].value);
     } else if (e.key === 'Tab') {
@@ -147,7 +166,9 @@ export default function StateSelect({
             : 'border-[#dcd7f3] hover:border-[#b7adeb] focus-visible:border-[#2c2c54] focus-visible:ring-2 focus-visible:ring-[#2c2c54]/15'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
-        <span className={`truncate ${selectedOption ? 'text-[#2c2c54] font-medium' : 'text-[#8b84a8]'}`}>
+        <span
+          className={`truncate ${selectedOption ? 'text-[#2c2c54] font-medium' : 'text-[#8b84a8]'}`}
+        >
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <HiOutlineChevronDown
@@ -193,7 +214,9 @@ export default function StateSelect({
 
           <div className="max-h-52 overflow-y-auto p-1.5 space-y-0.5">
             {filteredOptions.length === 0 ? (
-              <p className="py-4 text-center text-xs text-[#8b84a8]">No states match your search</p>
+              <p className="py-4 text-center text-xs text-[#8b84a8]">
+                No states match your search
+              </p>
             ) : (
               filteredOptions.map((opt, idx) => {
                 const isSelected = opt.value === String(value);
@@ -216,7 +239,9 @@ export default function StateSelect({
                     }`}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {isSelected && <HiCheck className="h-3.5 w-3.5 shrink-0 text-[#2c2c54]" />}
+                    {isSelected && (
+                      <HiCheck className="h-3.5 w-3.5 shrink-0 text-[#2c2c54]" />
+                    )}
                   </button>
                 );
               })

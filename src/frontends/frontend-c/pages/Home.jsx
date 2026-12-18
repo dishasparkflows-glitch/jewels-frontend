@@ -116,11 +116,23 @@ export default function Home({ storeSettings = EMPTY_OBJECT }) {
   const homeSeoProps = buildHomeSeoProps({ storeSettings, bootstrapData });
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#121212]">
+    <div
+      className="min-h-screen flex flex-col transition-colors"
+      style={{
+        backgroundColor: 'var(--fc-surface, #ffffff)',
+        color: 'var(--fc-ink, #121212)',
+      }}
+    >
       <SEO {...homeSeoProps} />
       <Header storeSettings={storeSettings} categories={categories} />
 
-      <main className="flex-1 bg-white">
+      <main
+        className="fc-home-canvas flex-1 transition-colors"
+        style={{
+          backgroundColor: 'var(--fc-surface, #ffffff)',
+          color: 'var(--fc-ink, #121212)',
+        }}
+      >
         {/* 1. Hero Banner Carousel */}
         <HeroBanner banners={heroBanners} loading={loadingBanners} />
 

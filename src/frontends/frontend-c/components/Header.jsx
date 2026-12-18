@@ -534,7 +534,11 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
       {/* ─── Optional Top Announcement Strip ─── */}
       {activeAnnouncement && (
         <div
-          className="border-b border-[#3a2f76]/50 bg-[#2c2c54] text-[#f2f0fa]"
+          style={{
+            backgroundColor: 'var(--fc-topbar-bg, #2c2c54)',
+            color: 'var(--fc-topbar-text, #f2f0fa)',
+          }}
+          className="border-b border-black/15 transition-colors"
           onMouseEnter={() => setAnnouncementPaused(true)}
           onMouseLeave={() => setAnnouncementPaused(false)}
         >
@@ -607,14 +611,20 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
       )}
 
       {/* ─── Row 1: Crisp Editorial Header ─── */}
-      <div className="bg-white text-[#2c2c54] border-b border-[#ece9f2]">
+      <div
+        style={{
+          backgroundColor: 'var(--fc-header-bg, #ffffff)',
+          color: 'var(--fc-header-text, #2c2c54)',
+        }}
+        className="border-b border-black/10 transition-colors"
+      >
         <div className="mx-auto grid h-14 sm:h-[68px] max-w-[1820px] grid-cols-[auto_1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 px-2.5 sm:px-6 lg:px-8">
           {/* Left: Mobile Menu Trigger + Virtual Appointment + Stores */}
           <div className="flex items-center gap-1 sm:gap-2.5 lg:gap-4 min-w-0 justify-self-start">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden rounded-lg p-1.5 text-[#2c2c54] hover:bg-[#dad6f6]/70 transition cursor-pointer shrink-0"
+              className="lg:hidden rounded-lg p-1.5 text-current hover:opacity-75 transition cursor-pointer shrink-0"
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <HiOutlineX className="h-5 w-5" /> : <HiOutlineMenu className="h-5 w-5" />}
@@ -624,7 +634,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               type="button"
               onClick={() => setAppointmentModalOpen(true)}
               title="Book Virtual Appointment"
-              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.04em] text-[#2c2c54] hover:opacity-75 transition cursor-pointer p-1 sm:p-0 shrink-0 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.04em] text-current hover:opacity-75 transition cursor-pointer p-1 sm:p-0 shrink-0 whitespace-nowrap"
             >
               <HiOutlineVideoCamera className="h-4 w-4 shrink-0" />
               <span className="hidden lg:inline">Virtual Appointment</span>
@@ -632,11 +642,11 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
 
             {showStoresOnStorefront && (
               <>
-                <span className="hidden lg:inline-block h-3.5 w-px bg-[#e4e0ef]" aria-hidden="true" />
+                <span className="hidden lg:inline-block h-3.5 w-px bg-current/20" aria-hidden="true" />
                 <Link
                   to="/stores"
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="hidden sm:inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.04em] text-[#2c2c54] hover:opacity-75 transition p-1 sm:p-0 shrink-0 whitespace-nowrap"
+                  className="hidden sm:inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium tracking-[0.04em] text-current hover:opacity-75 transition p-1 sm:p-0 shrink-0 whitespace-nowrap"
                   title="Our Stores"
                   aria-label="Our Stores"
                 >
@@ -651,7 +661,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
           <Link
             to="/"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="fb-brand-font shrink-0 justify-self-center text-[15px] sm:text-2xl lg:text-[28px] font-medium tracking-[0.14em] sm:tracking-[0.22em] text-[#2c2c54] select-none"
+            className="fb-brand-font shrink-0 justify-self-center text-[15px] sm:text-2xl lg:text-[28px] font-medium tracking-[0.14em] sm:tracking-[0.22em] text-current select-none"
           >
             {brandName}
           </Link>
@@ -760,7 +770,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               onFocus={() => {
                 if (isAuthenticated) prefetchWishlist();
               }}
-              className="relative inline-flex items-center justify-center p-1 text-[#2c2c54] hover:opacity-75 transition"
+              className="relative inline-flex items-center justify-center p-1 text-current hover:opacity-75 transition"
               title="Wishlist"
               aria-label={`Wishlist, ${counts.wishlistCount} items`}
             >
@@ -780,12 +790,18 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
               onFocus={() => {
                 if (isAuthenticated) prefetchCart();
               }}
-              className="relative inline-flex items-center justify-center p-1 text-[#2c2c54] hover:opacity-75 transition"
+              className="relative inline-flex items-center justify-center p-1 text-current hover:opacity-75 transition"
               title="Shopping Bag"
               aria-label={`Shopping Bag, ${counts.cartCount} items`}
             >
               <HiOutlineShoppingBag className="h-[20px] w-[20px]" />
-              <span className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#2c2c54] text-white text-[9px] font-bold leading-none flex items-center justify-center shadow-xs ring-2 ring-white">
+              <span
+                style={{
+                  backgroundColor: 'var(--fc-accent, #2c2c54)',
+                  color: 'var(--fc-accent-text, #ffffff)',
+                }}
+                className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold leading-none flex items-center justify-center shadow-xs ring-2 ring-white"
+              >
                 {counts.cartCount > 99 ? '99+' : counts.cartCount}
               </span>
             </Link>
@@ -793,12 +809,18 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
             <div className="group relative">
               <Link
                 to={isAuthenticated ? '/profile' : '/login'}
-                className="flex items-center gap-1.5 p-1 text-[#2c2c54] hover:opacity-75 transition"
+                className="flex items-center gap-1.5 p-1 text-current hover:opacity-75 transition"
                 title={isAuthenticated ? user?.profile?.firstName || 'Account' : 'Sign In'}
                 aria-label="Account"
               >
                 {isAuthenticated ? (
-                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#2c2c54] text-[11px] sm:text-xs font-bold text-white uppercase shadow-xs">
+                  <span
+                    style={{
+                      backgroundColor: 'var(--fc-accent, #2c2c54)',
+                      color: 'var(--fc-accent-text, #ffffff)',
+                    }}
+                    className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[11px] sm:text-xs font-bold uppercase shadow-xs"
+                  >
                     {(user?.profile?.firstName || user?.auth?.email || 'U').charAt(0)}
                   </span>
                 ) : (
@@ -915,7 +937,11 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
       {/* ─── Row 2: Alabaster Horizontal Category Navigation Bar + Mega Menu ─── */}
       {allNavItems.length > 0 && (
         <nav
-          className="hidden lg:block relative bg-[#faf9f9] border-b border-[#e9e6ef]"
+          style={{
+            backgroundColor: 'var(--fc-nav-bg, #faf9f9)',
+            color: 'var(--fc-nav-text, #3a3650)',
+          }}
+          className="hidden lg:block relative border-b border-black/10 transition-colors"
           onMouseLeave={scheduleMegaClose}
         >
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-5 gap-y-1.5 xl:gap-x-8 px-6 py-2.5">
@@ -934,20 +960,23 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                 <Link
                   to={item.to}
                   onClick={handleNavLinkClick}
-                  className={`relative inline-flex items-center gap-1.5 py-1 text-[11px] font-medium uppercase tracking-[0.11em] transition whitespace-nowrap ${
-                    isActive ? 'text-[#2c2c54]' : 'text-[#3a3650] hover:text-[#2c2c54]'
+                  className={`relative inline-flex items-center gap-1.5 py-1 text-[11px] font-medium uppercase tracking-[0.11em] transition whitespace-nowrap text-current ${
+                    isActive ? 'opacity-100 font-semibold' : 'opacity-85 hover:opacity-100'
                   }`}
                 >
                   <span>{item.label}</span>
                   {hasMegaMenu && (
                     <HiOutlineChevronDown
                       className={`h-3 w-3 transition-transform duration-200 ${
-                        isActive ? 'rotate-180 text-[#2c2c54]' : 'opacity-60'
+                        isActive ? 'rotate-180 opacity-100' : 'opacity-60'
                       }`}
                     />
                   )}
                   {isActive && hasMegaMenu && (
-                    <span className="absolute -bottom-2.5 left-0 right-0 h-[2px] rounded-full bg-[#2c2c54]" />
+                    <span
+                      style={{ backgroundColor: 'var(--fc-accent, #2c2c54)' }}
+                      className="absolute -bottom-2.5 left-0 right-0 h-[2px] rounded-full"
+                    />
                   )}
                 </Link>
               </div>
@@ -959,18 +988,22 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
         {activeMegaItem && (
           <div
             onMouseEnter={() => openMegaMenu(activeMegaItem.id)}
-            className="absolute left-0 right-0 top-full z-50 border-b border-[#eceaf6] bg-white shadow-[0_24px_48px_-12px_rgba(36,27,82,0.16)]"
+            style={{
+              backgroundColor: 'var(--fc-megamenu-bg, #ffffff)',
+              color: 'var(--fc-megamenu-text, #2c2c54)',
+            }}
+            className="absolute left-0 right-0 top-full z-50 border-b border-black/10 shadow-[0_24px_48px_-12px_rgba(36,27,82,0.16)] transition-colors"
           >
             <div className="mx-auto flex max-h-[calc(100vh-190px)] max-w-[1360px] items-start justify-between gap-10 overflow-y-auto px-8 py-7">
               {/* Left Columns: Menu Sections & Items */}
-              <div className="flex-1 grid grid-cols-2 xl:grid-cols-3 gap-8 divide-x divide-[#eceaf6]">
+              <div className="flex-1 grid grid-cols-2 xl:grid-cols-3 gap-8 divide-x divide-current/15">
                 {activeMegaItem.menuSections.length > 0 ? (
                   activeMegaItem.menuSections.map((section, secIdx) => (
                     <div
                       key={section._id || secIdx}
                       className={`space-y-3.5 ${secIdx > 0 ? 'pl-8' : ''}`}
                     >
-                      <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2c2c54]">
+                      <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-current">
                         {section.name}
                       </h3>
                       <ul className="space-y-2.5">
@@ -981,9 +1014,9 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                               <Link
                                 to={`${activeMegaItem.to}&menuItem=${encodeURIComponent(sub._id || sub.name)}`}
                                 onClick={handleNavLinkClick}
-                                className="group/sub flex items-center gap-2.5 text-[13px] font-normal text-[#2c2c54]/85 hover:text-[#2c2c54] transition"
+                                className="group/sub flex items-center gap-2.5 text-[13px] font-normal text-current opacity-85 hover:opacity-100 transition"
                               >
-                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#f5f3ff]">
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-current/10">
                                   {iconUrl ? (
                                     <img
                                       src={iconUrl}
@@ -991,7 +1024,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                                       className="h-3.5 w-3.5 object-contain"
                                     />
                                   ) : (
-                                    <span className="text-[10px] text-[#2c2c54]">✦</span>
+                                    <span className="text-[10px] text-current">✦</span>
                                   )}
                                 </span>
                                 <span className="group-hover/sub:translate-x-0.5 transition-transform">
@@ -1005,7 +1038,7 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                       <Link
                         to={activeMegaItem.to}
                         onClick={handleNavLinkClick}
-                        className="inline-block pt-1 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#2c2c54] border-b border-[#2c2c54]/50 pb-0.5 hover:text-[#2c2c54] hover:border-[#2c2c54] transition"
+                        className="inline-block pt-1 text-[10.5px] font-bold uppercase tracking-[0.16em] text-current border-b border-current/50 pb-0.5 hover:border-current transition"
                       >
                         Explore All →
                       </Link>
@@ -1013,16 +1046,16 @@ export default function Header({ storeSettings, categories = EMPTY_ARRAY }) {
                   ))
                 ) : (
                   <div className="col-span-2 py-2 space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#2c2c54]">
+                    <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-current">
                       {activeMegaItem.rawName || activeMegaItem.label}
                     </h3>
-                    <p className="text-xs text-[#5a527a] max-w-md">
+                    <p className="text-xs text-current opacity-75 max-w-md">
                       Discover handcrafted {String(activeMegaItem.rawName || activeMegaItem.label).toLowerCase()} curated with certified stones and hallmarked metals.
                     </p>
                     <Link
                       to={activeMegaItem.to}
                       onClick={handleNavLinkClick}
-                      className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-[#2c2c54] border-b border-[#2c2c54]/50 pb-0.5 hover:text-[#2c2c54] transition"
+                      className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-current border-b border-current/50 pb-0.5 transition"
                     >
                       Explore All →
                     </Link>

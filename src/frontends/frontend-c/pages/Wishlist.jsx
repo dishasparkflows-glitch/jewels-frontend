@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { HiOutlineHeart, HiOutlineShoppingBag, HiOutlineTrash, HiOutlineX } from 'react-icons/hi';
+import {
+  HiOutlineHeart,
+  HiOutlineShoppingBag,
+  HiOutlineTrash,
+  HiOutlineX
+} from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../../../shared/components/SEO';
@@ -9,12 +14,17 @@ import ProductCardMedia from '../components/ProductCardMedia';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { cartAPI, wishlistAPI } from '../../../shared/api/services';
-import { formatInr, getProductDetailPath, getProductPrice, getProductTitle } from '../../../shared/utils/media';
+import {
+  formatInr,
+  getProductDetailPath,
+  getProductPrice,
+  getProductTitle
+} from '../../../shared/utils/media';
 import {
   fetchWishlistSWR,
   readCachedWishlist,
   writeCartCache,
-  writeWishlistCache,
+  writeWishlistCache
 } from '../../../shared/utils/storefrontCache';
 
 function getItemId(item) {
@@ -36,7 +46,9 @@ function normalizeCardItem(item) {
   }
 
   const defaultColor =
-    metalColors.find((c) => /yellow/i.test(c?.name || '')) || metalColors[0] || null;
+    metalColors.find((c) => /yellow/i.test(c?.name || '')) ||
+    metalColors[0] ||
+    null;
 
   return {
     ...item,
@@ -45,7 +57,7 @@ function normalizeCardItem(item) {
     itemType: 'product',
     images: collectedImages,
     defaultColor,
-    metalColors,
+    metalColors
   };
 }
 
@@ -53,7 +65,9 @@ export default function Wishlist({ storeSettings }) {
   const { isAuthenticated } = useAuth();
   useCurrency();
   const location = useLocation();
-  const [items, setItems] = useState(() => (isAuthenticated ? readCachedWishlist() : []));
+  const [items, setItems] = useState(() =>
+    isAuthenticated ? readCachedWishlist() : []
+  );
   const [loading, setLoading] = useState(
     () => isAuthenticated && readCachedWishlist().length === 0
   );
@@ -78,7 +92,7 @@ export default function Wishlist({ storeSettings }) {
       setItems(normalized);
       window.dispatchEvent(
         new CustomEvent('wishlist:updated', {
-          detail: { wishlistCount: normalized.length, source: 'wishlist-page' },
+          detail: { wishlistCount: normalized.length, source: 'wishlist-page' }
         })
       );
     } catch {
@@ -109,18 +123,20 @@ export default function Wishlist({ storeSettings }) {
     try {
       const res = await wishlistAPI.remove(refId);
       const serverItems = res?.data?.data?.items;
-      const resolvedItems = Array.isArray(serverItems) ? serverItems : nextItems;
+      const resolvedItems = Array.isArray(serverItems)
+        ? serverItems
+        : nextItems;
       const wlCount = res?.data?.data?.wishlistCount ?? resolvedItems.length;
       setItems(resolvedItems);
       writeWishlistCache(resolvedItems);
       window.dispatchEvent(
         new CustomEvent('wishlist:updated', {
-          detail: { wishlistCount: wlCount, source: 'wishlist-page' },
+          detail: { wishlistCount: wlCount, source: 'wishlist-page' }
         })
       );
       window.dispatchEvent(
         new CustomEvent('wishlist:item-toggled', {
-          detail: { refId, wishlisted: false },
+          detail: { refId, wishlisted: false }
         })
       );
     } catch {
@@ -142,7 +158,7 @@ export default function Wishlist({ storeSettings }) {
       writeWishlistCache([]);
       window.dispatchEvent(
         new CustomEvent('wishlist:updated', {
-          detail: { wishlistCount: 0, source: 'wishlist-page' },
+          detail: { wishlistCount: 0, source: 'wishlist-page' }
         })
       );
       prevItems.forEach((it) => {
@@ -150,7 +166,7 @@ export default function Wishlist({ storeSettings }) {
         if (refId) {
           window.dispatchEvent(
             new CustomEvent('wishlist:item-toggled', {
-              detail: { refId, wishlisted: false },
+              detail: { refId, wishlisted: false }
             })
           );
         }
@@ -172,15 +188,19 @@ export default function Wishlist({ storeSettings }) {
     if (!isAuthenticated || !refId || busyId === refId) return;
 
     const unitPrice = Number(
-      cardItem?.pricing?.salePrice || cardItem?.pricing?.minPrice || getProductPrice(cardItem) || 0
+      cardItem?.pricing?.salePrice ||
+        cardItem?.pricing?.minPrice ||
+        getProductPrice(cardItem) ||
+        0
     );
     const isSilver = cardItem?.productType === 'silver';
     const isDiamond = cardItem?.productType === 'diamond';
     const primaryMetal = cardItem?.metalColors?.[0];
     const selectedMetal =
-      primaryMetal?.name || (isSilver ? 'Silver' : (!isDiamond ? 'Gold' : ''));
+      primaryMetal?.name || (isSilver ? 'Silver' : !isDiamond ? 'Gold' : '');
     const selectedAttributes = {};
-    if (cardItem.diamondType) selectedAttributes.diamondType = cardItem.diamondType;
+    if (cardItem.diamondType)
+      selectedAttributes.diamondType = cardItem.diamondType;
     if (cardItem.shape) selectedAttributes.diamondShape = cardItem.shape;
     if (cardItem.color) selectedAttributes.diamondColor = cardItem.color;
     if (cardItem.clarity) selectedAttributes.diamondClarity = cardItem.clarity;
@@ -198,7 +218,9 @@ export default function Wishlist({ storeSettings }) {
         price: unitPrice,
         totalItemPrice: unitPrice,
         ...(selectedMetal ? { selectedMetal } : {}),
-        ...(Object.keys(selectedAttributes).length > 0 ? { selectedAttributes } : {}),
+        ...(Object.keys(selectedAttributes).length > 0
+          ? { selectedAttributes }
+          : {})
       });
       const cartData = res?.data?.data;
       if (cartData && Array.isArray(cartData.items)) {
@@ -207,7 +229,7 @@ export default function Wishlist({ storeSettings }) {
       const totalItems = cartData?.totalItems;
       window.dispatchEvent(
         new CustomEvent('cart:updated', {
-          detail: typeof totalItems === 'number' ? { totalItems } : undefined,
+          detail: typeof totalItems === 'number' ? { totalItems } : undefined
         })
       );
 
@@ -224,7 +246,7 @@ export default function Wishlist({ storeSettings }) {
   }
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col">
+    <div className="frontend-b flex min-h-screen flex-col">
       <SEO storeSettings={storeSettings} title="My Wishlist" noindex />
       <Header storeSettings={storeSettings} />
 
@@ -235,7 +257,8 @@ export default function Wishlist({ storeSettings }) {
               Saved Pieces
             </p>
             <h1 className="fb-brand-font text-2xl font-medium text-[#2c2c54]">
-              My Wishlist <span className="text-lg text-[#7c749d]">({items.length})</span>
+              My Wishlist{' '}
+              <span className="text-lg text-[#7c749d]">({items.length})</span>
             </h1>
           </div>
 
@@ -255,7 +278,10 @@ export default function Wishlist({ storeSettings }) {
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-5">
             {Array.from({ length: 10 }).map((_, idx) => (
-              <div key={idx} className="h-64 sm:h-72 animate-pulse rounded-2xl bg-[#f2f0fa]/50" />
+              <div
+                key={idx}
+                className="h-64 sm:h-72 animate-pulse rounded-2xl bg-[#f2f0fa]/50"
+              />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -267,7 +293,8 @@ export default function Wishlist({ storeSettings }) {
               Your wishlist is empty
             </h2>
             <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-[#5a527a]">
-              Save your favourite rings, necklaces, earrings, and diamonds here so you can easily revisit them later.
+              Save your favourite rings, necklaces, earrings, and diamonds here
+              so you can easily revisit them later.
             </p>
             <Link
               to="/shop"

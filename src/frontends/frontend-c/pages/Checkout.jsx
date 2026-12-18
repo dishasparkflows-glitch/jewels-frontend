@@ -19,7 +19,7 @@ import {
   HiOutlineTrash,
   HiOutlineUser,
   HiSparkles,
-  HiX,
+  HiX
 } from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -27,7 +27,11 @@ import SEO from '../../../shared/components/SEO';
 import StateSelect from '../components/StateSelect';
 import PhoneInput from '../../../shared/components/PhoneInput';
 import OtpVerificationModal from '../../../shared/components/OtpVerificationModal';
-import { addressesAPI, cartAPI, checkoutAPI } from '../../../shared/api/services';
+import {
+  addressesAPI,
+  cartAPI,
+  checkoutAPI
+} from '../../../shared/api/services';
 import { trackBeginCheckout } from '../../../shared/config/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
@@ -36,14 +40,14 @@ import {
   computeCartTotals,
   extractCartItemSpecs,
   formatInrExact,
-  getRefId,
+  getRefId
 } from '../../../shared/utils/cartSpecs';
 import { formatInr } from '../../../shared/utils/media';
 import {
   fetchCartSWR,
   invalidateCartCache,
   readCachedCart,
-  writeCartCache,
+  writeCartCache
 } from '../../../shared/utils/storefrontCache';
 
 const INDIAN_STATES = [
@@ -77,7 +81,7 @@ const INDIAN_STATES = [
   'West Bengal',
   'Delhi',
   'Jammu and Kashmir',
-  'Ladakh',
+  'Ladakh'
 ];
 
 const EMPTY_FORM = {
@@ -91,7 +95,7 @@ const EMPTY_FORM = {
   postalCode: '',
   phone: '',
   countryCode: '+91',
-  country: 'India',
+  country: 'India'
 };
 
 const unwrapResponse = (res) => res?.data?.data ?? res?.data;
@@ -152,7 +156,9 @@ export default function Checkout({ storeSettings }) {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   useCurrency();
-  const brandName = String(storeSettings?.businessDetails?.companyName || 'NEIRAH').trim();
+  const brandName = String(
+    storeSettings?.businessDetails?.companyName || 'NEIRAH'
+  ).trim();
 
   const initialCartData = isAuthenticated ? readCachedCart() : null;
   const initialItems = initialCartData?.items || readGuestCartItems();
@@ -164,7 +170,7 @@ export default function Checkout({ storeSettings }) {
     subtotal: initialCartData?.subtotal ?? initialFallbackTotals.subtotal,
     shipping: initialCartData?.shipping ?? initialFallbackTotals.shipping,
     tax: initialCartData?.tax ?? initialFallbackTotals.tax,
-    total: initialCartData?.total ?? initialFallbackTotals.total,
+    total: initialCartData?.total ?? initialFallbackTotals.total
   }));
   const [loadingCart, setLoadingCart] = useState(
     () => isAuthenticated && !(initialCartData?.items?.length > 0)
@@ -177,7 +183,7 @@ export default function Checkout({ storeSettings }) {
     firstName: user?.profile?.firstName || '',
     lastName: user?.profile?.lastName || '',
     phone: user?.profile?.phone || '',
-    countryCode: user?.profile?.countryCode || '+91',
+    countryCode: user?.profile?.countryCode || '+91'
   }));
 
   const [addresses, setAddresses] = useState([]);
@@ -190,7 +196,9 @@ export default function Checkout({ storeSettings }) {
   const [testPhoneNumbers, setTestPhoneNumbers] = useState([]);
   const [codFee, setCodFee] = useState(null);
 
-  const [couponCode, setCouponCode] = useState(() => readStoredCoupon()?.coupon?.code || '');
+  const [couponCode, setCouponCode] = useState(
+    () => readStoredCoupon()?.coupon?.code || ''
+  );
   const [appliedCoupon, setAppliedCoupon] = useState(() => readStoredCoupon());
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState('');
@@ -211,14 +219,14 @@ export default function Checkout({ storeSettings }) {
       subtotal: serverTotals?.subtotal ?? fallback.subtotal,
       shipping: serverTotals?.shipping ?? fallback.shipping,
       tax: serverTotals?.tax ?? fallback.tax,
-      total: serverTotals?.total ?? fallback.total,
+      total: serverTotals?.total ?? fallback.total
     };
     setCart(safeList);
     setTotals(resolved);
     writeCartCache({ items: safeList, ...resolved });
     window.dispatchEvent(
       new CustomEvent('cart:updated', {
-        detail: { totalItems: resolved.totalItems },
+        detail: { totalItems: resolved.totalItems }
       })
     );
   }, []);
@@ -256,7 +264,7 @@ export default function Checkout({ storeSettings }) {
           subtotal: data?.subtotal,
           shipping: data?.shipping,
           tax: data?.tax,
-          total: data?.total,
+          total: data?.total
         });
       })
       .catch(() => {
@@ -303,15 +311,18 @@ export default function Checkout({ storeSettings }) {
       firstName: current.firstName || user.profile?.firstName || '',
       lastName: current.lastName || user.profile?.lastName || '',
       phone: current.phone || user.profile?.phone || '',
-      countryCode: current.countryCode || user.profile?.countryCode || '+91',
+      countryCode: current.countryCode || user.profile?.countryCode || '+91'
     }));
   }, [user]);
 
   const applySavedAddress = useCallback(
     (addressItem) => {
       const addr = addressItem?.address || addressItem || {};
-      const fallbackName = `${user?.profile?.firstName || ''} ${user?.profile?.lastName || ''}`.trim();
-      const [firstName = '', ...rest] = (addressItem?.fullName || fallbackName).trim().split(/\s+/);
+      const fallbackName =
+        `${user?.profile?.firstName || ''} ${user?.profile?.lastName || ''}`.trim();
+      const [firstName = '', ...rest] = (addressItem?.fullName || fallbackName)
+        .trim()
+        .split(/\s+/);
       setForm((current) => ({
         ...current,
         firstName: addressItem?.firstName || firstName || current.firstName,
@@ -323,14 +334,17 @@ export default function Checkout({ storeSettings }) {
         postalCode: addr.pincode || addr.postalCode || '',
         phone: addr.phone || current.phone,
         countryCode: addr.countryCode || current.countryCode || '+91',
-        country: addr.country || current.country || 'India',
+        country: addr.country || current.country || 'India'
       }));
     },
     [user]
   );
 
   useEffect(() => {
-    const hasAuth = isAuthenticated || Boolean(user) || Boolean(localStorage.getItem('token'));
+    const hasAuth =
+      isAuthenticated ||
+      Boolean(user) ||
+      Boolean(localStorage.getItem('token'));
     if (!hasAuth) return undefined;
     let active = true;
     checkoutAPI
@@ -364,7 +378,9 @@ export default function Checkout({ storeSettings }) {
   const checkAddressesScroll = useCallback(() => {
     const el = addressesListRef.current;
     if (!el) return;
-    setCanScrollAddresses(el.scrollHeight - el.scrollTop - el.clientHeight > 15);
+    setCanScrollAddresses(
+      el.scrollHeight - el.scrollTop - el.clientHeight > 15
+    );
   }, []);
 
   useEffect(() => {
@@ -380,7 +396,10 @@ export default function Checkout({ storeSettings }) {
   const discountAmount = useMemo(() => {
     if (!appliedCoupon) return 0;
     if (appliedCoupon.discountAmount != null) {
-      return Math.min(Number(appliedCoupon.discountAmount) || 0, totals.subtotal);
+      return Math.min(
+        Number(appliedCoupon.discountAmount) || 0,
+        totals.subtotal
+      );
     }
     const type = appliedCoupon.discount?.type || 'Percentage';
     const val = Number(appliedCoupon.discount?.value || 0);
@@ -410,7 +429,9 @@ export default function Checkout({ storeSettings }) {
   }, [totals.subtotal, appliedCoupon]);
 
   const calculatedTotal = useMemo(() => {
-    const base = Number(totals.total || totals.subtotal + totals.shipping + totals.tax);
+    const base = Number(
+      totals.total || totals.subtotal + totals.shipping + totals.tax
+    );
     return Math.max(0, base - discountAmount);
   }, [totals, discountAmount]);
 
@@ -420,13 +441,19 @@ export default function Checkout({ storeSettings }) {
     if (rawEnvPhones) {
       try {
         const trimmed = String(rawEnvPhones).trim();
-        envPhones = trimmed.startsWith('[') ? JSON.parse(trimmed) : trimmed.split(',');
+        envPhones = trimmed.startsWith('[')
+          ? JSON.parse(trimmed)
+          : trimmed.split(',');
       } catch {
         envPhones = String(rawEnvPhones).split(',');
       }
     }
     const normalizedList = [...testPhoneNumbers, ...envPhones]
-      .map((p) => String(p).replace(/[^0-9]/g, '').slice(-10))
+      .map((p) =>
+        String(p)
+          .replace(/[^0-9]/g, '')
+          .slice(-10)
+      )
       .filter(Boolean);
     if (normalizedList.length === 0) return false;
     const userPhone = String(user?.profile?.phone || form.phone || '')
@@ -436,7 +463,10 @@ export default function Checkout({ storeSettings }) {
   }, [testPhoneNumbers, user, form.phone]);
 
   const finalTotal = isTestUser && calculatedTotal > 0 ? 1 : calculatedTotal;
-  const totalQuantity = cart.reduce((sum, item) => sum + Number(item?.quantity || 1), 0);
+  const totalQuantity = cart.reduce(
+    (sum, item) => sum + Number(item?.quantity || 1),
+    0
+  );
   const codDueNow =
     isTestUser && finalTotal > 0
       ? codFee?.isAvailable
@@ -444,18 +474,26 @@ export default function Checkout({ storeSettings }) {
         : 0
       : Math.min(finalTotal, Number(codFee?.calculatedCharge || 0));
   const codRemaining = Math.max(0, finalTotal - codDueNow);
-  const paymentAmount = useMemo(() => Math.round(finalTotal * 100) / 100, [finalTotal]);
+  const paymentAmount = useMemo(
+    () => Math.round(finalTotal * 100) / 100,
+    [finalTotal]
+  );
 
   const loadCodFee = useCallback(
     async (silent = false) => {
       try {
         const evalAmount = Math.max(0, calculatedTotal || paymentAmount);
-        const data = unwrapResponse(await checkoutAPI.calculateCodFee(evalAmount));
+        const data = unwrapResponse(
+          await checkoutAPI.calculateCodFee(evalAmount)
+        );
         if (!data?.isAvailable) {
           setCodFee(null);
           if (!silent) {
             setPaymentMethod('online');
-            toast.error(data?.message || 'Cash on delivery is not available for this order.');
+            toast.error(
+              data?.message ||
+                'Cash on delivery is not available for this order.'
+            );
           }
           return;
         }
@@ -465,7 +503,8 @@ export default function Checkout({ storeSettings }) {
         if (!silent) {
           setPaymentMethod('online');
           toast.error(
-            err?.response?.data?.message || 'Could not verify cash on delivery availability.'
+            err?.response?.data?.message ||
+              'Could not verify cash on delivery availability.'
           );
         }
       }
@@ -490,7 +529,7 @@ export default function Checkout({ storeSettings }) {
       return {
         ...it,
         quantity: nextQty,
-        totalItemPrice: unitPrice * nextQty,
+        totalItemPrice: unitPrice * nextQty
       };
     });
     applyCartState(optimistic);
@@ -507,7 +546,7 @@ export default function Checkout({ storeSettings }) {
           subtotal: fresh?.subtotal,
           shipping: fresh?.shipping,
           tax: fresh?.tax,
-          total: fresh?.total,
+          total: fresh?.total
         });
       }
     } catch {
@@ -542,7 +581,7 @@ export default function Checkout({ storeSettings }) {
           subtotal: fresh?.subtotal,
           shipping: fresh?.shipping,
           tax: fresh?.tax,
-          total: fresh?.total,
+          total: fresh?.total
         });
       }
       toast.success('Item removed from shopping bag');
@@ -566,7 +605,9 @@ export default function Checkout({ storeSettings }) {
     setCouponError('');
     setCouponLoading(true);
     try {
-      const data = unwrapResponse(await checkoutAPI.validateCoupon(code, totals.subtotal, cart));
+      const data = unwrapResponse(
+        await checkoutAPI.validateCoupon(code, totals.subtotal, cart)
+      );
       setAppliedCoupon(data);
       setCouponCode(data?.coupon?.code || code.toUpperCase());
       try {
@@ -603,8 +644,15 @@ export default function Checkout({ storeSettings }) {
   };
 
   const handleSaveNewAddress = async () => {
-    if (!form.addressLine.trim() || !form.city.trim() || !form.state.trim() || !form.postalCode.trim()) {
-      toast.error('Please enter complete address line, city, state and PIN code');
+    if (
+      !form.addressLine.trim() ||
+      !form.city.trim() ||
+      !form.state.trim() ||
+      !form.postalCode.trim()
+    ) {
+      toast.error(
+        'Please enter complete address line, city, state and PIN code'
+      );
       return;
     }
     setSavingAddress(true);
@@ -619,12 +667,12 @@ export default function Checkout({ storeSettings }) {
           city: form.city.trim(),
           state: form.state.trim(),
           pincode: form.postalCode.trim(),
-          country: form.country || 'India',
+          country: form.country || 'India'
         },
         defaults: {
           isDefault: addresses.length === 0,
-          isShippingDefault: addresses.length === 0,
-        },
+          isShippingDefault: addresses.length === 0
+        }
       };
       await addressesAPI.create(payload);
       const res = await addressesAPI.getAll();
@@ -661,20 +709,30 @@ export default function Checkout({ storeSettings }) {
           setForm((prev) => ({
             ...prev,
             addressLine:
-              [addr.road, addr.suburb, addr.neighbourhood].filter(Boolean).join(', ') ||
-              prev.addressLine,
-            city: addr.city || addr.town || addr.village || addr.county || prev.city,
+              [addr.road, addr.suburb, addr.neighbourhood]
+                .filter(Boolean)
+                .join(', ') || prev.addressLine,
+            city:
+              addr.city ||
+              addr.town ||
+              addr.village ||
+              addr.county ||
+              prev.city,
             state: addr.state || prev.state,
-            postalCode: addr.postcode || prev.postalCode,
+            postalCode: addr.postcode || prev.postalCode
           }));
           setIsAddingNewAddress(true);
           toast.success('Location detected and filled', { id: 'fb-geo-loc' });
         } catch {
-          toast.error('Could not fill address from your location', { id: 'fb-geo-loc' });
+          toast.error('Could not fill address from your location', {
+            id: 'fb-geo-loc'
+          });
         }
       },
       () => {
-        toast.error('Please allow location access to auto-fill address', { id: 'fb-geo-loc' });
+        toast.error('Please allow location access to auto-fill address', {
+          id: 'fb-geo-loc'
+        });
       }
     );
   };
@@ -697,9 +755,10 @@ export default function Checkout({ storeSettings }) {
           city: form.city,
           state: form.state,
           postalCode: form.postalCode,
-          country: form.country || 'India',
+          country: form.country || 'India'
         },
-        couponCode: appliedCoupon?.coupon?.code || couponCode.trim() || undefined,
+        couponCode:
+          appliedCoupon?.coupon?.code || couponCode.trim() || undefined,
         paymentMethod,
         paymentProvider,
         otpVerificationToken: verifyResult?.verificationToken,
@@ -711,18 +770,21 @@ export default function Checkout({ storeSettings }) {
           sku: item.sku || item.basicInfo?.sku || '',
           price: item.price,
           quantity: item.quantity,
-          totalItemPrice: (Number(item.price) || 0) * (Number(item.quantity) || 1),
+          totalItemPrice:
+            (Number(item.price) || 0) * (Number(item.quantity) || 1),
           selectedMetal: item.selectedMetal,
           selectedSize: item.selectedSize,
-          selectedAttributes: item.selectedAttributes,
-        })),
+          selectedAttributes: item.selectedAttributes
+        }))
       };
 
       const data = unwrapResponse(await checkoutAPI.createOrder(orderPayload));
       const order = data?.order;
       const payment = data?.payment;
       const accessToken = data?.accessToken;
-      const tokenQuery = accessToken ? `&token=${encodeURIComponent(accessToken)}` : '';
+      const tokenQuery = accessToken
+        ? `&token=${encodeURIComponent(accessToken)}`
+        : '';
 
       if (!order) {
         throw new Error('Could not create order.');
@@ -730,7 +792,10 @@ export default function Checkout({ storeSettings }) {
 
       const successUrl = `/order-success?orderId=${order._id}&orderNumber=${order.orderNumber}${tokenQuery}`;
 
-      if (!payment || (paymentMethod === 'cod' && (!codFee || codDueNow === 0))) {
+      if (
+        !payment ||
+        (paymentMethod === 'cod' && (!codFee || codDueNow === 0))
+      ) {
         toast.success('Order placed successfully!', { id: toastId });
         await clearCompletedOrderCart();
         navigate(successUrl);
@@ -738,11 +803,13 @@ export default function Checkout({ storeSettings }) {
       }
 
       if (payment.provider === 'ccavenue') {
-        toast.loading('Redirecting to CCAvenue secure gateway...', { id: toastId });
+        toast.loading('Redirecting to CCAvenue secure gateway...', {
+          id: toastId
+        });
         submitCCAvenueForm({
           gatewayUrl: payment.gatewayUrl,
           accessCode: payment.accessCode,
-          encRequest: payment.encRequest,
+          encRequest: payment.encRequest
         });
         return;
       }
@@ -750,9 +817,12 @@ export default function Checkout({ storeSettings }) {
       if (payment.provider === 'razorpay') {
         const isLoaded = await loadRazorpayScript();
         if (!isLoaded) {
-          toast.error('Unable to load Razorpay SDK. Please check your internet connection.', {
-            id: toastId,
-          });
+          toast.error(
+            'Unable to load Razorpay SDK. Please check your internet connection.',
+            {
+              id: toastId
+            }
+          );
           setSubmitting(false);
           return;
         }
@@ -769,10 +839,13 @@ export default function Checkout({ storeSettings }) {
           prefill: {
             name: `${form.firstName} ${form.lastName}`.trim(),
             email: form.email,
-            contact: `${form.countryCode || '+91'}${form.phone}`.replace(/[^0-9]/g, ''),
+            contact: `${form.countryCode || '+91'}${form.phone}`.replace(
+              /[^0-9]/g,
+              ''
+            )
           },
           theme: {
-            color: '#2c2c54',
+            color: '#2c2c54'
           },
           handler: async (resp) => {
             const verifyToast = toast.loading('Confirming payment...');
@@ -782,18 +855,24 @@ export default function Checkout({ storeSettings }) {
                 orderNumber: order.orderNumber,
                 razorpayOrderId: resp.razorpay_order_id,
                 razorpayPaymentId: resp.razorpay_payment_id,
-                razorpaySignature: resp.razorpay_signature,
+                razorpaySignature: resp.razorpay_signature
               });
-              toast.success('Payment verified successfully!', { id: verifyToast });
+              toast.success('Payment verified successfully!', {
+                id: verifyToast
+              });
               await clearCompletedOrderCart();
               navigate(successUrl);
             } catch (err) {
-              toast.error(err?.response?.data?.message || 'Payment verification failed', {
-                id: verifyToast,
-              });
+              toast.error(
+                err?.response?.data?.message || 'Payment verification failed',
+                {
+                  id: verifyToast
+                }
+              );
               navigate(
                 `/order-failed?orderNumber=${encodeURIComponent(order.orderNumber)}&error=${encodeURIComponent(
-                  err?.response?.data?.message || 'Payment verification could not be completed.'
+                  err?.response?.data?.message ||
+                    'Payment verification could not be completed.'
                 )}`
               );
             } finally {
@@ -804,8 +883,8 @@ export default function Checkout({ storeSettings }) {
             ondismiss: () => {
               toast.error('Payment cancelled or incomplete.');
               setSubmitting(false);
-            },
-          },
+            }
+          }
         });
 
         rzp.open();
@@ -817,7 +896,9 @@ export default function Checkout({ storeSettings }) {
       navigate(successUrl);
     } catch (err) {
       toast.error(
-        err?.response?.data?.message || err.message || 'Failed to place order. Please try again.',
+        err?.response?.data?.message ||
+          err.message ||
+          'Failed to place order. Please try again.',
         { id: toastId }
       );
       setSubmitting(false);
@@ -826,7 +907,14 @@ export default function Checkout({ storeSettings }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.email || !form.phone || !form.addressLine || !form.city || !form.state || !form.postalCode) {
+    if (
+      !form.email ||
+      !form.phone ||
+      !form.addressLine ||
+      !form.city ||
+      !form.state ||
+      !form.postalCode
+    ) {
       toast.error('Please fill in all required contact and delivery details.');
       return;
     }
@@ -837,7 +925,8 @@ export default function Checkout({ storeSettings }) {
       return;
     }
 
-    const isOrderOtpEnabled = storeSettings?.featureFlags?.enableOrderOtp !== false;
+    const isOrderOtpEnabled =
+      storeSettings?.featureFlags?.enableOrderOtp !== false;
     if (!isOrderOtpEnabled) {
       proceedWithOrderPlacement(null);
       return;
@@ -858,9 +947,12 @@ export default function Checkout({ storeSettings }) {
       }
       setShowOtpModal(true);
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Failed to send OTP. Please try again.', {
-        id: otpToast,
-      });
+      toast.error(
+        err?.response?.data?.message || 'Failed to send OTP. Please try again.',
+        {
+          id: otpToast
+        }
+      );
     } finally {
       setIsSendingOtp(false);
     }
@@ -874,8 +966,12 @@ export default function Checkout({ storeSettings }) {
     'h-11 w-full rounded-xl border border-[#dcd7f3] bg-white pl-10 pr-3.5 text-sm text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:ring-2 focus:ring-[#2c2c54]/15 focus:outline-none transition';
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col bg-[#faf9ff]">
-      <SEO storeSettings={storeSettings} title="Secure Luxury Checkout" noindex />
+    <div className="frontend-b flex min-h-screen flex-col bg-[#faf9ff]">
+      <SEO
+        storeSettings={storeSettings}
+        title="Secure Luxury Checkout"
+        noindex
+      />
       <Header storeSettings={storeSettings} />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
@@ -897,7 +993,8 @@ export default function Checkout({ storeSettings }) {
               Your shopping bag is empty
             </h2>
             <p className="mt-2.5 text-sm text-[#5a527a] leading-relaxed">
-              Explore our certified diamond, gold, and silver creations to add pieces before checking out.
+              Explore our certified diamond, gold, and silver creations to add
+              pieces before checking out.
             </p>
             <Link
               to="/shop"
@@ -925,7 +1022,8 @@ export default function Checkout({ storeSettings }) {
                         Contact Information
                       </h2>
                       <p className="text-xs text-[#5a527a]">
-                        Order tracking and invoice details will be sent to this email.
+                        Order tracking and invoice details will be sent to this
+                        email.
                       </p>
                     </div>
                   </div>
@@ -979,7 +1077,11 @@ export default function Checkout({ storeSettings }) {
                             className="inline-flex items-center gap-1.5 rounded-full bg-[#2c2c54] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#352a75] transition disabled:opacity-50 cursor-pointer shadow-2xs"
                           >
                             <HiOutlineCheck className="h-3.5 w-3.5 shrink-0" />
-                            <span>{savingAddress ? 'Saving...' : 'Save & Use Address'}</span>
+                            <span>
+                              {savingAddress
+                                ? 'Saving...'
+                                : 'Save & Use Address'}
+                            </span>
                           </button>
                         )}
                       </>
@@ -992,8 +1094,9 @@ export default function Checkout({ storeSettings }) {
                           if (isAddingNewAddress) {
                             setIsAddingNewAddress(false);
                             const sel =
-                              addresses.find((a) => String(a._id) === selectedAddressId) ||
-                              addresses[0];
+                              addresses.find(
+                                (a) => String(a._id) === selectedAddressId
+                              ) || addresses[0];
                             if (sel) applySavedAddress(sel);
                           } else {
                             setIsAddingNewAddress(true);
@@ -1003,7 +1106,7 @@ export default function Checkout({ storeSettings }) {
                               apartment: '',
                               city: '',
                               state: '',
-                              postalCode: '',
+                              postalCode: ''
                             }));
                           }
                         }}
@@ -1039,19 +1142,24 @@ export default function Checkout({ storeSettings }) {
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {addresses.map((addressItem) => {
-                          const isSelected = selectedAddressId === String(addressItem._id);
+                          const isSelected =
+                            selectedAddressId === String(addressItem._id);
                           const addr = addressItem.address || addressItem;
                           const displayName =
                             addressItem.fullName ||
                             `${addressItem.firstName || user?.profile?.firstName || ''} ${
-                              addressItem.lastName || user?.profile?.lastName || ''
+                              addressItem.lastName ||
+                              user?.profile?.lastName ||
+                              ''
                             }`.trim() ||
                             'Saved Address';
-                          const streetLine = [addr.addressLine, addr.street].filter(Boolean).join(', ');
+                          const streetLine = [addr.addressLine, addr.street]
+                            .filter(Boolean)
+                            .join(', ');
                           const localityLine = [
                             addr.city,
                             addr.state,
-                            addr.pincode || addr.postalCode,
+                            addr.pincode || addr.postalCode
                           ]
                             .filter(Boolean)
                             .join(', ');
@@ -1090,7 +1198,9 @@ export default function Checkout({ storeSettings }) {
                                       : 'border-[#cfc8ef] bg-white'
                                   }`}
                                 >
-                                  {isSelected && <HiOutlineCheck className="h-3 w-3 stroke-[3]" />}
+                                  {isSelected && (
+                                    <HiOutlineCheck className="h-3 w-3 stroke-[3]" />
+                                  )}
                                 </span>
                               </div>
                             </button>
@@ -1102,12 +1212,17 @@ export default function Checkout({ storeSettings }) {
                     {addresses.length > 4 && canScrollAddresses && (
                       <div
                         onClick={() =>
-                          addressesListRef.current?.scrollBy({ top: 150, behavior: 'smooth' })
+                          addressesListRef.current?.scrollBy({
+                            top: 150,
+                            behavior: 'smooth'
+                          })
                         }
                         className="absolute inset-x-0 -bottom-1 flex h-9 cursor-pointer items-end justify-center bg-gradient-to-t from-white via-white/90 to-transparent pb-0.5"
                       >
                         <span className="inline-flex items-center gap-1 rounded-full border border-[#dcd7f3] bg-[#f4f2ff] px-3 py-0.5 text-[10px] font-semibold text-[#2c2c54] shadow-2xs">
-                          <span>Scroll for more ({addresses.length} saved)</span>
+                          <span>
+                            Scroll for more ({addresses.length} saved)
+                          </span>
                           <HiChevronDown className="h-3 w-3" />
                         </span>
                       </div>
@@ -1158,7 +1273,9 @@ export default function Checkout({ storeSettings }) {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <StateSelect
                         value={form.state}
-                        onChange={(val) => setForm((prev) => ({ ...prev, state: val }))}
+                        onChange={(val) =>
+                          setForm((prev) => ({ ...prev, state: val }))
+                        }
                         options={INDIAN_STATES}
                         placeholder="State *"
                       />
@@ -1196,7 +1313,9 @@ export default function Checkout({ storeSettings }) {
                       size="md"
                       value={form.phone}
                       countryCode={form.countryCode}
-                      onChange={(val) => setForm((prev) => ({ ...prev, phone: val }))}
+                      onChange={(val) =>
+                        setForm((prev) => ({ ...prev, phone: val }))
+                      }
                       onCountryCodeChange={(code) =>
                         setForm((prev) => ({ ...prev, countryCode: code }))
                       }
@@ -1248,7 +1367,8 @@ export default function Checkout({ storeSettings }) {
                         Online Payment (Full)
                       </p>
                       <p className="mt-1 text-xs text-[#5a527a] leading-relaxed">
-                        100% secure payment via UPI, Credit/Debit Cards, or Net Banking.
+                        100% secure payment via UPI, Credit/Debit Cards, or Net
+                        Banking.
                       </p>
                     </div>
                   </button>
@@ -1296,7 +1416,10 @@ export default function Checkout({ storeSettings }) {
               <div className="rounded-2xl border border-[#dcd7f3] bg-white p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <p className="flex items-center gap-2 text-xs text-[#5a527a]">
                   <HiOutlineLockClosed className="h-4 w-4 shrink-0 text-[#2c2c54]" />
-                  <span>Your payment and jewellery transit are fully insured and encrypted.</span>
+                  <span>
+                    Your payment and jewellery transit are fully insured and
+                    encrypted.
+                  </span>
                 </p>
                 <button
                   type="submit"
@@ -1349,7 +1472,9 @@ export default function Checkout({ storeSettings }) {
                       <article
                         key={key}
                         className={`flex gap-3.5 ${
-                          idx < cart.length - 1 ? 'border-b border-[#f0eef9] pb-4' : 'pb-0.5'
+                          idx < cart.length - 1
+                            ? 'border-b border-[#f0eef9] pb-4'
+                            : 'pb-0.5'
                         }`}
                       >
                         <Link
@@ -1396,7 +1521,9 @@ export default function Checkout({ storeSettings }) {
                             <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[10px] uppercase text-[#5a527a]">
                               {specs.metalDisplay && (
                                 <p className="truncate">
-                                  <span className="text-[#8b84a8]">Metal: </span>
+                                  <span className="text-[#8b84a8]">
+                                    Metal:{' '}
+                                  </span>
                                   <span className="font-semibold text-[#2c2c54]">
                                     {specs.metalDisplay}
                                   </span>
@@ -1404,7 +1531,9 @@ export default function Checkout({ storeSettings }) {
                               )}
                               {specs.metalColor && (
                                 <p className="truncate">
-                                  <span className="text-[#8b84a8]">Color: </span>
+                                  <span className="text-[#8b84a8]">
+                                    Color:{' '}
+                                  </span>
                                   <span className="font-semibold text-[#2c2c54]">
                                     {specs.metalColor}
                                   </span>
@@ -1412,7 +1541,9 @@ export default function Checkout({ storeSettings }) {
                               )}
                               {specs.clarityDisplay && (
                                 <p className="truncate">
-                                  <span className="text-[#8b84a8]">Clarity: </span>
+                                  <span className="text-[#8b84a8]">
+                                    Clarity:{' '}
+                                  </span>
                                   <span className="font-semibold text-[#2c2c54]">
                                     {specs.clarityDisplay}
                                   </span>
@@ -1420,7 +1551,9 @@ export default function Checkout({ storeSettings }) {
                               )}
                               {specs.caratDisplay && (
                                 <p className="truncate">
-                                  <span className="text-[#8b84a8]">Carat: </span>
+                                  <span className="text-[#8b84a8]">
+                                    Carat:{' '}
+                                  </span>
                                   <span className="font-semibold text-[#2c2c54]">
                                     {specs.caratDisplay}
                                   </span>
@@ -1428,7 +1561,9 @@ export default function Checkout({ storeSettings }) {
                               )}
                               {specs.diamondShape && (
                                 <p className="truncate">
-                                  <span className="text-[#8b84a8]">Shape: </span>
+                                  <span className="text-[#8b84a8]">
+                                    Shape:{' '}
+                                  </span>
                                   <span className="font-semibold text-[#2c2c54]">
                                     {specs.diamondShape}
                                   </span>
@@ -1449,7 +1584,9 @@ export default function Checkout({ storeSettings }) {
                             <div className="inline-flex items-center rounded-full border border-[#dcd8fa] bg-[#faf9ff] px-1 py-0.5 text-[#2c2c54]">
                               <button
                                 type="button"
-                                onClick={() => handleQuantityChange(item, qty - 1)}
+                                onClick={() =>
+                                  handleQuantityChange(item, qty - 1)
+                                }
                                 disabled={qty <= 1 || busy}
                                 aria-label="Decrease quantity"
                                 className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#5a527a] hover:bg-[#f2f0fa] hover:text-[#2c2c54] transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
@@ -1461,7 +1598,9 @@ export default function Checkout({ storeSettings }) {
                               </span>
                               <button
                                 type="button"
-                                onClick={() => handleQuantityChange(item, qty + 1)}
+                                onClick={() =>
+                                  handleQuantityChange(item, qty + 1)
+                                }
                                 disabled={busy}
                                 aria-label="Increase quantity"
                                 className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-[#5a527a] hover:bg-[#f2f0fa] hover:text-[#2c2c54] transition cursor-pointer disabled:opacity-35"
@@ -1504,7 +1643,10 @@ export default function Checkout({ storeSettings }) {
                           </div>
                           <p className="mt-1 text-xs text-emerald-900">
                             You save{' '}
-                            <span className="font-bold">{formatInrExact(discountAmount)}</span> on this order
+                            <span className="font-bold">
+                              {formatInrExact(discountAmount)}
+                            </span>{' '}
+                            on this order
                           </p>
                         </div>
                       </div>
@@ -1576,7 +1718,10 @@ export default function Checkout({ storeSettings }) {
                     <div className="flex justify-between text-emerald-700 font-medium">
                       <span className="flex items-center gap-1.5">
                         <HiOutlineTag className="h-3.5 w-3.5" />
-                        <span>Coupon Savings ({appliedCoupon.coupon?.code || couponCode})</span>
+                        <span>
+                          Coupon Savings (
+                          {appliedCoupon.coupon?.code || couponCode})
+                        </span>
                       </span>
                       <span className="font-bold tabular-nums">
                         −{formatInrExact(discountAmount)}
@@ -1592,7 +1737,9 @@ export default function Checkout({ storeSettings }) {
                       </span>
                     </span>
                     <span className="font-semibold text-emerald-700 tabular-nums">
-                      {totals.shipping === 0 ? 'Free Shipping' : formatInrExact(totals.shipping)}
+                      {totals.shipping === 0
+                        ? 'Free Shipping'
+                        : formatInrExact(totals.shipping)}
                     </span>
                   </div>
 
@@ -1606,7 +1753,9 @@ export default function Checkout({ storeSettings }) {
                   {paymentMethod === 'cod' && codFee && (
                     <div className="flex justify-between text-[#2c2c54] font-medium">
                       <span>COD Advance Due Now</span>
-                      <span className="font-bold tabular-nums">{formatInrExact(codDueNow)}</span>
+                      <span className="font-bold tabular-nums">
+                        {formatInrExact(codDueNow)}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -1614,8 +1763,12 @@ export default function Checkout({ storeSettings }) {
                 {/* Total */}
                 <div className="flex items-center justify-between border-t border-[#eceaf6] pt-4">
                   <div>
-                    <h3 className="text-base font-bold text-[#2c2c54]">Total</h3>
-                    <p className="text-[11px] text-[#8b84a8]">Inclusive of all taxes</p>
+                    <h3 className="text-base font-bold text-[#2c2c54]">
+                      Total
+                    </h3>
+                    <p className="text-[11px] text-[#8b84a8]">
+                      Inclusive of all taxes
+                    </p>
                     {isTestUser && (
                       <span className="mt-1 inline-block rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
                         ⚡ Test Payment Mode (₹1)

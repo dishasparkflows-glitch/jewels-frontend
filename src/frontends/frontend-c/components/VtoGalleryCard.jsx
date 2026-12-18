@@ -2,7 +2,7 @@ import { useRef } from 'react';
 
 /**
  * Interactive Virtual Try-On (VTO) gallery card with skin-tone background crossfade slider
- * and calibrated product overlay positioning, styled for frontend-c.
+ * and calibrated product overlay positioning, styled for frontend-b.
  */
 export default function VtoGalleryCard({
   vtoData,
@@ -12,7 +12,7 @@ export default function VtoGalleryCard({
   showSlider = true,
   className = '',
   sliderClassName = '',
-  compact = false,
+  compact = false
 }) {
   const trackRef = useRef(null);
 
@@ -23,7 +23,7 @@ export default function VtoGalleryCard({
     darkImageUrl,
     vtoImageUrl,
     vtoConfig = {},
-    categoryLabel = 'Try-On',
+    categoryLabel = 'Try-On'
   } = vtoData;
   const top = vtoConfig.top ?? 50;
   const left = vtoConfig.left ?? 50;
@@ -45,7 +45,11 @@ export default function VtoGalleryCard({
     updateFromClientY(e.clientY);
     const onMove = (moveEvt) => updateFromClientY(moveEvt.clientY);
     window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', () => window.removeEventListener('mousemove', onMove), { once: true });
+    window.addEventListener(
+      'mouseup',
+      () => window.removeEventListener('mousemove', onMove),
+      { once: true }
+    );
   };
 
   const handleTouchStart = (e) => {
@@ -56,7 +60,11 @@ export default function VtoGalleryCard({
       if (moveEvt.cancelable) moveEvt.preventDefault();
     };
     window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', () => window.removeEventListener('touchmove', onTouchMove), { once: true });
+    window.addEventListener(
+      'touchend',
+      () => window.removeEventListener('touchmove', onTouchMove),
+      { once: true }
+    );
   };
 
   const hasDarkVariant = Boolean(darkImageUrl);
@@ -93,7 +101,7 @@ export default function VtoGalleryCard({
           left: `${left}%`,
           width: `${scale}%`,
           transform: 'translate(-50%, -50%)',
-          clipPath: `inset(0 0 ${clipBottom}% 0)`,
+          clipPath: `inset(0 0 ${clipBottom}% 0)`
         }}
       >
         <img
@@ -105,7 +113,7 @@ export default function VtoGalleryCard({
             mixBlendMode: 'multiply',
             perspective: '1000px',
             transform: `rotateZ(${rotation}deg)`,
-            transformStyle: 'preserve-3d',
+            transformStyle: 'preserve-3d'
           }}
         />
       </div>
@@ -131,7 +139,8 @@ export default function VtoGalleryCard({
               onTouchStart={handleTouchStart}
               className="w-1.5 h-full rounded-full relative cursor-pointer"
               style={{
-                background: 'linear-gradient(to bottom, #f3d4c1 0%, #d49c7a 50%, #2a1510 100%)',
+                background:
+                  'linear-gradient(to bottom, #f3d4c1 0%, #d49c7a 50%, #2a1510 100%)'
               }}
               aria-label="Adjust skin tone"
               role="slider"

@@ -10,7 +10,7 @@ import {
   HiOutlineTag,
   HiOutlineTrash,
   HiSparkles,
-  HiX,
+  HiX
 } from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -23,13 +23,13 @@ import {
   COUPON_STORAGE_KEY,
   computeCartTotals as computeTotals,
   extractCartItemSpecs,
-  getRefId,
+  getRefId
 } from '../../../shared/utils/cartSpecs';
 import {
   fetchCartSWR,
   invalidateCartCache,
   readCachedCart,
-  writeCartCache,
+  writeCartCache
 } from '../../../shared/utils/storefrontCache';
 
 export default function Cart({ storeSettings }) {
@@ -45,7 +45,7 @@ export default function Cart({ storeSettings }) {
     subtotal: initialCached?.subtotal ?? initialFallbackTotals.subtotal,
     shipping: initialCached?.shipping ?? initialFallbackTotals.shipping,
     tax: initialCached?.tax ?? initialFallbackTotals.tax,
-    total: initialCached?.total ?? initialFallbackTotals.total,
+    total: initialCached?.total ?? initialFallbackTotals.total
   }));
   const [loading, setLoading] = useState(
     () => isAuthenticated && !(initialCached?.items?.length > 0)
@@ -80,14 +80,14 @@ export default function Cart({ storeSettings }) {
       subtotal: serverTotals?.subtotal ?? fallbackTotals.subtotal,
       shipping: serverTotals?.shipping ?? fallbackTotals.shipping,
       tax: serverTotals?.tax ?? fallbackTotals.tax,
-      total: serverTotals?.total ?? fallbackTotals.total,
+      total: serverTotals?.total ?? fallbackTotals.total
     };
     setItems(safeList);
     setTotals(resolvedTotals);
     writeCartCache({ items: safeList, ...resolvedTotals });
     window.dispatchEvent(
       new CustomEvent('cart:updated', {
-        detail: { totalItems: resolvedTotals.totalItems },
+        detail: { totalItems: resolvedTotals.totalItems }
       })
     );
   }, []);
@@ -113,7 +113,7 @@ export default function Cart({ storeSettings }) {
         subtotal: data?.subtotal,
         shipping: data?.shipping,
         tax: data?.tax,
-        total: data?.total,
+        total: data?.total
       });
     } catch {
       if (!(cached?.items?.length > 0)) {
@@ -145,7 +145,7 @@ export default function Cart({ storeSettings }) {
       return {
         ...it,
         quantity: nextQty,
-        totalItemPrice: unitPrice * nextQty,
+        totalItemPrice: unitPrice * nextQty
       };
     });
     syncCartState(optimistic);
@@ -161,7 +161,7 @@ export default function Cart({ storeSettings }) {
           subtotal: data?.subtotal,
           shipping: data?.shipping,
           tax: data?.tax,
-          total: data?.total,
+          total: data?.total
         });
       }
     } catch {
@@ -190,7 +190,7 @@ export default function Cart({ storeSettings }) {
           subtotal: data.subtotal,
           shipping: data.shipping,
           tax: data.tax,
-          total: data.total,
+          total: data.total
         });
       }
       toast.success('Item removed from shopping bag');
@@ -229,7 +229,11 @@ export default function Cart({ storeSettings }) {
     setCouponError('');
     setCouponLoading(true);
     try {
-      const res = await checkoutAPI.validateCoupon(code, totals.subtotal, items);
+      const res = await checkoutAPI.validateCoupon(
+        code,
+        totals.subtotal,
+        items
+      );
       const data = res?.data?.data ?? res?.data;
       setAppliedCoupon(data);
       setCouponCode(data?.coupon?.code || code.toUpperCase());
@@ -305,7 +309,7 @@ export default function Cart({ storeSettings }) {
   }
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col">
+    <div className="frontend-b flex min-h-screen flex-col">
       <SEO storeSettings={storeSettings} title="Shopping Bag" noindex />
       <Header storeSettings={storeSettings} />
 
@@ -313,7 +317,8 @@ export default function Cart({ storeSettings }) {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#eceaf6] pb-4">
           <div>
             <h1 className="fb-brand-font text-2xl font-medium text-[#2c2c54]">
-              Shopping Bag <span className="text-lg text-[#7c749d]">({items.length})</span>
+              Shopping Bag{' '}
+              <span className="text-lg text-[#7c749d]">({items.length})</span>
             </h1>
           </div>
 
@@ -343,7 +348,10 @@ export default function Cart({ storeSettings }) {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
             <div className="lg:col-span-2 space-y-4">
               {Array.from({ length: 2 }).map((_, idx) => (
-                <div key={idx} className="h-36 animate-pulse rounded-2xl bg-[#f2f0fa]/50" />
+                <div
+                  key={idx}
+                  className="h-36 animate-pulse rounded-2xl bg-[#f2f0fa]/50"
+                />
               ))}
             </div>
             <div className="h-80 animate-pulse rounded-2xl bg-[#f2f0fa]/50" />
@@ -357,7 +365,8 @@ export default function Cart({ storeSettings }) {
               Your shopping bag is empty
             </h2>
             <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-[#5a527a]">
-              Explore our certified diamond rings, earrings, pendants, and fine jewellery collections to add pieces to your bag.
+              Explore our certified diamond rings, earrings, pendants, and fine
+              jewellery collections to add pieces to your bag.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -393,7 +402,8 @@ export default function Cart({ storeSettings }) {
                   const qty = Math.max(1, Number(item?.quantity) || 1);
                   const unitPrice = Number(item?.price) || 0;
                   const originalPrice = Number(item?.originalPrice) || 0;
-                  const lineTotal = Number(item?.totalItemPrice) || unitPrice * qty;
+                  const lineTotal =
+                    Number(item?.totalItemPrice) || unitPrice * qty;
                   const isBusy = busyId === specs.refId;
                   const rowKey = `${specs.refId || idx}-${item?.selectedMetal || ''}-${item?.selectedSize || ''}`;
 
@@ -530,17 +540,23 @@ export default function Cart({ storeSettings }) {
                             <div className="inline-flex items-center rounded-full border border-[#dcd8fa] bg-[#faf9ff] px-1.5 py-0.5 text-[#2c2c54]">
                               <button
                                 type="button"
-                                onClick={() => handleUpdateQuantity(item, qty - 1)}
+                                onClick={() =>
+                                  handleUpdateQuantity(item, qty - 1)
+                                }
                                 disabled={isBusy}
                                 aria-label="Decrease quantity"
                                 className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold text-[#5a527a] hover:bg-[#f2f0fa] hover:text-[#2c2c54] transition cursor-pointer disabled:opacity-50"
                               >
                                 −
                               </button>
-                              <span className="w-7 text-center text-xs font-bold">{qty}</span>
+                              <span className="w-7 text-center text-xs font-bold">
+                                {qty}
+                              </span>
                               <button
                                 type="button"
-                                onClick={() => handleUpdateQuantity(item, qty + 1)}
+                                onClick={() =>
+                                  handleUpdateQuantity(item, qty + 1)
+                                }
                                 disabled={isBusy}
                                 aria-label="Increase quantity"
                                 className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold text-[#5a527a] hover:bg-[#f2f0fa] hover:text-[#2c2c54] transition cursor-pointer disabled:opacity-50"
@@ -583,26 +599,36 @@ export default function Cart({ storeSettings }) {
                 <div className="flex justify-between text-[#5a527a]">
                   <span>Insured Courier Shipping</span>
                   <span className="font-semibold text-[#15803d]">
-                    {totals.shipping === 0 ? 'Complimentary' : formatInr(totals.shipping)}
+                    {totals.shipping === 0
+                      ? 'Complimentary'
+                      : formatInr(totals.shipping)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[#5a527a]">
                   <span>Estimated GST (3%)</span>
-                  <span className="font-semibold text-[#2c2c54]">{formatInr(totals.tax)}</span>
+                  <span className="font-semibold text-[#2c2c54]">
+                    {formatInr(totals.tax)}
+                  </span>
                 </div>
 
                 {appliedCoupon && (
                   <div className="flex justify-between text-[#15803d] font-medium">
                     <span className="flex items-center gap-1.5 flex-wrap">
                       <HiOutlineTag className="h-3.5 w-3.5" />
-                      <span>Coupon ({appliedCoupon.coupon?.code || couponCode})</span>
+                      <span>
+                        Coupon ({appliedCoupon.coupon?.code || couponCode})
+                      </span>
                     </span>
-                    <span className="font-bold">−{formatInr(discountAmount)}</span>
+                    <span className="font-bold">
+                      −{formatInr(discountAmount)}
+                    </span>
                   </div>
                 )}
 
                 <div className="border-t border-[#eceaf6] pt-3 flex items-baseline justify-between">
-                  <span className="text-sm sm:text-base font-bold text-[#2c2c54]">Total</span>
+                  <span className="text-sm sm:text-base font-bold text-[#2c2c54]">
+                    Total
+                  </span>
                   <span className="text-xl font-bold text-[#2c2c54] tabular-nums">
                     {formatInr(finalTotal)}
                   </span>
@@ -625,7 +651,10 @@ export default function Cart({ storeSettings }) {
                           </span>
                         </div>
                         <p className="mt-1 text-[11px] text-emerald-900">
-                          You save <span className="font-bold">{formatInr(discountAmount)}</span>
+                          You save{' '}
+                          <span className="font-bold">
+                            {formatInr(discountAmount)}
+                          </span>
                         </p>
                       </div>
                     </div>

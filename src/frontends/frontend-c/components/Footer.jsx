@@ -178,7 +178,10 @@ export default function Footer({
   );
 
   return (
-    <footer className="fc-indigo-stage text-[#faf9f9]">
+    <footer
+      className="fc-indigo-stage transition-colors"
+      style={{ color: 'var(--fc-footer-text, #d9d6eb)' }}
+    >
       {/* Main Editorial Footer Body */}
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 pb-16 sm:pb-12">
         <div className="grid grid-cols-1 gap-8 sm:gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
@@ -188,39 +191,39 @@ export default function Footer({
               <Link
                 to="/"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="fc-serif text-2xl sm:text-3xl font-medium tracking-[0.18em] text-white"
+                className="fc-serif text-2xl sm:text-3xl font-medium tracking-[0.18em] text-current"
               >
                 {brandName}
               </Link>
-              <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.24em] text-[#cfc9e8]">
+              <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.24em] text-current opacity-75">
                 {brandSubtitle}
               </p>
             </div>
 
-            <p className="max-w-sm text-xs sm:text-[13px] leading-relaxed text-[#d9d6eb]/90 font-light">
+            <p className="max-w-sm text-xs sm:text-[13px] leading-relaxed text-current opacity-90 font-light">
               {brandTagline}
             </p>
 
             {showContactInfo && (phone || email || address) && (
-              <div className="space-y-2 pt-1 text-xs text-[#d9d6eb]">
+              <div className="space-y-2 pt-1 text-xs text-current opacity-85">
                 {address && (
                   <p className="flex items-start gap-2.5 leading-relaxed">
-                    <HiOutlineLocationMarker className="mt-0.5 h-4 w-4 shrink-0 text-[#cfc9e8]" />
+                    <HiOutlineLocationMarker className="mt-0.5 h-4 w-4 shrink-0 text-current opacity-80" />
                     <span>{address}</span>
                   </p>
                 )}
                 {phone && (
                   <p className="flex items-center gap-2.5">
-                    <HiOutlinePhone className="h-4 w-4 shrink-0 text-[#cfc9e8]" />
-                    <a href={`tel:${phone}`} className="hover:text-white transition">
+                    <HiOutlinePhone className="h-4 w-4 shrink-0 text-current opacity-80" />
+                    <a href={`tel:${phone}`} className="hover:opacity-100 transition">
                       {phone}
                     </a>
                   </p>
                 )}
                 {email && (
                   <p className="flex items-center gap-2.5">
-                    <HiOutlineMail className="h-4 w-4 shrink-0 text-[#cfc9e8]" />
-                    <a href={`mailto:${email}`} className="hover:text-white transition">
+                    <HiOutlineMail className="h-4 w-4 shrink-0 text-current opacity-80" />
+                    <a href={`mailto:${email}`} className="hover:opacity-100 transition">
                       {email}
                     </a>
                   </p>
@@ -231,16 +234,16 @@ export default function Footer({
 
           {/* Explore / Learn (2 cols) */}
           <div className="lg:col-span-2 space-y-4">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#e9e5f7]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-current opacity-95">
               Learn
             </h3>
-            <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#d9d6eb]/85">
+            <ul className="space-y-2.5 text-xs sm:text-[13px] text-current opacity-80">
               {learnLinks.map((item) => (
                 <li key={item.to}>
                   <Link
                     to={item.to}
                     onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                    className="hover:text-white hover:translate-x-0.5 inline-block transition-all"
+                    className="hover:opacity-100 hover:translate-x-0.5 inline-block transition-all"
                   >
                     {item.label}
                   </Link>
@@ -251,16 +254,16 @@ export default function Footer({
 
           {/* Collections / Categories (2 cols) */}
           <div className="lg:col-span-2 space-y-4">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#e9e5f7]">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-current opacity-95">
               {customColumns[0]?.title || 'Collections'}
             </h3>
-            <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#d9d6eb]/85">
+            <ul className="space-y-2.5 text-xs sm:text-[13px] text-current opacity-80">
               {customColumns[0]?.links?.length
                 ? customColumns[0].links.slice(0, 6).map((lnk, idx) => (
                     <li key={lnk._id || idx}>
                       <Link
                         to={normalizeExternalHref(lnk.url || lnk.path || '/shop')}
-                        className="hover:text-white inline-block transition"
+                        className="hover:opacity-100 inline-block transition"
                       >
                         {lnk.label || lnk.title}
                       </Link>
@@ -271,7 +274,7 @@ export default function Footer({
                       <Link
                         to={item.to}
                         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                        className="hover:text-white hover:translate-x-0.5 inline-block transition-all"
+                        className="hover:opacity-100 hover:translate-x-0.5 inline-block transition-all"
                       >
                         {item.label}
                       </Link>
@@ -283,10 +286,10 @@ export default function Footer({
           {/* Join the Inner Circle + Socials (4 cols) */}
           <div className="lg:col-span-4 space-y-5">
             <div>
-              <h3 className="fc-serif text-xl sm:text-2xl font-normal text-white">
+              <h3 className="fc-serif text-xl sm:text-2xl font-normal text-current">
                 Join the Inner Circle
               </h3>
-              <p className="mt-1.5 text-xs text-[#d9d6eb]/85 leading-relaxed">
+              <p className="mt-1.5 text-xs text-current opacity-85 leading-relaxed">
                 Receive private previews of new bespoke diamond releases, atelier invitations & seasonal privileges.
               </p>
             </div>
@@ -298,12 +301,16 @@ export default function Footer({
                 onChange={(e) => setNewsletterEmail(e.target.value)}
                 placeholder="Enter your email address"
                 aria-label="Email address for Inner Circle"
-                className="flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs text-white placeholder:text-white/55 focus:border-white focus:bg-white/15 focus:outline-none transition"
+                className="flex-1 rounded-full border border-current/25 bg-white/10 px-4 py-2.5 text-xs text-current placeholder:text-current/55 focus:border-current focus:bg-white/15 focus:outline-none transition"
               />
               <button
                 type="submit"
                 disabled={subscribing}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2c2c54] hover:bg-[#e9e5f7] disabled:opacity-60 transition cursor-pointer shrink-0"
+                style={{
+                  backgroundColor: 'var(--fc-accent, #ffffff)',
+                  color: 'var(--fc-accent-text, #2c2c54)',
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-current/20 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] hover:opacity-90 disabled:opacity-60 transition cursor-pointer shrink-0"
               >
                 <span>{subscribing ? 'Joining...' : 'Subscribe'}</span>
                 <HiArrowRight className="h-3.5 w-3.5" />
@@ -312,7 +319,7 @@ export default function Footer({
 
             {socialLinks.length > 0 && (
               <div className="pt-1 space-y-2.5">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#cfc9e8]">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-current opacity-75">
                   Follow Us
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -326,7 +333,7 @@ export default function Footer({
                         rel="noopener noreferrer"
                         aria-label={item.label}
                         title={item.label}
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/85 hover:border-white hover:bg-white hover:text-[#2c2c54] transition"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-current/20 bg-white/5 text-current opacity-85 hover:opacity-100 transition"
                       >
                         <Icon className="h-3.5 w-3.5" />
                       </a>
@@ -340,24 +347,24 @@ export default function Footer({
 
         {/* Trust Bar */}
         {showPaymentBadges && (
-          <div className="mt-12 border-t border-white/12 pt-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="mt-12 border-t border-current/15 pt-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 sm:gap-5">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#cfc9e8]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-current opacity-80">
                 <HiOutlineShieldCheck className="h-4 w-4" />
                 Trusted Assurance
               </span>
               {trustPillars.map((pillar) => (
                 <span
                   key={pillar}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3 py-1 text-[11px] text-[#e9e5f7]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-current/15 bg-white/5 px-3 py-1 text-[11px] text-current opacity-90"
                 >
-                  <HiOutlineSparkles className="h-3 w-3 text-[#cfc9e8]" />
+                  <HiOutlineSparkles className="h-3 w-3 text-current opacity-80" />
                   {pillar}
                 </span>
               ))}
             </div>
 
-            <div className="text-[11px] text-[#cfc9e8]/80">
+            <div className="text-[11px] text-current opacity-75">
               {footerConfig.copyrightText ||
                 `© ${new Date().getFullYear()} ${brandName}. All Rights Reserved.`}
             </div>
@@ -365,7 +372,7 @@ export default function Footer({
         )}
 
         {!showPaymentBadges && (
-          <div className="mt-10 border-t border-white/12 pt-6 text-center text-[11px] text-[#cfc9e8]/80">
+          <div className="mt-10 border-t border-current/15 pt-6 text-center text-[11px] text-current opacity-75">
             {footerConfig.copyrightText ||
               `© ${new Date().getFullYear()} ${brandName}. All Rights Reserved.`}
           </div>

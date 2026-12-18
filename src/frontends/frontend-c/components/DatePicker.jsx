@@ -1,11 +1,18 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
 import { createPortal } from 'react-dom';
 import {
   HiOutlineCalendar,
   HiOutlineChevronDown,
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
-  HiOutlineX,
+  HiOutlineX
 } from 'react-icons/hi';
 import { formatDateToISO } from '../../../shared/utils/date';
 
@@ -25,10 +32,23 @@ const MONTH_NAMES = [
   'September',
   'October',
   'November',
-  'December',
+  'December'
 ];
 
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec'
+];
 const WEEKDAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 const formatDateDisplay = (dateStr) => {
@@ -41,19 +61,27 @@ const formatDateDisplay = (dateStr) => {
 function parseLocalDate(val) {
   if (!val) return null;
   if (val instanceof Date) {
-    return Number.isNaN(val.getTime()) ? null : new Date(val.getFullYear(), val.getMonth(), val.getDate());
+    return Number.isNaN(val.getTime())
+      ? null
+      : new Date(val.getFullYear(), val.getMonth(), val.getDate());
   }
   const str = String(val).trim();
   const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (isoMatch) {
-    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+    return new Date(
+      Number(isoMatch[1]),
+      Number(isoMatch[2]) - 1,
+      Number(isoMatch[3])
+    );
   }
   const d = new Date(str);
-  return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return Number.isNaN(d.getTime())
+    ? null
+    : new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
 /**
- * Reusable calendar DatePicker component styled for frontend-c.
+ * Reusable calendar DatePicker component styled for frontend-b.
  */
 export default function DatePicker({
   value,
@@ -68,7 +96,7 @@ export default function DatePicker({
   className = '',
   buttonClassName = '',
   popupClassName = '',
-  id,
+  id
 }) {
   const generatedId = useId();
   const inputId = id || generatedId;
@@ -76,7 +104,9 @@ export default function DatePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [popupStyle, setPopupStyle] = useState({});
   const [monthYearOpen, setMonthYearOpen] = useState(false);
-  const [focusedDate, setFocusedDate] = useState(() => parseLocalDate(value) || parseLocalDate(minDate) || new Date());
+  const [focusedDate, setFocusedDate] = useState(
+    () => parseLocalDate(value) || parseLocalDate(minDate) || new Date()
+  );
 
   const selectedDate = parseLocalDate(value);
 
@@ -120,7 +150,9 @@ export default function DatePicker({
     const spaceAbove = rect.top - VIEWPORT_MARGIN;
     const shouldDropUp =
       direction === 'up' ||
-      (direction !== 'down' && spaceBelow < POPUP_ESTIMATED_HEIGHT && spaceAbove > spaceBelow);
+      (direction !== 'down' &&
+        spaceBelow < POPUP_ESTIMATED_HEIGHT &&
+        spaceAbove > spaceBelow);
 
     if (shouldDropUp) {
       setPopupStyle({
@@ -128,7 +160,7 @@ export default function DatePicker({
         left,
         bottom: Math.max(VIEWPORT_MARGIN, vh - rect.top + 8),
         width: popupWidth,
-        maxHeight: Math.max(220, spaceAbove - 8),
+        maxHeight: Math.max(220, spaceAbove - 8)
       });
     } else {
       setPopupStyle({
@@ -136,7 +168,7 @@ export default function DatePicker({
         left,
         top: Math.max(VIEWPORT_MARGIN, rect.bottom + 8),
         width: popupWidth,
-        maxHeight: Math.max(220, spaceBelow - 8),
+        maxHeight: Math.max(220, spaceBelow - 8)
       });
     }
   }, [direction]);
@@ -206,7 +238,7 @@ export default function DatePicker({
       day: daysInPrevMonth - i,
       month: currentMonth - 1,
       year: currentYear,
-      isCurrentMonth: false,
+      isCurrentMonth: false
     });
   }
   for (let d = 1; d <= daysInMonth; d++) {
@@ -214,7 +246,7 @@ export default function DatePicker({
       day: d,
       month: currentMonth,
       year: currentYear,
-      isCurrentMonth: true,
+      isCurrentMonth: true
     });
   }
   const trailingCount = 42 - calendarCells.length;
@@ -223,7 +255,7 @@ export default function DatePicker({
       day: d,
       month: currentMonth + 1,
       year: currentYear,
-      isCurrentMonth: false,
+      isCurrentMonth: false
     });
   }
 
@@ -274,8 +306,13 @@ export default function DatePicker({
   };
 
   const moveFocusedDate = (deltaDays) => {
-    const base = focusedDate || selectedDate || parseLocalDate(minDate) || new Date();
-    const candidate = new Date(base.getFullYear(), base.getMonth(), base.getDate() + deltaDays);
+    const base =
+      focusedDate || selectedDate || parseLocalDate(minDate) || new Date();
+    const candidate = new Date(
+      base.getFullYear(),
+      base.getMonth(),
+      base.getDate() + deltaDays
+    );
     const min = parseLocalDate(minDate);
     const max = parseLocalDate(maxDate);
     if (min && candidate < min) return;
@@ -290,7 +327,7 @@ export default function DatePicker({
       ArrowRight: 1,
       ArrowLeft: -1,
       ArrowDown: 7,
-      ArrowUp: -7,
+      ArrowUp: -7
     };
     if (dayDeltas[e.key] !== undefined) {
       e.preventDefault();
@@ -307,7 +344,7 @@ export default function DatePicker({
       handleSelectCell({
         year: focusedDate.getFullYear(),
         month: focusedDate.getMonth(),
-        day: focusedDate.getDate(),
+        day: focusedDate.getDate()
       });
     }
   };
@@ -316,7 +353,11 @@ export default function DatePicker({
     const today = new Date();
     const min = parseLocalDate(minDate);
     const max = parseLocalDate(maxDate);
-    const todayLocal = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const todayLocal = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate()
+    );
     if ((min && todayLocal < min) || (max && todayLocal > max)) return;
     onChange?.(formatDateToISO(todayLocal));
     closePopup();
@@ -419,177 +460,190 @@ export default function DatePicker({
       {isOpen &&
         typeof document !== 'undefined' &&
         createPortal(
-          <div className="frontend-c">
+          <div className="frontend-b">
             <div
               ref={popupRef}
               style={popupStyle}
               onMouseDown={(e) => e.preventDefault()}
               className={`z-[70] overflow-y-auto rounded-2xl border border-[#eceaf6] bg-white p-3.5 shadow-2xl select-none ${popupClassName}`}
             >
-          {/* Calendar Header */}
-          <div className="flex items-center justify-between mb-2.5">
-            <button
-              type="button"
-              tabIndex={-1}
-              onClick={() => setViewDate(new Date(currentYear, currentMonth - 1, 1))}
-              aria-label="Previous month"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#5a527a] hover:bg-[#f4f2ff] hover:text-[#2c2c54] transition cursor-pointer"
-            >
-              <HiOutlineChevronLeft className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              tabIndex={-1}
-              onClick={() => setMonthYearOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-semibold text-[#2c2c54] hover:bg-[#f4f2ff] transition cursor-pointer"
-            >
-              <span>
-                {MONTH_NAMES[currentMonth]} {currentYear}
-              </span>
-              <HiOutlineChevronDown
-                className={`w-3.5 h-3.5 text-[#2c2c54] transition-transform ${
-                  monthYearOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-
-            <button
-              type="button"
-              tabIndex={-1}
-              onClick={() => setViewDate(new Date(currentYear, currentMonth + 1, 1))}
-              aria-label="Next month"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#5a527a] hover:bg-[#f4f2ff] hover:text-[#2c2c54] transition cursor-pointer"
-            >
-              <HiOutlineChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          {monthYearOpen ? (
-            <div className="space-y-2.5 py-1">
-              <div className="flex items-center justify-between rounded-xl border border-[#eceaf6] bg-[#faf9ff] px-2.5 py-1.5">
+              {/* Calendar Header */}
+              <div className="flex items-center justify-between mb-2.5">
                 <button
                   type="button"
                   tabIndex={-1}
-                  onClick={() => setViewDate(new Date(currentYear - 1, currentMonth, 1))}
-                  aria-label="Previous year"
-                  className="rounded-lg p-1 text-[#5a527a] hover:bg-white hover:text-[#2c2c54] transition cursor-pointer"
+                  onClick={() =>
+                    setViewDate(new Date(currentYear, currentMonth - 1, 1))
+                  }
+                  aria-label="Previous month"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#5a527a] hover:bg-[#f4f2ff] hover:text-[#2c2c54] transition cursor-pointer"
                 >
-                  <HiOutlineChevronLeft className="w-3.5 h-3.5" />
+                  <HiOutlineChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-bold text-[#2c2c54]">{currentYear}</span>
+
                 <button
                   type="button"
                   tabIndex={-1}
-                  onClick={() => setViewDate(new Date(currentYear + 1, currentMonth, 1))}
-                  aria-label="Next year"
-                  className="rounded-lg p-1 text-[#5a527a] hover:bg-white hover:text-[#2c2c54] transition cursor-pointer"
+                  onClick={() => setMonthYearOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-semibold text-[#2c2c54] hover:bg-[#f4f2ff] transition cursor-pointer"
                 >
-                  <HiOutlineChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {SHORT_MONTHS.map((labelMonth, idx) => {
-                  const isActive = idx === currentMonth;
-                  return (
-                    <button
-                      key={labelMonth}
-                      type="button"
-                      tabIndex={-1}
-                      onClick={() => {
-                        setViewDate(new Date(currentYear, idx, 1));
-                        setMonthYearOpen(false);
-                      }}
-                      className={`rounded-lg py-1.5 text-xs font-medium transition cursor-pointer ${
-                        isActive
-                          ? 'bg-[#2c2c54] text-white font-semibold'
-                          : 'bg-[#faf9ff] text-[#2c2c54] hover:bg-[#f2f0fa]'
-                      }`}
-                    >
-                      {labelMonth}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-7 gap-1 text-center mb-1">
-                {WEEKDAY_NAMES.map((dayName) => (
-                  <span key={dayName} className="py-0.5 text-[10px] font-semibold text-[#8b84a8]">
-                    {dayName}
+                  <span>
+                    {MONTH_NAMES[currentMonth]} {currentYear}
                   </span>
-                ))}
+                  <HiOutlineChevronDown
+                    className={`w-3.5 h-3.5 text-[#2c2c54] transition-transform ${
+                      monthYearOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() =>
+                    setViewDate(new Date(currentYear, currentMonth + 1, 1))
+                  }
+                  aria-label="Next month"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[#5a527a] hover:bg-[#f4f2ff] hover:text-[#2c2c54] transition cursor-pointer"
+                >
+                  <HiOutlineChevronRight className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-7 gap-1 text-center">
-                {calendarCells.map((cell, idx) => {
-                  const isDisabled = isCellDisabled(cell);
-                  const isSelected = isCellSelected(cell);
-                  const isToday = isCellToday(cell);
-                  const isHighlighted = !isDisabled && isCellFocused(cell);
-
-                  return (
+              {monthYearOpen ? (
+                <div className="space-y-2.5 py-1">
+                  <div className="flex items-center justify-between rounded-xl border border-[#eceaf6] bg-[#faf9ff] px-2.5 py-1.5">
                     <button
-                      key={`${cell.year}-${cell.month}-${cell.day}-${idx}`}
                       type="button"
                       tabIndex={-1}
-                      disabled={isDisabled}
-                      onClick={() => handleSelectCell(cell)}
-                      className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-xs transition ${
-                        isDisabled
-                          ? 'opacity-25 cursor-not-allowed text-[#8b84a8]'
-                          : isSelected
-                            ? 'bg-[#2c2c54] text-white font-bold shadow-xs cursor-pointer'
-                            : !cell.isCurrentMonth
-                              ? 'text-[#b5afd0] hover:bg-[#f7f5ff] hover:text-[#5a527a] cursor-pointer'
-                              : isToday
-                                ? 'bg-[#f2f0fa] text-[#2c2c54] font-bold hover:bg-[#dcd7f3] cursor-pointer'
-                                : 'text-[#2c2c54] hover:bg-[#f4f2ff] cursor-pointer'
-                      } ${isHighlighted && !isSelected ? 'ring-2 ring-[#2c2c54]/60' : ''}`}
+                      onClick={() =>
+                        setViewDate(new Date(currentYear - 1, currentMonth, 1))
+                      }
+                      aria-label="Previous year"
+                      className="rounded-lg p-1 text-[#5a527a] hover:bg-white hover:text-[#2c2c54] transition cursor-pointer"
                     >
-                      {cell.day}
+                      <HiOutlineChevronLeft className="w-3.5 h-3.5" />
                     </button>
-                  );
-                })}
+                    <span className="text-xs font-bold text-[#2c2c54]">
+                      {currentYear}
+                    </span>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() =>
+                        setViewDate(new Date(currentYear + 1, currentMonth, 1))
+                      }
+                      aria-label="Next year"
+                      className="rounded-lg p-1 text-[#5a527a] hover:bg-white hover:text-[#2c2c54] transition cursor-pointer"
+                    >
+                      <HiOutlineChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {SHORT_MONTHS.map((labelMonth, idx) => {
+                      const isActive = idx === currentMonth;
+                      return (
+                        <button
+                          key={labelMonth}
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => {
+                            setViewDate(new Date(currentYear, idx, 1));
+                            setMonthYearOpen(false);
+                          }}
+                          className={`rounded-lg py-1.5 text-xs font-medium transition cursor-pointer ${
+                            isActive
+                              ? 'bg-[#2c2c54] text-white font-semibold'
+                              : 'bg-[#faf9ff] text-[#2c2c54] hover:bg-[#f2f0fa]'
+                          }`}
+                        >
+                          {labelMonth}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-7 gap-1 text-center mb-1">
+                    {WEEKDAY_NAMES.map((dayName) => (
+                      <span
+                        key={dayName}
+                        className="py-0.5 text-[10px] font-semibold text-[#8b84a8]"
+                      >
+                        {dayName}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 text-center">
+                    {calendarCells.map((cell, idx) => {
+                      const isDisabled = isCellDisabled(cell);
+                      const isSelected = isCellSelected(cell);
+                      const isToday = isCellToday(cell);
+                      const isHighlighted = !isDisabled && isCellFocused(cell);
+
+                      return (
+                        <button
+                          key={`${cell.year}-${cell.month}-${cell.day}-${idx}`}
+                          type="button"
+                          tabIndex={-1}
+                          disabled={isDisabled}
+                          onClick={() => handleSelectCell(cell)}
+                          className={`mx-auto flex h-8 w-8 items-center justify-center rounded-lg text-xs transition ${
+                            isDisabled
+                              ? 'opacity-25 cursor-not-allowed text-[#8b84a8]'
+                              : isSelected
+                                ? 'bg-[#2c2c54] text-white font-bold shadow-xs cursor-pointer'
+                                : !cell.isCurrentMonth
+                                  ? 'text-[#b5afd0] hover:bg-[#f7f5ff] hover:text-[#5a527a] cursor-pointer'
+                                  : isToday
+                                    ? 'bg-[#f2f0fa] text-[#2c2c54] font-bold hover:bg-[#dcd7f3] cursor-pointer'
+                                    : 'text-[#2c2c54] hover:bg-[#f4f2ff] cursor-pointer'
+                          } ${isHighlighted && !isSelected ? 'ring-2 ring-[#2c2c54]/60' : ''}`}
+                        >
+                          {cell.day}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
+              {/* Calendar Footer */}
+              <div className="mt-3 pt-2.5 border-t border-[#eceaf6] flex items-center justify-between">
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => {
+                    onChange?.('');
+                    closePopup();
+                  }}
+                  className="text-xs font-semibold text-[#2c2c54] hover:text-[#2c2c54] hover:underline cursor-pointer"
+                >
+                  Clear
+                </button>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={handleSelectToday}
+                    className="rounded-lg border border-[#dcd7f3] bg-[#faf9ff] px-2.5 py-1 text-xs font-medium text-[#2c2c54] hover:bg-[#f2f0fa] transition cursor-pointer"
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={closePopup}
+                    className="rounded-lg border border-[#eceaf6] bg-white px-2.5 py-1 text-xs font-medium text-[#5a527a] hover:bg-[#f7f5ff] hover:text-[#2c2c54] transition cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
-            </>
-          )}
-
-          {/* Calendar Footer */}
-          <div className="mt-3 pt-2.5 border-t border-[#eceaf6] flex items-center justify-between">
-            <button
-              type="button"
-              tabIndex={-1}
-              onClick={() => {
-                onChange?.('');
-                closePopup();
-              }}
-              className="text-xs font-semibold text-[#2c2c54] hover:text-[#2c2c54] hover:underline cursor-pointer"
-            >
-              Clear
-            </button>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                tabIndex={-1}
-                onClick={handleSelectToday}
-                className="rounded-lg border border-[#dcd7f3] bg-[#faf9ff] px-2.5 py-1 text-xs font-medium text-[#2c2c54] hover:bg-[#f2f0fa] transition cursor-pointer"
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                tabIndex={-1}
-                onClick={closePopup}
-                className="rounded-lg border border-[#eceaf6] bg-white px-2.5 py-1 text-xs font-medium text-[#5a527a] hover:bg-[#f7f5ff] hover:text-[#2c2c54] transition cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
             </div>
           </div>,
           document.body

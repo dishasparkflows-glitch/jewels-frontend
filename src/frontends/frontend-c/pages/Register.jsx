@@ -8,7 +8,7 @@ import {
   HiOutlineMail,
   HiOutlineSparkles,
   HiOutlineShieldCheck,
-  HiOutlineUser,
+  HiOutlineUser
 } from 'react-icons/hi';
 import { authAPI, otpAPI } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
@@ -27,7 +27,7 @@ export default function Register({ storeSettings }) {
     fullName: '',
     email: '',
     phone: '',
-    password: '',
+    password: ''
   });
   const [countryCode, setCountryCode] = useState('+91');
   const [showPassword, setShowPassword] = useState(false);
@@ -40,7 +40,9 @@ export default function Register({ storeSettings }) {
   const googleButtonRef = useRef(null);
   const googleInitRef = useRef(false);
 
-  const brandName = (storeSettings?.businessDetails?.companyName || 'NEIRAH').toUpperCase();
+  const brandName = (
+    storeSettings?.businessDetails?.companyName || 'NEIRAH'
+  ).toUpperCase();
   const authBannerUrl = storeSettings?.loginModalImage?.url || '';
   const returnTo = location.state?.from;
 
@@ -72,9 +74,11 @@ export default function Register({ storeSettings }) {
                 toast.success(`Welcome to ${brandName}!`, { icon: '✨' });
                 navigate(destination, { replace: true });
               } catch (err) {
-                toast.error(err?.response?.data?.message || 'Google sign-up failed');
+                toast.error(
+                  err?.response?.data?.message || 'Google sign-up failed'
+                );
               }
-            },
+            }
           });
           googleInitRef.current = true;
         }
@@ -83,10 +87,16 @@ export default function Register({ storeSettings }) {
           size: 'large',
           shape: 'pill',
           text: 'continue_with',
-          width: Math.max(240, Math.floor(googleButtonRef.current.clientWidth || 320)),
+          width: Math.max(
+            240,
+            Math.floor(googleButtonRef.current.clientWidth || 320)
+          )
         });
         setTimeout(() => {
-          if (googleButtonRef.current && googleButtonRef.current.children.length > 0) {
+          if (
+            googleButtonRef.current &&
+            googleButtonRef.current.children.length > 0
+          ) {
             setGoogleReady(true);
           }
         }, 200);
@@ -95,7 +105,9 @@ export default function Register({ storeSettings }) {
       }
     };
 
-    let script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    let script = document.querySelector(
+      'script[src="https://accounts.google.com/gsi/client"]'
+    );
     if (!script) {
       script = document.createElement('script');
       script.src = 'https://accounts.google.com/gsi/client';
@@ -139,7 +151,8 @@ export default function Register({ storeSettings }) {
       return;
     }
 
-    const isOtpRequired = storeSettings?.featureFlags?.enableRegistrationOtp !== false;
+    const isOtpRequired =
+      storeSettings?.featureFlags?.enableRegistrationOtp !== false;
 
     if (!isOtpRequired) {
       setLoading(true);
@@ -152,12 +165,12 @@ export default function Register({ storeSettings }) {
             lastName: nameParts.slice(1).join(' ') || 'Customer',
             phone: cleanPhone,
             countryCode: formattedCountryCode,
-            isPhoneVerified: false,
+            isPhoneVerified: false
           },
           auth: {
             email,
-            password: form.password,
-          },
+            password: form.password
+          }
         });
         toast.success(`Welcome to ${brandName}!`, { id: toastId, icon: '✨' });
         navigate(destination, { replace: true });
@@ -178,7 +191,7 @@ export default function Register({ storeSettings }) {
       const otpResp = await otpAPI.send({
         phone: cleanPhone,
         countryCode: formattedCountryCode,
-        purpose: 'registration',
+        purpose: 'registration'
       });
       const resData = otpResp?.data?.data || otpResp?.data;
       if (resData?.devOtp) {
@@ -187,7 +200,8 @@ export default function Register({ storeSettings }) {
       toast.success('OTP sent to your mobile number', { id: toastId });
       setShowOtpModal(true);
     } catch (err) {
-      const msg = err?.response?.data?.message || 'Could not send verification code';
+      const msg =
+        err?.response?.data?.message || 'Could not send verification code';
       setErrorMessage(msg);
       toast.error(msg, { id: toastId });
     } finally {
@@ -210,13 +224,13 @@ export default function Register({ storeSettings }) {
           lastName: nameParts.slice(1).join(' ') || 'Customer',
           phone: cleanPhone,
           countryCode: formattedCountryCode,
-          isPhoneVerified: true,
+          isPhoneVerified: true
         },
         auth: {
           email: form.email.trim().toLowerCase(),
-          password: form.password,
+          password: form.password
         },
-        verificationToken: verifyData?.verificationToken,
+        verificationToken: verifyData?.verificationToken
       });
       toast.success(`Welcome to ${brandName}!`, { icon: '✨' });
       navigate(destination, { replace: true });
@@ -230,7 +244,7 @@ export default function Register({ storeSettings }) {
   };
 
   return (
-    <div className="frontend-c flex flex-col">
+    <div className="frontend-b flex flex-col">
       <SEO storeSettings={storeSettings} title="Create Account" noindex />
       <Header storeSettings={storeSettings} />
 
@@ -263,7 +277,9 @@ export default function Register({ storeSettings }) {
                   <input
                     type="text"
                     value={form.fullName}
-                    onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, fullName: e.target.value }))
+                    }
                     placeholder="Enter your full name"
                     className="w-full h-11 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] pl-10 pr-3.5 text-xs sm:text-[13px] text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:bg-white focus:outline-none"
                     required
@@ -280,7 +296,9 @@ export default function Register({ storeSettings }) {
                   <input
                     type="email"
                     value={form.email}
-                    onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, email: e.target.value }))
+                    }
                     placeholder="you@example.com"
                     className="w-full h-11 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] pl-10 pr-3.5 text-xs sm:text-[13px] text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:bg-white focus:outline-none"
                     required
@@ -315,7 +333,9 @@ export default function Register({ storeSettings }) {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={form.password}
-                    onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, password: e.target.value }))
+                    }
                     placeholder="Minimum 6 characters"
                     className="w-full h-11 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] pl-10 pr-10 text-xs sm:text-[13px] text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:bg-white focus:outline-none"
                     required
@@ -323,10 +343,16 @@ export default function Register({ storeSettings }) {
                   <button
                     type="button"
                     onClick={() => setShowPassword((p) => !p)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={
+                      showPassword ? 'Hide password' : 'Show password'
+                    }
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b84a8] hover:text-[#2c2c54] cursor-pointer"
                   >
-                    {showPassword ? <HiOutlineEyeOff className="h-4 w-4" /> : <HiOutlineEye className="h-4 w-4" />}
+                    {showPassword ? (
+                      <HiOutlineEyeOff className="h-4 w-4" />
+                    ) : (
+                      <HiOutlineEye className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -387,7 +413,8 @@ export default function Register({ storeSettings }) {
                 Begin Your Jewellery Journey
               </h2>
               <p className="text-xs leading-relaxed text-[#e8e5ff]/90">
-                Enjoy early access to signature bridal drops, festive editions, and personal appointments at our studios.
+                Enjoy early access to signature bridal drops, festive editions,
+                and personal appointments at our studios.
               </p>
               <div className="flex items-center gap-2 pt-2 text-[11px] font-medium text-[#dad6f6]">
                 <HiOutlineShieldCheck className="h-4 w-4 text-[#c89216]" />

@@ -15,7 +15,7 @@ import {
   HiOutlineShoppingBag,
   HiOutlineTrash,
   HiOutlineUser,
-  HiOutlineX,
+  HiOutlineX
 } from 'react-icons/hi';
 import {
   addressesAPI,
@@ -23,7 +23,7 @@ import {
   ordersAPI,
   returnsAPI,
   usersAPI,
-  wishlistAPI,
+  wishlistAPI
 } from '../../../shared/api/services';
 import PhoneInput from '../../../shared/components/PhoneInput';
 import ReturnRequestModal from '../../../shared/components/ReturnRequestModal';
@@ -34,13 +34,13 @@ import {
   getProductDetailPath,
   getProductPrice,
   getProductPrimaryImage,
-  getProductTitle,
+  getProductTitle
 } from '../../../shared/utils/media';
 import {
   fetchCartSWR,
   fetchWishlistSWR,
   readCachedWishlist,
-  writeWishlistCache,
+  writeWishlistCache
 } from '../../../shared/utils/storefrontCache';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -49,11 +49,11 @@ import ProfileReturnsSection from '../../../shared/components/ProfileReturnsSect
 import ProfileOrdersSection from '../components/profile/ProfileOrdersSection';
 import {
   formatOrderDateTime,
-  getStatusBadgeMeta,
+  getStatusBadgeMeta
 } from '../components/profile/orderHelpers';
 import {
   OrderDetailsModal,
-  WriteReviewModal,
+  WriteReviewModal
 } from '../components/profile/ProfileOrderModals';
 
 const EMPTY_ADDRESS = {
@@ -66,13 +66,14 @@ const EMPTY_ADDRESS = {
   state: '',
   pincode: '',
   country: 'India',
-  isDefault: false,
+  isDefault: false
 };
 
 function normalizeTab(rawTab) {
   const t = String(rawTab || 'account').toLowerCase();
   if (t === 'profile') return 'account';
-  if (['account', 'orders', 'returns', 'wishlist', 'addresses'].includes(t)) return t;
+  if (['account', 'orders', 'returns', 'wishlist', 'addresses'].includes(t))
+    return t;
   return 'account';
 }
 
@@ -100,7 +101,7 @@ export default function Profile({ storeSettings }) {
     phone: user?.profile?.phone || '',
     countryCode: user?.profile?.countryCode || '+91',
     location: user?.profile?.location || '',
-    bio: user?.profile?.bio || '',
+    bio: user?.profile?.bio || ''
   });
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -112,7 +113,7 @@ export default function Profile({ storeSettings }) {
         phone: user?.profile?.phone || '',
         countryCode: user?.profile?.countryCode || '+91',
         location: user?.profile?.location || '',
-        bio: user?.profile?.bio || '',
+        bio: user?.profile?.bio || ''
       });
     }
   }, [user]);
@@ -126,7 +127,7 @@ export default function Profile({ storeSettings }) {
     totalDocs: 0,
     totalPages: 1,
     page: 1,
-    limit: 5,
+    limit: 5
   });
   const [statusCounts, setStatusCounts] = useState({
     all: 0,
@@ -134,7 +135,7 @@ export default function Profile({ storeSettings }) {
     processing: 0,
     delivered: 0,
     cancelled: 0,
-    returned: 0,
+    returned: 0
   });
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -187,7 +188,7 @@ export default function Profile({ storeSettings }) {
       setLoadingOrders(true);
       const params = {
         page: orderPage,
-        limit: orderLimit,
+        limit: orderLimit
       };
       if (statusFilter && statusFilter !== 'all') {
         params.orderStatus = statusFilter;
@@ -210,7 +211,7 @@ export default function Profile({ storeSettings }) {
         totalDocs: meta?.totalDocs ?? meta?.total ?? safeList.length,
         totalPages: meta?.totalPages ?? 1,
         page: meta?.page ?? meta?.currentPage ?? orderPage,
-        limit: meta?.limit ?? orderLimit,
+        limit: meta?.limit ?? orderLimit
       });
 
       if (payload?.statusCounts) {
@@ -221,7 +222,14 @@ export default function Profile({ storeSettings }) {
     } finally {
       setLoadingOrders(false);
     }
-  }, [isAuthenticated, orderPage, orderLimit, statusFilter, debouncedSearch, sortBy]);
+  }, [
+    isAuthenticated,
+    orderPage,
+    orderLimit,
+    statusFilter,
+    debouncedSearch,
+    sortBy
+  ]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -234,7 +242,11 @@ export default function Profile({ storeSettings }) {
       setLoadingReturns(true);
       const [retRes, reqOrdersRes] = await Promise.all([
         returnsAPI.getMy({ page: 1, limit: 100 }),
-        ordersAPI.getMyOrders({ orderStatus: 'return_requested', page: 1, limit: 100 }),
+        ordersAPI.getMyOrders({
+          orderStatus: 'return_requested',
+          page: 1,
+          limit: 100
+        })
       ]);
 
       const rawRetData = retRes?.data?.data;
@@ -271,13 +283,15 @@ export default function Profile({ storeSettings }) {
           items: Array.isArray(ord.items) ? ord.items : [],
           refund: {
             amount: Number(ord.pricing?.total || 0),
-            status: 'pending',
+            status: 'pending'
           },
-          meta: ord.meta,
+          meta: ord.meta
         }));
 
       const merged = [...retList, ...extraReturnRequestedOrders];
-      const apiTotal = Number(retMeta?.totalDocs ?? retMeta?.total ?? retList.length);
+      const apiTotal = Number(
+        retMeta?.totalDocs ?? retMeta?.total ?? retList.length
+      );
       setReturnedOrders(merged);
       setReturnsCount(apiTotal + extraReturnRequestedOrders.length);
     } catch {
@@ -295,7 +309,9 @@ export default function Profile({ storeSettings }) {
       toast.success('Return request cancelled');
       await Promise.all([fetchReturns(), fetchOrders()]);
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Could not cancel return request');
+      toast.error(
+        err?.response?.data?.message || 'Could not cancel return request'
+      );
     } finally {
       setCancellingReturnId('');
     }
@@ -403,10 +419,10 @@ export default function Profile({ storeSettings }) {
       let addedCount = 0;
 
       for (const item of items) {
-        const refDoc = item.refId && typeof item.refId === 'object' ? item.refId : null;
+        const refDoc =
+          item.refId && typeof item.refId === 'object' ? item.refId : null;
         const refId =
-          refDoc?._id ||
-          (typeof item.refId === 'string' ? item.refId : '');
+          refDoc?._id || (typeof item.refId === 'string' ? item.refId : '');
 
         if (!refId) continue;
 
@@ -419,7 +435,7 @@ export default function Profile({ storeSettings }) {
           totalItemPrice: Number(item.totalItemPrice) || unitPrice * qty,
           selectedMetal: item.selectedMetal || '',
           selectedSize: item.selectedSize || '',
-          selectedAttributes: item.selectedAttributes || undefined,
+          selectedAttributes: item.selectedAttributes || undefined
         });
         addedCount += 1;
       }
@@ -432,7 +448,7 @@ export default function Profile({ storeSettings }) {
       const cartData = await fetchCartSWR({ force: true }).catch(() => null);
       window.dispatchEvent(
         new CustomEvent('cart:updated', {
-          detail: { totalItems: cartData?.totalItems },
+          detail: { totalItems: cartData?.totalItems }
         })
       );
       toast.success(
@@ -442,7 +458,9 @@ export default function Profile({ storeSettings }) {
       );
       navigate('/cart');
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Could not add items to cart.');
+      toast.error(
+        err?.response?.data?.message || 'Could not add items to cart.'
+      );
     } finally {
       setReorderingId(null);
     }
@@ -460,7 +478,7 @@ export default function Profile({ storeSettings }) {
       writeWishlistCache(next);
       window.dispatchEvent(
         new CustomEvent('wishlist:updated', {
-          detail: { wishlistCount: next.length, source: 'profile-wishlist' },
+          detail: { wishlistCount: next.length, source: 'profile-wishlist' }
         })
       );
       toast.success('Removed from wishlist');
@@ -491,7 +509,7 @@ export default function Profile({ storeSettings }) {
     setAddressForm({
       ...EMPTY_ADDRESS,
       phone: user?.profile?.phone || '',
-      countryCode: user?.profile?.countryCode || '+91',
+      countryCode: user?.profile?.countryCode || '+91'
     });
     setAddressModalOpen(true);
   };
@@ -509,7 +527,7 @@ export default function Profile({ storeSettings }) {
       state: a.state || '',
       pincode: a.pincode || '',
       country: a.country || 'India',
-      isDefault: Boolean(addr?.defaults?.isDefault || addr?.isDefault),
+      isDefault: Boolean(addr?.defaults?.isDefault || addr?.isDefault)
     });
     setAddressModalOpen(true);
   };
@@ -528,13 +546,13 @@ export default function Profile({ storeSettings }) {
           city: addressForm.city.trim(),
           state: addressForm.state.trim(),
           pincode: addressForm.pincode.trim(),
-          country: addressForm.country || 'India',
+          country: addressForm.country || 'India'
         },
         defaults: {
           isDefault: Boolean(addressForm.isDefault),
           isShippingDefault: Boolean(addressForm.isDefault),
-          isBillingDefault: false,
-        },
+          isBillingDefault: false
+        }
       };
       if (editingAddressId) {
         await addressesAPI.update(editingAddressId, payload);
@@ -579,27 +597,41 @@ export default function Profile({ storeSettings }) {
 
   const firstName = user?.profile?.firstName || '';
   const fullName =
-    [user?.profile?.firstName, user?.profile?.lastName].filter(Boolean).join(' ') ||
-    'Valued Customer';
+    [user?.profile?.firstName, user?.profile?.lastName]
+      .filter(Boolean)
+      .join(' ') || 'Valued Customer';
   const greetingName = firstName || fullName;
-  const initials = (firstName || user?.auth?.email || 'U').charAt(0).toUpperCase();
-  const totalOrdersCount = statusCounts.all || orderPagination.totalDocs || orders.length;
+  const initials = (firstName || user?.auth?.email || 'U')
+    .charAt(0)
+    .toUpperCase();
+  const totalOrdersCount =
+    statusCounts.all || orderPagination.totalDocs || orders.length;
 
   const sidebarItems = [
     { id: 'account', label: 'My Profile', icon: HiOutlineUser },
-    { id: 'orders', label: 'My Orders', icon: HiOutlineCube, badge: totalOrdersCount },
+    {
+      id: 'orders',
+      label: 'My Orders',
+      icon: HiOutlineCube,
+      badge: totalOrdersCount
+    },
     {
       id: 'returns',
       label: 'Returns & Refunds',
       icon: HiOutlineRefresh,
-      badge: returnsCount,
+      badge: returnsCount
     },
-    { id: 'wishlist', label: 'Wishlist', icon: HiOutlineHeart, badge: wishlistItems.length || 0 },
-    { id: 'addresses', label: 'Address Book', icon: HiOutlineLocationMarker },
+    {
+      id: 'wishlist',
+      label: 'Wishlist',
+      icon: HiOutlineHeart,
+      badge: wishlistItems.length || 0
+    },
+    { id: 'addresses', label: 'Address Book', icon: HiOutlineLocationMarker }
   ];
 
   return (
-    <div className="frontend-c flex flex-col min-h-screen">
+    <div className="frontend-b flex flex-col min-h-screen">
       <SEO storeSettings={storeSettings} title="My Account & Orders" noindex />
       <Header storeSettings={storeSettings} />
 
@@ -617,7 +649,9 @@ export default function Profile({ storeSettings }) {
                     Hello, {greetingName}
                   </p>
                   {user?.auth?.email && (
-                    <p className="truncate text-[11px] text-[#5a527a]">{user.auth.email}</p>
+                    <p className="truncate text-[11px] text-[#5a527a]">
+                      {user.auth.email}
+                    </p>
                   )}
                 </div>
               </div>
@@ -683,7 +717,9 @@ export default function Profile({ storeSettings }) {
                     onSubmit={handleSaveProfile}
                     className="xl:col-span-7 rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4"
                   >
-                    <h2 className="text-sm font-semibold text-[#2c2c54]">Profile Details</h2>
+                    <h2 className="text-sm font-semibold text-[#2c2c54]">
+                      Profile Details
+                    </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
                         <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
@@ -693,7 +729,10 @@ export default function Profile({ storeSettings }) {
                           type="text"
                           value={profileForm.firstName}
                           onChange={(e) =>
-                            setProfileForm((p) => ({ ...p, firstName: e.target.value }))
+                            setProfileForm((p) => ({
+                              ...p,
+                              firstName: e.target.value
+                            }))
                           }
                           className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#2c2c54] focus:border-[#2c2c54] focus:outline-none"
                         />
@@ -706,7 +745,10 @@ export default function Profile({ storeSettings }) {
                           type="text"
                           value={profileForm.lastName}
                           onChange={(e) =>
-                            setProfileForm((p) => ({ ...p, lastName: e.target.value }))
+                            setProfileForm((p) => ({
+                              ...p,
+                              lastName: e.target.value
+                            }))
                           }
                           className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#2c2c54] focus:border-[#2c2c54] focus:outline-none"
                         />
@@ -720,7 +762,9 @@ export default function Profile({ storeSettings }) {
                           size="md"
                           value={profileForm.phone}
                           countryCode={profileForm.countryCode}
-                          onChange={(phone) => setProfileForm((p) => ({ ...p, phone }))}
+                          onChange={(phone) =>
+                            setProfileForm((p) => ({ ...p, phone }))
+                          }
                           onCountryCodeChange={(countryCode) =>
                             setProfileForm((p) => ({ ...p, countryCode }))
                           }
@@ -737,7 +781,10 @@ export default function Profile({ storeSettings }) {
                           type="text"
                           value={profileForm.location}
                           onChange={(e) =>
-                            setProfileForm((p) => ({ ...p, location: e.target.value }))
+                            setProfileForm((p) => ({
+                              ...p,
+                              location: e.target.value
+                            }))
                           }
                           className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#2c2c54] focus:border-[#2c2c54] focus:outline-none"
                         />
@@ -754,7 +801,9 @@ export default function Profile({ storeSettings }) {
 
                   <div className="xl:col-span-5 rounded-2xl border border-[#eceaf6] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-semibold text-[#2c2c54]">Recent Orders</h2>
+                      <h2 className="text-sm font-semibold text-[#2c2c54]">
+                        Recent Orders
+                      </h2>
                       <button
                         type="button"
                         onClick={() => setTab('orders')}
@@ -768,7 +817,9 @@ export default function Profile({ storeSettings }) {
                       <p className="text-xs text-[#5a527a]">Loading orders…</p>
                     ) : orders.length === 0 ? (
                       <div className="rounded-xl bg-[#faf9ff] p-5 text-center space-y-2">
-                        <p className="text-xs text-[#5a527a]">You have not placed any orders yet.</p>
+                        <p className="text-xs text-[#5a527a]">
+                          You have not placed any orders yet.
+                        </p>
                         <Link
                           to="/shop"
                           className="inline-block rounded-full bg-[#2c2c54] px-4 py-1.5 text-[11px] font-semibold text-white"
@@ -789,7 +840,9 @@ export default function Profile({ storeSettings }) {
                             >
                               <div>
                                 <p className="font-semibold text-[#2c2c54]">
-                                  Order #{ord.orderNumber || String(ord._id).slice(-6).toUpperCase()}
+                                  Order #
+                                  {ord.orderNumber ||
+                                    String(ord._id).slice(-6).toUpperCase()}
                                 </p>
                                 <p className="text-[11px] text-[#5a527a]">
                                   {formatOrderDateTime(
@@ -836,7 +889,9 @@ export default function Profile({ storeSettings }) {
                   onPageChange={handleOrderPageChange}
                   onLimitChange={handleOrderLimitChange}
                   onViewDetails={(ord) => setSelectedOrder(ord)}
-                  onWriteReview={(item, ord) => setReviewState({ item, order: ord })}
+                  onWriteReview={(item, ord) =>
+                    setReviewState({ item, order: ord })
+                  }
                   onRequestReturn={(ord) => setReturnOrder(ord)}
                   onBuyAgain={handleBuyAgain}
                   reorderingId={reorderingId}
@@ -889,7 +944,9 @@ export default function Profile({ storeSettings }) {
                   ) : wishlistItems.length === 0 ? (
                     <div className="rounded-xl bg-[#faf9ff] py-12 text-center space-y-3">
                       <HiOutlineHeart className="mx-auto h-8 w-8 text-[#8d86aa]" />
-                      <p className="text-xs text-[#5a527a]">Your wishlist is currently empty.</p>
+                      <p className="text-xs text-[#5a527a]">
+                        Your wishlist is currently empty.
+                      </p>
                       <Link
                         to="/shop"
                         className="inline-block rounded-full bg-[#2c2c54] px-5 py-2 text-xs font-semibold text-white"
@@ -900,9 +957,15 @@ export default function Profile({ storeSettings }) {
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                       {wishlistItems.map((item) => {
-                        const id = String(item?.refId || item?._id || item?.id || '');
-                        const title = getProductTitle(item) || 'Jewellery Piece';
-                        const imgUrl = item?.image?.url || item?.image || getProductPrimaryImage(item);
+                        const id = String(
+                          item?.refId || item?._id || item?.id || ''
+                        );
+                        const title =
+                          getProductTitle(item) || 'Jewellery Piece';
+                        const imgUrl =
+                          item?.image?.url ||
+                          item?.image ||
+                          getProductPrimaryImage(item);
                         const price = getProductPrice(item);
                         const path = getProductDetailPath(item);
 
@@ -984,13 +1047,17 @@ export default function Profile({ storeSettings }) {
                   ) : addresses.length === 0 ? (
                     <div className="rounded-xl bg-[#faf9ff] py-12 text-center space-y-2">
                       <HiOutlineLocationMarker className="mx-auto h-8 w-8 text-[#8d86aa]" />
-                      <p className="text-xs text-[#5a527a]">No saved addresses yet.</p>
+                      <p className="text-xs text-[#5a527a]">
+                        No saved addresses yet.
+                      </p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {addresses.map((addr) => {
                         const a = addr?.address || addr || {};
-                        const isDefault = Boolean(addr?.defaults?.isDefault || addr?.isDefault);
+                        const isDefault = Boolean(
+                          addr?.defaults?.isDefault || addr?.isDefault
+                        );
                         const TypeIcon =
                           String(a.type).toLowerCase() === 'office'
                             ? HiOutlineOfficeBuilding
@@ -1014,7 +1081,14 @@ export default function Profile({ storeSettings }) {
                                 )}
                               </div>
                               <p className="text-xs text-[#2c2c54] leading-relaxed">
-                                {[a.addressLine, a.street, a.city, a.state, a.pincode, a.country]
+                                {[
+                                  a.addressLine,
+                                  a.street,
+                                  a.city,
+                                  a.state,
+                                  a.pincode,
+                                  a.country
+                                ]
                                   .filter(Boolean)
                                   .join(', ')}
                               </p>
@@ -1037,7 +1111,9 @@ export default function Profile({ storeSettings }) {
                               {!isDefault && (
                                 <button
                                   type="button"
-                                  onClick={() => handleSetDefaultAddress(addr._id)}
+                                  onClick={() =>
+                                    handleSetDefaultAddress(addr._id)
+                                  }
                                   className="rounded-lg border border-[#dcd7f3] px-2.5 py-1 text-[11px] font-medium text-[#2c2c54] hover:bg-[#f7f5ff] cursor-pointer"
                                 >
                                   Set Default
@@ -1170,14 +1246,18 @@ export default function Profile({ storeSettings }) {
                   {[
                     { value: 'home', label: 'Home' },
                     { value: 'office', label: 'Office' },
-                    { value: 'other', label: 'Other' },
+                    { value: 'other', label: 'Other' }
                   ].map((opt) => {
-                    const active = String(addressForm.type || 'home').toLowerCase() === opt.value;
+                    const active =
+                      String(addressForm.type || 'home').toLowerCase() ===
+                      opt.value;
                     return (
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => setAddressForm((p) => ({ ...p, type: opt.value }))}
+                        onClick={() =>
+                          setAddressForm((p) => ({ ...p, type: opt.value }))
+                        }
                         className={`rounded-xl border px-4 py-2 text-xs font-medium transition cursor-pointer ${
                           active
                             ? 'border-[#2c2c54] bg-[#2c2c54] text-white shadow-2xs'
@@ -1192,7 +1272,9 @@ export default function Profile({ storeSettings }) {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-[#5a527a] mb-1">Phone *</label>
+                <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
+                  Phone *
+                </label>
                 <PhoneInput
                   variant="lavender"
                   size="md"
@@ -1217,7 +1299,12 @@ export default function Profile({ storeSettings }) {
                   type="text"
                   required
                   value={addressForm.addressLine}
-                  onChange={(e) => setAddressForm((p) => ({ ...p, addressLine: e.target.value }))}
+                  onChange={(e) =>
+                    setAddressForm((p) => ({
+                      ...p,
+                      addressLine: e.target.value
+                    }))
+                  }
                   placeholder="House / Flat / Building"
                   className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#2c2c54]"
                 />
@@ -1225,22 +1312,30 @@ export default function Profile({ storeSettings }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-[#5a527a] mb-1">City *</label>
+                  <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
+                    City *
+                  </label>
                   <input
                     type="text"
                     required
                     value={addressForm.city}
-                    onChange={(e) => setAddressForm((p) => ({ ...p, city: e.target.value }))}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({ ...p, city: e.target.value }))
+                    }
                     className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#2c2c54]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#5a527a] mb-1">State *</label>
+                  <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
+                    State *
+                  </label>
                   <input
                     type="text"
                     required
                     value={addressForm.state}
-                    onChange={(e) => setAddressForm((p) => ({ ...p, state: e.target.value }))}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({ ...p, state: e.target.value }))
+                    }
                     className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#2c2c54]"
                   />
                 </div>
@@ -1255,16 +1350,22 @@ export default function Profile({ storeSettings }) {
                     type="text"
                     required
                     value={addressForm.pincode}
-                    onChange={(e) => setAddressForm((p) => ({ ...p, pincode: e.target.value }))}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({ ...p, pincode: e.target.value }))
+                    }
                     className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#2c2c54]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-[#5a527a] mb-1">Country</label>
+                  <label className="block text-[11px] font-medium text-[#5a527a] mb-1">
+                    Country
+                  </label>
                   <input
                     type="text"
                     value={addressForm.country}
-                    onChange={(e) => setAddressForm((p) => ({ ...p, country: e.target.value }))}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({ ...p, country: e.target.value }))
+                    }
                     className="w-full h-10 rounded-xl border border-[#dcd7f3] px-3 text-xs text-[#2c2c54]"
                   />
                 </div>
@@ -1275,7 +1376,12 @@ export default function Profile({ storeSettings }) {
                   <input
                     type="checkbox"
                     checked={addressForm.isDefault}
-                    onChange={(e) => setAddressForm((p) => ({ ...p, isDefault: e.target.checked }))}
+                    onChange={(e) =>
+                      setAddressForm((p) => ({
+                        ...p,
+                        isDefault: e.target.checked
+                      }))
+                    }
                     className="peer sr-only"
                   />
                   <span className="flex h-4 w-4 items-center justify-center rounded-[5px] border border-[#cfc8ef] bg-white transition peer-checked:border-[#2c2c54] peer-checked:bg-[#2c2c54] peer-focus-visible:ring-2 peer-focus-visible:ring-[#2c2c54]/35">
@@ -1327,7 +1433,9 @@ export default function Profile({ storeSettings }) {
                   <HiOutlineTrash className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[#2c2c54]">Delete Address?</h3>
+                  <h3 className="text-sm font-semibold text-[#2c2c54]">
+                    Delete Address?
+                  </h3>
                   <p className="text-xs text-[#5a527a] mt-0.5">
                     Are you sure you want to remove this saved address?
                   </p>
@@ -1345,8 +1453,16 @@ export default function Profile({ storeSettings }) {
             </div>
 
             {(() => {
-              const a = deleteTargetAddress?.address || deleteTargetAddress || {};
-              const summary = [a.addressLine, a.street, a.city, a.state, a.pincode, a.country]
+              const a =
+                deleteTargetAddress?.address || deleteTargetAddress || {};
+              const summary = [
+                a.addressLine,
+                a.street,
+                a.city,
+                a.state,
+                a.pincode,
+                a.country
+              ]
                 .filter(Boolean)
                 .join(', ');
               return summary ? (

@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 
 const TOOLTIP_COLORS = {
   'frontend-a': '#1c1917',
-  'frontend-c': '#2c2c54',
+  'frontend-b': '#2c2c54'
 };
 
 const EDGE_PADDING = 10;
@@ -21,13 +21,16 @@ function promoteNativeTitle(el) {
   return (el.getAttribute('data-tooltip') || '').trim();
 }
 
-export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' }) {
+export default function GlobalTooltipLayer({
+  activeFrontendKey = 'frontend-a'
+}) {
   const [tooltip, setTooltip] = useState(null);
   const triggerRef = useRef(null);
   const bgColor = TOOLTIP_COLORS[activeFrontendKey] || '#2c2c54';
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+    if (typeof window === 'undefined' || typeof document === 'undefined')
+      return undefined;
 
     const showForTarget = (trigger) => {
       if (!trigger || !trigger.isConnected) {
@@ -61,7 +64,7 @@ export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' })
         placement,
         top: placement === 'below' ? rect.bottom + 8 : rect.top - 8,
         x: clampedX,
-        anchorX,
+        anchorX
       });
     };
 
@@ -72,7 +75,8 @@ export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' })
 
     const handlePointerOver = (e) => {
       if (e.pointerType === 'touch') return;
-      const node = e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
+      const node =
+        e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
       const trigger = node?.closest?.('[title], [data-tooltip]');
       if (!trigger) {
         if (triggerRef.current) hide();
@@ -86,7 +90,10 @@ export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' })
       if (!current) return;
       const related = e.relatedTarget;
       if (related && current.contains(related)) return;
-      const nextTrigger = related?.nodeType === 1 ? related.closest?.('[title], [data-tooltip]') : null;
+      const nextTrigger =
+        related?.nodeType === 1
+          ? related.closest?.('[title], [data-tooltip]')
+          : null;
       if (nextTrigger && nextTrigger === current) return;
       hide();
     };
@@ -126,11 +133,20 @@ export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' })
   if (!tooltip || typeof document === 'undefined') return null;
 
   // Keep pill cleanly within viewport even near left/right screen edges
-  const estHalfWidth = Math.min(140, Math.max(40, tooltip.text.length * 3.4 + 14));
+  const estHalfWidth = Math.min(
+    140,
+    Math.max(40, tooltip.text.length * 3.4 + 14)
+  );
   const minCenter = estHalfWidth + EDGE_PADDING;
-  const maxCenter = Math.max(minCenter, window.innerWidth - estHalfWidth - EDGE_PADDING);
+  const maxCenter = Math.max(
+    minCenter,
+    window.innerWidth - estHalfWidth - EDGE_PADDING
+  );
   const pillCenterX = Math.min(maxCenter, Math.max(minCenter, tooltip.x));
-  const arrowOffset = Math.max(-estHalfWidth + 12, Math.min(estHalfWidth - 12, tooltip.anchorX - pillCenterX));
+  const arrowOffset = Math.max(
+    -estHalfWidth + 12,
+    Math.min(estHalfWidth - 12, tooltip.anchorX - pillCenterX)
+  );
 
   return createPortal(
     <div
@@ -142,7 +158,7 @@ export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' })
         transform:
           tooltip.placement === 'below'
             ? 'translate(-50%, 0)'
-            : 'translate(-50%, -100%)',
+            : 'translate(-50%, -100%)'
       }}
     >
       <div className="relative flex flex-col items-center">
@@ -151,7 +167,7 @@ export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' })
             className="w-0 h-0 border-x-[5px] border-x-transparent border-b-[5px]"
             style={{
               borderBottomColor: bgColor,
-              transform: `translateX(${arrowOffset}px)`,
+              transform: `translateX(${arrowOffset}px)`
             }}
           />
         )}
@@ -168,7 +184,7 @@ export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' })
             className="w-0 h-0 border-x-[5px] border-x-transparent border-t-[5px]"
             style={{
               borderTopColor: bgColor,
-              transform: `translateX(${arrowOffset}px)`,
+              transform: `translateX(${arrowOffset}px)`
             }}
           />
         )}
@@ -179,5 +195,5 @@ export default function GlobalTooltipLayer({ activeFrontendKey = 'frontend-a' })
 }
 
 GlobalTooltipLayer.propTypes = {
-  activeFrontendKey: PropTypes.string,
+  activeFrontendKey: PropTypes.string
 };

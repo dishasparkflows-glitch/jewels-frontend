@@ -8,7 +8,7 @@ import {
   HiOutlineHome,
   HiOutlineLocationMarker,
   HiOutlineMail,
-  HiOutlinePhone,
+  HiOutlinePhone
 } from 'react-icons/hi';
 import { storesAPI } from '../../../shared/api/services';
 import Header from '../components/Header';
@@ -20,7 +20,15 @@ function StateLandmarkIcon({ variant = 0 }) {
   const idx = variant % 4;
   if (idx === 0) {
     return (
-      <svg className="w-10 h-10 mx-auto" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="w-10 h-10 mx-auto"
+        viewBox="0 0 48 48"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M8 40h32" />
         <path d="M12 40V22l12-8 12 8v18" />
         <path d="M20 40V29a4 4 0 0 1 8 0v11" />
@@ -31,7 +39,15 @@ function StateLandmarkIcon({ variant = 0 }) {
   }
   if (idx === 1) {
     return (
-      <svg className="w-10 h-10 mx-auto" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="w-10 h-10 mx-auto"
+        viewBox="0 0 48 48"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M6 40h36" />
         <path d="M10 40V20h28v20" />
         <path d="M18 40V28a6 6 0 0 1 12 0v12" />
@@ -42,7 +58,15 @@ function StateLandmarkIcon({ variant = 0 }) {
   }
   if (idx === 2) {
     return (
-      <svg className="w-10 h-10 mx-auto" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        className="w-10 h-10 mx-auto"
+        viewBox="0 0 48 48"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M7 40h34" />
         <path d="M11 40V18l4-4 4 4v22M29 40V18l4-4 4 4v22" />
         <path d="M19 26h10M19 40V26h10v14" />
@@ -51,7 +75,15 @@ function StateLandmarkIcon({ variant = 0 }) {
     );
   }
   return (
-    <svg className="w-10 h-10 mx-auto" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      className="w-10 h-10 mx-auto"
+      viewBox="0 0 48 48"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M8 40h32" />
       <path d="M14 40V16l10-8 10 8v24" />
       <path d="M10 40V25h4M34 25h4v15" />
@@ -83,7 +115,14 @@ const formatProperText = (value) => {
 
 const formatStoreAddress = (loc = {}) => {
   const addr = loc.address || {};
-  const rawParts = [addr.line1, addr.line2, addr.landmark, loc.area, loc.city, loc.state];
+  const rawParts = [
+    addr.line1,
+    addr.line2,
+    addr.landmark,
+    loc.area,
+    loc.city,
+    loc.state
+  ];
   const seenTokens = new Set();
   const dedupedParts = [];
 
@@ -108,7 +147,9 @@ const formatStoreAddress = (loc = {}) => {
 };
 
 const formatBrandDisplay = (value) => {
-  const cleaned = String(value || '').trim().replace(/\s+/g, ' ');
+  const cleaned = String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ');
   if (!cleaned) return 'Neirah';
   return cleaned
     .split(' ')
@@ -121,20 +162,33 @@ const formatBrandDisplay = (value) => {
 };
 
 /**
- * Showrooms & Store Locator page for frontend-c displaying active states, cities, and stores.
+ * Showrooms & Store Locator page for frontend-b displaying active states, cities, and stores.
  */
 export default function Stores({ storeSettings }) {
-  const brandName = formatBrandDisplay(storeSettings?.businessDetails?.companyName || 'NEIRAH');
-  const showStoresOnStorefront = storeSettings?.featureFlags?.showStoreLocator !== false;
+  const brandName = formatBrandDisplay(
+    storeSettings?.businessDetails?.companyName || 'NEIRAH'
+  );
+  const showStoresOnStorefront =
+    storeSettings?.featureFlags?.showStoreLocator !== false;
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [statesSummary, setStatesSummary] = useState({ totalStores: 0, totalStates: 0, states: [] });
+  const [statesSummary, setStatesSummary] = useState({
+    totalStores: 0,
+    totalStates: 0,
+    states: []
+  });
   const [stores, setStores] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [selectedState, setSelectedState] = useState(searchParams.get('state') || '');
-  const [selectedCity, setSelectedCity] = useState(searchParams.get('city') || '');
-  const [selectedArea, setSelectedArea] = useState(searchParams.get('area') || '');
+  const [selectedState, setSelectedState] = useState(
+    searchParams.get('state') || ''
+  );
+  const [selectedCity, setSelectedCity] = useState(
+    searchParams.get('city') || ''
+  );
+  const [selectedArea, setSelectedArea] = useState(
+    searchParams.get('area') || ''
+  );
 
   useEffect(() => {
     if (!showStoresOnStorefront) {
@@ -147,11 +201,17 @@ export default function Stores({ storeSettings }) {
         setLoading(true);
         const [statesRes, storesRes] = await Promise.all([
           storesAPI.getStates(),
-          storesAPI.getLookup(),
+          storesAPI.getLookup()
         ]);
         if (!mounted) return;
-        const summaryData = statesRes.data?.data || { totalStores: 0, totalStates: 0, states: [] };
-        const storesList = Array.isArray(storesRes.data?.data) ? storesRes.data.data : [];
+        const summaryData = statesRes.data?.data || {
+          totalStores: 0,
+          totalStates: 0,
+          states: []
+        };
+        const storesList = Array.isArray(storesRes.data?.data)
+          ? storesRes.data.data
+          : [];
         setStatesSummary(summaryData);
         setStores(storesList);
       } catch {
@@ -191,33 +251,53 @@ export default function Stores({ storeSettings }) {
     }
     const map = new Map();
     stores
-      .filter((s) => String(s.location?.state || '').toLowerCase() === selectedState.toLowerCase())
+      .filter(
+        (s) =>
+          String(s.location?.state || '').toLowerCase() ===
+          selectedState.toLowerCase()
+      )
       .forEach((s) => {
         if (!s.location?.city) return;
         const key = s.location.city.toLowerCase();
         if (!map.has(key)) map.set(key, { city: s.location.city, count: 0 });
         map.get(key).count += 1;
       });
-    return Array.from(map.values()).sort((a, b) => a.city.localeCompare(b.city));
+    return Array.from(map.values()).sort((a, b) =>
+      a.city.localeCompare(b.city)
+    );
   }, [selectedState, activeStateSummary, stores]);
 
   const stateStoreCount = useMemo(() => {
     if (!selectedState) return 0;
     if (activeStateSummary?.count) return activeStateSummary.count;
     return stores.filter(
-      (s) => String(s.location?.state || '').toLowerCase() === selectedState.toLowerCase()
+      (s) =>
+        String(s.location?.state || '').toLowerCase() ===
+        selectedState.toLowerCase()
     ).length;
   }, [selectedState, activeStateSummary, stores]);
 
   const filteredStores = useMemo(() => {
     return stores.filter((s) => {
-      if (selectedState && String(s.location?.state || '').toLowerCase() !== selectedState.toLowerCase()) {
+      if (
+        selectedState &&
+        String(s.location?.state || '').toLowerCase() !==
+          selectedState.toLowerCase()
+      ) {
         return false;
       }
-      if (selectedCity && String(s.location?.city || '').toLowerCase() !== selectedCity.toLowerCase()) {
+      if (
+        selectedCity &&
+        String(s.location?.city || '').toLowerCase() !==
+          selectedCity.toLowerCase()
+      ) {
         return false;
       }
-      if (selectedArea && String(s.location?.area || '').toLowerCase() !== selectedArea.toLowerCase()) {
+      if (
+        selectedArea &&
+        String(s.location?.area || '').toLowerCase() !==
+          selectedArea.toLowerCase()
+      ) {
         return false;
       }
       return true;
@@ -253,21 +333,27 @@ export default function Stores({ storeSettings }) {
     setSelectedArea('');
   };
 
-  const hasActiveFilter = Boolean(selectedState || selectedCity || selectedArea);
+  const hasActiveFilter = Boolean(
+    selectedState || selectedCity || selectedArea
+  );
   const totalCount = statesSummary.totalStores || stores.length;
   const countryLabel = useMemo(() => {
-    const countries = Array.from(new Set(stores.map((s) => s.location?.country).filter(Boolean)));
+    const countries = Array.from(
+      new Set(stores.map((s) => s.location?.country).filter(Boolean))
+    );
     return countries.length === 1 ? countries[0] : 'India';
   }, [stores]);
 
   return (
-    <div className="frontend-c flex flex-col min-h-screen">
+    <div className="frontend-b flex flex-col min-h-screen">
       <SEO
         storeSettings={storeSettings}
         title="Our Showrooms"
         description="Visit our fine jewellery showrooms across India for personalized diamond consultations and store appointments."
         keywords={
-          normalizeSeoKeywords(storeSettings?.seo?.keywords || storeSettings?.seo?.metaKeywords) ||
+          normalizeSeoKeywords(
+            storeSettings?.seo?.keywords || storeSettings?.seo?.metaKeywords
+          ) ||
           'jewellery stores, diamond showroom, store locator, fine jewellery showrooms'
         }
       />
@@ -300,7 +386,10 @@ export default function Stores({ storeSettings }) {
                 {selectedState ? (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2.5">
-                      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#5a527a]">
+                      <nav
+                        aria-label="Breadcrumb"
+                        className="flex items-center gap-1.5 text-xs text-[#5a527a]"
+                      >
                         <button
                           type="button"
                           onClick={handleBackToAllStates}
@@ -350,7 +439,10 @@ export default function Stores({ storeSettings }) {
                       <div>
                         <div className="flex flex-wrap items-center gap-2.5">
                           <h1
-                            style={{ fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1' }}
+                            style={{
+                              fontVariantNumeric: 'lining-nums',
+                              fontFeatureSettings: '"lnum" 1'
+                            }}
                             className="fb-brand-font text-2xl sm:text-[28px] font-medium tracking-[0.01em] text-[#2c2c54] leading-tight"
                           >
                             {selectedCity
@@ -358,11 +450,13 @@ export default function Stores({ storeSettings }) {
                               : `${formatProperText(selectedState)} Showrooms`}
                           </h1>
                           <span className="inline-flex items-center rounded-full bg-[#efeaf8] px-2.5 py-0.5 text-[11px] font-semibold text-[#2c2c54]">
-                            {filteredStores.length} {filteredStores.length === 1 ? 'Store' : 'Stores'}
+                            {filteredStores.length}{' '}
+                            {filteredStores.length === 1 ? 'Store' : 'Stores'}
                           </span>
                         </div>
                         <p className="text-xs text-[#5a527a] mt-1">
-                          Select a city filter or connect directly with our showroom team for private consultations.
+                          Select a city filter or connect directly with our
+                          showroom team for private consultations.
                         </p>
                       </div>
 
@@ -386,7 +480,8 @@ export default function Stores({ storeSettings }) {
                           )}
                           {stateCities.map((c) => {
                             const isSelected =
-                              selectedCity.toLowerCase() === c.city.toLowerCase() ||
+                              selectedCity.toLowerCase() ===
+                                c.city.toLowerCase() ||
                               (stateCities.length === 1 && !selectedCity);
                             return (
                               <button
@@ -413,13 +508,19 @@ export default function Stores({ storeSettings }) {
                       Showrooms
                     </p>
                     <h1
-                      style={{ fontVariantNumeric: 'lining-nums', fontFeatureSettings: '"lnum" 1' }}
+                      style={{
+                        fontVariantNumeric: 'lining-nums',
+                        fontFeatureSettings: '"lnum" 1'
+                      }}
                       className="fb-brand-font text-2xl sm:text-[32px] font-medium tracking-[0.01em] text-[#2c2c54] leading-tight"
                     >
-                      Explore Our {totalCount} {brandName} {totalCount === 1 ? 'Store' : 'Stores'} Across {countryLabel}
+                      Explore Our {totalCount} {brandName}{' '}
+                      {totalCount === 1 ? 'Store' : 'Stores'} Across{' '}
+                      {countryLabel}
                     </h1>
                     <p className="mx-auto max-w-xl text-xs sm:text-[13px] text-[#5a527a]">
-                      Select a state below to view showroom addresses, hours, and private consultation options.
+                      Select a state below to view showroom addresses, hours,
+                      and private consultation options.
                     </p>
                   </div>
                 )}
@@ -441,7 +542,9 @@ export default function Stores({ storeSettings }) {
                 ) : statesSummary.states.length > 0 ? (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4">
                     {statesSummary.states.map((st, idx) => {
-                      const iconUrl = st.stateIcon?.url || (typeof st.stateIcon === 'string' ? st.stateIcon : '');
+                      const iconUrl =
+                        st.stateIcon?.url ||
+                        (typeof st.stateIcon === 'string' ? st.stateIcon : '');
                       return (
                         <button
                           key={st.state}
@@ -494,17 +597,25 @@ export default function Stores({ storeSettings }) {
 
             {/* Showrooms 2-Column Grid */}
             {hasActiveFilter && (
-              <section id="fb-stores-listing" className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6">
+              <section
+                id="fb-stores-listing"
+                className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6"
+              >
                 {loading ? (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                     {Array.from({ length: 4 }).map((_, i) => (
-                      <div key={i} className="h-56 rounded-2xl border border-[#eceaf6] bg-[#faf9ff] animate-pulse" />
+                      <div
+                        key={i}
+                        className="h-56 rounded-2xl border border-[#eceaf6] bg-[#faf9ff] animate-pulse"
+                      />
                     ))}
                   </div>
                 ) : filteredStores.length === 0 ? (
                   <div className="py-12 text-center space-y-3 rounded-2xl border border-[#eceaf6] bg-[#faf9ff] p-8">
                     <HiOutlineLocationMarker className="w-10 h-10 mx-auto text-[#2c2c54]/60" />
-                    <h3 className="fb-brand-font text-xl font-medium text-[#2c2c54]">No stores found</h3>
+                    <h3 className="fb-brand-font text-xl font-medium text-[#2c2c54]">
+                      No stores found
+                    </h3>
                     <p className="text-xs sm:text-sm text-[#5a527a]">
                       No showrooms matched your current selection.
                     </p>
@@ -530,7 +641,15 @@ export default function Stores({ storeSettings }) {
                       const directionsHref =
                         loc.mapUrl ||
                         `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                          [displayName, addr.line1, addr.line2, loc.area, loc.city, loc.state, addr.pincode]
+                          [
+                            displayName,
+                            addr.line1,
+                            addr.line2,
+                            loc.area,
+                            loc.city,
+                            loc.state,
+                            addr.pincode
+                          ]
                             .filter(Boolean)
                             .join(', ')
                         )}`;
@@ -561,7 +680,9 @@ export default function Stores({ storeSettings }) {
                               <div className="min-w-0 flex-1 space-y-1">
                                 {(displayArea || displayCity) && (
                                   <span className="inline-block rounded-full bg-[#f2f0fa] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#2c2c54]">
-                                    {[displayArea, displayCity].filter(Boolean).join(' • ')}
+                                    {[displayArea, displayCity]
+                                      .filter(Boolean)
+                                      .join(' • ')}
                                   </span>
                                 )}
                                 <h2 className="fb-editorial-font text-[17px] sm:text-[18.5px] font-semibold tracking-[-0.01em] text-[#2c2c54] leading-snug">
@@ -625,7 +746,11 @@ export default function Stores({ storeSettings }) {
 
                             <button
                               type="button"
-                              onClick={() => window.dispatchEvent(new CustomEvent('open-virtual-appointment'))}
+                              onClick={() =>
+                                window.dispatchEvent(
+                                  new CustomEvent('open-virtual-appointment')
+                                )
+                              }
                               className="min-h-[38px] py-2 px-3 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#dcd7f3] bg-white text-[#2c2c54] text-xs font-semibold hover:bg-[#faf9ff] hover:border-[#2c2c54] transition whitespace-nowrap cursor-pointer"
                             >
                               <HiOutlineCalendar className="w-3.5 h-3.5 shrink-0 text-[#2c2c54]" />

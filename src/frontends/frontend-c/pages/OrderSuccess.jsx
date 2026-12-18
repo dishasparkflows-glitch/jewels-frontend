@@ -7,7 +7,7 @@ import {
   HiOutlinePhone,
   HiOutlineShoppingBag,
   HiOutlineTag,
-  HiOutlineTruck,
+  HiOutlineTruck
 } from 'react-icons/hi';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -15,7 +15,10 @@ import SEO from '../../../shared/components/SEO';
 import { ordersAPI } from '../../../shared/api/services';
 import { useCurrency } from '../contexts/CurrencyContext';
 import { formatInrExact } from '../../../shared/utils/cartSpecs';
-import { getOrderItemProductPath, getProductPrimaryImage } from '../../../shared/utils/media';
+import {
+  getOrderItemProductPath,
+  getProductPrimaryImage
+} from '../../../shared/utils/media';
 
 export default function OrderSuccess({ storeSettings }) {
   useCurrency();
@@ -24,7 +27,9 @@ export default function OrderSuccess({ storeSettings }) {
   const orderNumber = searchParams.get('orderNumber');
   const orderToken = searchParams.get('token');
   const [order, setOrder] = useState(null);
-  const [loadingOrder, setLoadingOrder] = useState(Boolean(orderId || orderNumber));
+  const [loadingOrder, setLoadingOrder] = useState(
+    Boolean(orderId || orderNumber)
+  );
   const [copiedRef, setCopiedRef] = useState(false);
 
   const displayOrderNumber = order?.orderNumber || orderNumber || 'Confirmed';
@@ -69,7 +74,7 @@ export default function OrderSuccess({ storeSettings }) {
   }, [orderId, orderNumber, orderToken]);
 
   return (
-    <div className="frontend-c flex min-h-screen flex-col bg-[#faf8fd]">
+    <div className="frontend-b flex min-h-screen flex-col bg-[#faf8fd]">
       <SEO storeSettings={storeSettings} title="Order Confirmed" noindex />
       <Header storeSettings={storeSettings} />
 
@@ -129,7 +134,9 @@ export default function OrderSuccess({ storeSettings }) {
                   <div className="space-y-3">
                     {order.items?.map((item, idx) => {
                       const refDoc =
-                        item.refId && typeof item.refId === 'object' ? item.refId : null;
+                        item.refId && typeof item.refId === 'object'
+                          ? item.refId
+                          : null;
                       const productLink = getOrderItemProductPath(item);
                       const imageUrl =
                         item.image?.url ||
@@ -175,7 +182,8 @@ export default function OrderSuccess({ storeSettings }) {
 
                           <span className="self-end sm:self-auto shrink-0 text-xs sm:text-[13px] font-bold text-[#1e153a] tabular-nums">
                             {formatInrExact(
-                              item.totalItemPrice || Number(item.price) * Number(item.quantity || 1)
+                              item.totalItemPrice ||
+                                Number(item.price) * Number(item.quantity || 1)
                             )}
                           </span>
                         </div>
@@ -197,7 +205,8 @@ export default function OrderSuccess({ storeSettings }) {
                         </span>
                       </div>
 
-                      {(Number(order.pricing?.discount) > 0 || order.coupon?.code) && (
+                      {(Number(order.pricing?.discount) > 0 ||
+                        order.coupon?.code) && (
                         <div className="flex items-center justify-between text-emerald-700 font-medium">
                           <span className="inline-flex items-center gap-2 flex-wrap">
                             <span>Discount</span>
@@ -209,7 +218,12 @@ export default function OrderSuccess({ storeSettings }) {
                             )}
                           </span>
                           <span className="tabular-nums font-semibold">
-                            −{formatInrExact(order.pricing?.discount || order.coupon?.discountAmount || 0)}
+                            −
+                            {formatInrExact(
+                              order.pricing?.discount ||
+                                order.coupon?.discountAmount ||
+                                0
+                            )}
                           </span>
                         </div>
                       )}
@@ -225,15 +239,21 @@ export default function OrderSuccess({ storeSettings }) {
                         <span>Shipping</span>
                         <span
                           className={`font-semibold tabular-nums ${
-                            !order.pricing?.shipping ? 'text-emerald-700' : 'text-[#1e153a]'
+                            !order.pricing?.shipping
+                              ? 'text-emerald-700'
+                              : 'text-[#1e153a]'
                           }`}
                         >
-                          {!order.pricing?.shipping ? 'Free' : formatInrExact(order.pricing.shipping)}
+                          {!order.pricing?.shipping
+                            ? 'Free'
+                            : formatInrExact(order.pricing.shipping)}
                         </span>
                       </div>
 
                       <div className="mt-3.5 rounded-xl bg-[#f3effb] px-4 py-3 flex items-center justify-between">
-                        <span className="text-xs sm:text-sm font-bold text-[#1e153a]">Total Paid</span>
+                        <span className="text-xs sm:text-sm font-bold text-[#1e153a]">
+                          Total Paid
+                        </span>
                         <span className="text-base font-bold text-[#351c75] tabular-nums">
                           {formatInrExact(order.pricing?.total || 0)}
                         </span>
@@ -258,7 +278,10 @@ export default function OrderSuccess({ storeSettings }) {
                             `${order.shippingAddress.firstName || ''} ${order.shippingAddress.lastName || ''}`.trim()}
                         </p>
                         <p className="mt-1 leading-relaxed">
-                          {[order.shippingAddress.addressLine, order.shippingAddress.apartment]
+                          {[
+                            order.shippingAddress.addressLine,
+                            order.shippingAddress.apartment
+                          ]
                             .filter(Boolean)
                             .join(', ')}
                           <br />
@@ -266,7 +289,7 @@ export default function OrderSuccess({ storeSettings }) {
                             order.shippingAddress.city,
                             order.shippingAddress.state
                               ? `${order.shippingAddress.state} - ${order.shippingAddress.postalCode || ''}`
-                              : order.shippingAddress.postalCode,
+                              : order.shippingAddress.postalCode
                           ]
                             .filter(Boolean)
                             .join(', ')}
@@ -287,7 +310,9 @@ export default function OrderSuccess({ storeSettings }) {
                   <div className="rounded-xl border border-[#ebe6f6] bg-[#f7f5fc] p-4 sm:p-5">
                     <div className="flex items-center gap-2 text-[#1e153a]">
                       <HiOutlineTruck className="h-4 w-4 text-[#4c2a85]" />
-                      <h3 className="text-xs sm:text-[13px] font-bold">What&apos;s Next?</h3>
+                      <h3 className="text-xs sm:text-[13px] font-bold">
+                        What&apos;s Next?
+                      </h3>
                     </div>
 
                     <div className="mt-3.5 space-y-3.5">
@@ -295,7 +320,9 @@ export default function OrderSuccess({ storeSettings }) {
                         <span className="absolute left-[4.5px] top-3 bottom-[-18px] w-px bg-[#dcd5ee]" />
                         <span className="relative z-10 mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#4c2a85]" />
                         <div>
-                          <p className="text-xs font-semibold text-[#1e153a]">Order Confirmation</p>
+                          <p className="text-xs font-semibold text-[#1e153a]">
+                            Order Confirmation
+                          </p>
                           <p className="text-[11px] text-[#6d6488]">
                             We&apos;ve received your order.
                           </p>
