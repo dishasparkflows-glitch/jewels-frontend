@@ -281,17 +281,17 @@ const serializeCouponItems = (items) => {
         item.id;
       if (!refId) return null;
       const quantity = Math.max(1, Number(item.quantity) || 1);
-      const price = Number(item.price) || 0;
-      const totalItemPrice =
-        item.totalItemPrice !== undefined && item.totalItemPrice !== null
-          ? Number(item.totalItemPrice) || 0
-          : price * quantity;
-      return {
+      const payload = {
         refId: String(refId),
-        price,
         quantity,
-        totalItemPrice,
       };
+      if (item.selectedSize) {
+        payload.selectedSize = item.selectedSize;
+      }
+      if (item.selectedAttributes && typeof item.selectedAttributes === 'object') {
+        payload.selectedAttributes = item.selectedAttributes;
+      }
+      return payload;
     })
     .filter(Boolean);
 };
