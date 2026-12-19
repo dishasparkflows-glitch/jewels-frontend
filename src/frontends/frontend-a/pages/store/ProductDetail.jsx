@@ -12,6 +12,7 @@ import {
 import toast from 'react-hot-toast';
 import { productsAPI, couponsAPI, reviewsAPI, getCachedProductBySku } from '../../../../shared/api/services';
 import { buildVariantAttributeIdsPayload } from '../../../../shared/utils/resolveSelectedVariantAttributes';
+import { isCouponApplicableToProduct } from '../../../../shared/utils/coupon';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { useWishlist } from '../../contexts/WishlistContext';
@@ -1722,7 +1723,9 @@ export default function ProductDetail() {
             )}
 
 
-            <ProductOffersSection coupons={coupons} />
+            <ProductOffersSection
+              coupons={coupons.filter((c) => isCouponApplicableToProduct(c, product))}
+            />
 
             {/* ══════════════════════════════════════════════════════════
                 VARIANT SELECTORS (Gold Jewelry Only; Silver has no diamond/metal variants)

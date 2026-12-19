@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { HiOutlineTag, HiChevronDown, HiOutlineDuplicate } from 'react-icons/hi';
 import { FaCheck } from 'react-icons/fa6';
 import toast from 'react-hot-toast';
+import { formatCouponScopeLabel } from '../../../../../shared/utils/coupon';
 
 const THEME_ACCENT = 'var(--btn-primary-bg, #8b6f4e)';
 const themeMix = (pct, base = '#ffffff') => `color-mix(in srgb, ${THEME_ACCENT} ${pct}%, ${base})`;
@@ -161,14 +162,23 @@ export default function ProductOffersSection({ coupons = [], defaultOpen = true 
                         </span>
                       </div>
 
-                      {/* Minimum Order / Description (Sub-label if exists) */}
-                      {(c.discount?.minimumOrderAmount > 0 || c.description) && (
-                        <p className="mt-0.5 text-[10px] text-stone-400 font-medium truncate">
-                          {c.discount?.minimumOrderAmount > 0
-                            ? `Min. order ₹${Number(c.discount.minimumOrderAmount).toLocaleString('en-IN')}`
-                            : c.description}
-                        </p>
-                      )}
+                      {/* Scope / Minimum Order / Description (Sub-label if exists) */}
+                      {(() => {
+                        const scopeLabel = formatCouponScopeLabel(c);
+                        const minOrder = Number(c.discount?.minimumOrderAmount || 0);
+                        const subParts = [];
+                        if (scopeLabel) subParts.push(`Valid on ${scopeLabel}`);
+                        if (minOrder > 0) subParts.push(`Min. order ₹${minOrder.toLocaleString('en-IN')}`);
+                        const subText =
+                          subParts.length > 0
+                            ? subParts.join(' · ')
+                            : (c.coupon?.description || c.description || '');
+                        return subText ? (
+                          <p className="mt-0.5 text-[10px] text-stone-400 font-medium truncate">
+                            {subText}
+                          </p>
+                        ) : null;
+                      })()}
                     </div>
 
                     {/* Right: Action Button - ALWAYS right aligned and vertically centered */}

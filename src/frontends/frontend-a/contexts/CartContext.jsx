@@ -58,6 +58,12 @@ const formatCartItem = (i) => {
     originalPrice: i.originalPrice || null,
     image: i.image || '',
     category: i.category || '',
+    categoryIds: Array.isArray(i.categoryIds)
+      ? i.categoryIds.map((c) => String(c?._id || c)).filter(Boolean)
+      : [],
+    menuItemIds: Array.isArray(i.menuItemIds)
+      ? i.menuItemIds.map((m) => String(m?._id || m)).filter(Boolean)
+      : [],
     quantity: Number(i.quantity) || 1,
     selectedMetal: i.selectedMetal || '',
     selectedSize: i.selectedSize || '',
@@ -359,6 +365,12 @@ export const CartProvider = ({ children }) => {
             originalPrice: product.pricing?.mrp || null,
             image,
             category: product.categoryIds?.[0]?.name || '',
+            categoryIds: Array.isArray(product.categoryIds)
+              ? product.categoryIds.map((c) => String(c?._id || c)).filter(Boolean)
+              : [],
+            menuItemIds: Array.isArray(product.menuItemIds)
+              ? product.menuItemIds.map((m) => String(m?._id || m)).filter(Boolean)
+              : [],
             quantity: parsedQty,
             selectedMetal,
             selectedSize,

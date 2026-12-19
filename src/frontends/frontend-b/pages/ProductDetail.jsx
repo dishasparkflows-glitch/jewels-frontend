@@ -15,6 +15,7 @@ import {
   wishlistAPI
 } from '../../../shared/api/services';
 import { buildVariantAttributeIdsPayload } from '../../../shared/utils/resolveSelectedVariantAttributes';
+import { isCouponApplicableToProduct } from '../../../shared/utils/coupon';
 import {
   referenceName,
   normQuality,
@@ -1398,7 +1399,9 @@ export default function ProductDetail({ storeSettings }) {
                 </div>
               )}
 
-              <ProductOffersSection coupons={coupons} />
+              <ProductOffersSection
+                coupons={coupons.filter((c) => isCouponApplicableToProduct(c, product))}
+              />
 
               {/* Loose Diamond Specifications Card OR Unified Configuration Card */}
               {isDiamond ? (

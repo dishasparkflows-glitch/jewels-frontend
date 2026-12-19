@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import SEO from '../../components/common/SEO';
-import toast from 'react-hot-toast';
 import { useCart } from '../../contexts/CartContext';
-import { checkoutAPI } from '../../../../shared/api/services';
+import { useCouponState } from '../../../../shared/hooks/useCouponState';
+import { isCartItemEligibleForCoupon } from '../../../../shared/utils/coupon';
 import {
   HiOutlineTrash,
   HiOutlineArrowNarrowLeft,
@@ -20,9 +20,6 @@ import { getItemSpecs } from '../../utils/productSpecs';
 
 import EmptyCartView from '../../components/store/EmptyCartView';
 import { formatPrice } from '../../utils/currency';
-
-const unwrapResponse = (response) => response?.data?.data ?? response?.data;
-const COUPON_STORAGE_KEY = 'neirah_applied_coupon';
 
 const formatCategoryName = (cat) => {
   if (!cat) return '';
@@ -41,28 +38,25 @@ const formatCategoryName = (cat) => {
 };
 
 const Cart = () => {
-  const { cart, updateQuantity, removeFromCart, subtotal, tax, total } = useCart();
+  const { cart, updateQuantity, removeFromCart, subtotal, tax, total, loading: cartLoading } = useCart();
   const navigate = useNavigate();
-  const [couponCode, setCouponCode] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem(COUPON_STORAGE_KEY);
-      if (saved) return JSON.parse(saved)?.coupon?.code || '';
-    } catch {
-      // Ignore storage access errors
-    }
-    return '';
+  const {
+    couponCode,
+    setCouponCode,
+    appliedCoupon,
+    couponLoading,
+    couponError,
+    setCouponError,
+    couponSummary,
+    discountAmount,
+    applyCoupon: handleApplyCoupon,
+    removeCoupon: handleRemoveCoupon,
+  } = useCouponState({
+    items: cart,
+    subtotal,
+    cartLoaded: !cartLoading,
+    formatCurrency: formatPrice,
   });
-  const [appliedCoupon, setAppliedCoupon] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem(COUPON_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // Ignore storage access errors
-    }
-    return null;
-  });
-  const [couponLoading, setCouponLoading] = useState(false);
-  const [couponError, setCouponError] = useState('');
 
   const itemsListRef = useRef(null);
   const [canScroll, setCanScroll] = useState(false);
@@ -77,80 +71,6 @@ const Cart = () => {
   useEffect(() => {
     checkScroll();
   }, [cart]);
-
-  const handleApplyCoupon = async (event) => {
-    if (event?.preventDefault) event.preventDefault();
-    const code = couponCode.trim();
-    if (!code) {
-      setCouponError('Please enter a coupon code.');
-      toast.error('Enter a coupon code first.');
-      return;
-    }
-
-    setCouponError('');
-    setCouponLoading(true);
-    try {
-      const data = unwrapResponse(await checkoutAPI.validateCoupon(code, subtotal, cart));
-      setAppliedCoupon(data);
-      setCouponCode(data?.coupon?.code || code.toUpperCase());
-      setCouponError('');
-      try {
-        sessionStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(data));
-      } catch {
-        // Ignore storage write errors
-      }
-      toast.success('Coupon applied successfully.');
-    } catch (error) {
-      setAppliedCoupon(null);
-      try {
-        sessionStorage.removeItem(COUPON_STORAGE_KEY);
-      } catch {
-        // Ignore storage cleanup errors
-      }
-      const errMsg = error.response?.data?.message || 'Invalid coupon code';
-      setCouponError(errMsg);
-      toast.error(errMsg);
-    } finally {
-      setCouponLoading(false);
-    }
-  };
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponError('');
-    try {
-      sessionStorage.removeItem(COUPON_STORAGE_KEY);
-    } catch {
-      // Ignore storage cleanup errors
-    }
-    toast.success('Coupon removed');
-  };
-
-  const discountAmount = useMemo(() => {
-    if (!appliedCoupon) return 0;
-    const type = appliedCoupon.discount?.type || 'Percentage';
-    const val = Number(appliedCoupon.discount?.value || 0);
-    if (type === 'Percentage') {
-      return Math.round((subtotal * val) / 100);
-    }
-    return Math.min(val, subtotal);
-  }, [appliedCoupon, subtotal]);
-
-  // If subtotal drops below minimum required order for the applied coupon, auto-remove
-  useEffect(() => {
-    if (appliedCoupon && appliedCoupon.discount?.minimumOrderAmount) {
-      if (subtotal < appliedCoupon.discount.minimumOrderAmount) {
-        setAppliedCoupon(null);
-        try {
-          sessionStorage.removeItem(COUPON_STORAGE_KEY);
-        } catch {
-          // Ignore storage cleanup errors
-        }
-        toast.error(`Coupon removed: minimum order of ₹${appliedCoupon.discount.minimumOrderAmount} required`);
-      }
-    }
-  }, [subtotal, appliedCoupon]);
 
   const finalTotal = Math.max(0, total - discountAmount);
 
@@ -233,7 +153,7 @@ const Cart = () => {
                     </Link>
 
                     <div className="flex-1 min-w-0 space-y-1">
-                      {(formatCategoryName(item.category) || diamondType) && (
+                      {(formatCategoryName(item.category) || diamondType || (appliedCoupon && couponSummary.hasScope && isCartItemEligibleForCoupon(item, appliedCoupon))) && (
                         <div className="flex items-center gap-1.5 flex-wrap pb-0.5">
                           {formatCategoryName(item.category) && (
                             <span
@@ -249,6 +169,12 @@ const Cart = () => {
                           {diamondType && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#b83b3b] bg-red-50 border border-red-100">
                               {diamondType}
+                            </span>
+                          )}
+                          {appliedCoupon && couponSummary.hasScope && isCartItemEligibleForCoupon(item, appliedCoupon) && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200">
+                              <HiOutlineTag className="w-3 h-3" />
+                              {appliedCoupon.coupon?.code || couponCode}
                             </span>
                           )}
                         </div>
@@ -410,21 +336,28 @@ const Cart = () => {
               <span className="text-[#2c2722] font-medium">{formatPrice(tax)}</span>
             </div>
             {appliedCoupon && (
-              <div className="flex justify-between text-emerald-700 font-medium text-xs sm:text-sm">
-                <span className="flex items-center gap-1.5 flex-wrap">
-                  <HiOutlineTag className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Coupon Savings ({appliedCoupon.coupon?.code || couponCode})</span>
-                  {appliedCoupon.discount?.type === 'Percentage' && Number(appliedCoupon.discount?.value) > 0 ? (
-                    <span className="text-[10.5px] font-semibold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded border border-emerald-200">
-                      {appliedCoupon.discount.value}% OFF
+              <div className="flex justify-between items-start gap-2 text-emerald-700 font-medium text-xs sm:text-sm">
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5 flex-wrap">
+                    <HiOutlineTag className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    <span>Coupon Savings ({appliedCoupon.coupon?.code || couponCode})</span>
+                    {appliedCoupon.discount?.type === 'Percentage' && Number(appliedCoupon.discount?.value) > 0 ? (
+                      <span className="text-[10.5px] font-semibold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded border border-emerald-200">
+                        {appliedCoupon.discount.value}% OFF
+                      </span>
+                    ) : appliedCoupon.discount?.type === 'Fixed' && Number(appliedCoupon.discount?.value) > 0 ? (
+                      <span className="text-[10.5px] font-semibold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded border border-emerald-200">
+                        ₹{Number(appliedCoupon.discount.value).toLocaleString('en-IN')} OFF
+                      </span>
+                    ) : null}
+                  </span>
+                  {couponSummary.hasScope && couponSummary.scopeLabel && (
+                    <span className="block pl-5 text-[11px] font-normal text-emerald-700/85">
+                      On {couponSummary.scopeLabel}
                     </span>
-                  ) : appliedCoupon.discount?.type === 'Fixed' && Number(appliedCoupon.discount?.value) > 0 ? (
-                    <span className="text-[10.5px] font-semibold text-emerald-800 bg-emerald-100/70 px-1.5 py-0.5 rounded border border-emerald-200">
-                      ₹{Number(appliedCoupon.discount.value).toLocaleString('en-IN')} OFF
-                    </span>
-                  ) : null}
+                  )}
                 </span>
-                <span className="font-bold text-emerald-700">−{formatPrice(discountAmount)}</span>
+                <span className="font-bold text-emerald-700 shrink-0">−{formatPrice(discountAmount)}</span>
               </div>
             )}
             <div className="border-t border-stone-200 pt-3 flex justify-between items-baseline text-base font-bold text-[#2c2722]">
@@ -455,7 +388,10 @@ const Cart = () => {
                         </span>
                       </div>
                       <p className="text-xs font-medium text-emerald-900 leading-snug">
-                        Yay! You save <span className="font-bold text-emerald-950 underline decoration-emerald-300 decoration-2 underline-offset-2">{formatPrice(discountAmount)}</span> on this order!
+                        Yay! You save <span className="font-bold text-emerald-950 underline decoration-emerald-300 decoration-2 underline-offset-2">{formatPrice(discountAmount)}</span>{' '}
+                        {couponSummary.hasScope && couponSummary.scopeLabel
+                          ? `on ${couponSummary.scopeLabel} items!`
+                          : 'on this order!'}
                       </p>
                     </div>
                   </div>

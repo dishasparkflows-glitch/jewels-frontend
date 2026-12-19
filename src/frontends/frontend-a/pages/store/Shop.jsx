@@ -19,6 +19,10 @@ import {
 import { useStoreSettings } from '../../contexts/StoreSettingsContext';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import {
+  formatCouponScopeLabel,
+  isCouponApplicableToShopContext,
+} from '../../../../shared/utils/coupon';
+import {
   formatCurrencyAmountFromInr,
   formatPriceTokenLabel,
 } from '../../../../shared/utils/priceFilterCurrency';
@@ -83,14 +87,24 @@ export default function Shop({ defaultCategory = '' }) {
     };
   }, []);
 
+  const menuItemParam = params.get('menuItem') || '';
+  const visibleCoupons = useMemo(() => {
+    if (categoryParam && !navigationReady) {
+      return [];
+    }
+    return activeCoupons.filter((c) =>
+      isCouponApplicableToShopContext(c, { categoryId, menuItem: menuItemParam })
+    );
+  }, [activeCoupons, categoryId, categoryParam, menuItemParam, navigationReady]);
+
   // Auto-rotate multiple coupons every 5 seconds
   useEffect(() => {
-    if (activeCoupons.length <= 1) return;
+    if (visibleCoupons.length <= 1) return;
     const timer = setInterval(() => {
-      setCouponIndex((prev) => (prev + 1) % activeCoupons.length);
+      setCouponIndex((prev) => (prev + 1) % visibleCoupons.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [activeCoupons.length]);
+  }, [visibleCoupons.length]);
 
   const handleCopyCoupon = (code) => {
     if (!code) return;
@@ -104,7 +118,10 @@ export default function Shop({ defaultCategory = '' }) {
     }, 2500);
   };
 
-  const currentCoupon = activeCoupons[couponIndex] || null;
+  const currentCoupon =
+    visibleCoupons.length > 0
+      ? visibleCoupons[couponIndex % visibleCoupons.length]
+      : null;
 
   const getCouponDisplayText = (item) => {
     if (!item) return { code: '', discountPhrase: '' };
@@ -113,6 +130,7 @@ export default function Shop({ defaultCategory = '' }) {
     const discountType = item.discount?.type || 'Fixed';
     const discountVal = item.discount?.value || 0;
     const minOrder = item.discount?.minimumOrderAmount || 0;
+    const scopeLabel = formatCouponScopeLabel(item);
 
     let discountPhrase = '';
     if (discountType === 'Fixed') {
@@ -123,6 +141,8 @@ export default function Shop({ defaultCategory = '' }) {
       discountPhrase = desc.toUpperCase();
     }
 
+    const scopePhrase = scopeLabel && !categoryId ? ` ON ${scopeLabel.toUpperCase()}` : '';
+
     let minOrderPhrase = '';
     if (minOrder && Number(minOrder) > 0) {
       minOrderPhrase = ` ON ORDERS ABOVE ₹${Number(minOrder).toLocaleString('en-IN')}`;
@@ -130,7 +150,7 @@ export default function Shop({ defaultCategory = '' }) {
 
     return {
       code,
-      discountPhrase: `${discountPhrase}${minOrderPhrase}`,
+      discountPhrase: `${discountPhrase}${scopePhrase}${minOrderPhrase}`,
     };
   };
 

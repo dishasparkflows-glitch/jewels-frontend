@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -17,10 +17,11 @@ import Footer from '../components/Footer';
 import SEO from '../../../shared/components/SEO';
 import { useAuth } from '../contexts/AuthContext';
 import { useCurrency } from '../contexts/CurrencyContext';
-import { cartAPI, checkoutAPI } from '../../../shared/api/services';
+import { cartAPI } from '../../../shared/api/services';
 import { formatInr } from '../../../shared/utils/media';
+import { useCouponState } from '../../../shared/hooks/useCouponState';
+import { isCartItemEligibleForCoupon } from '../../../shared/utils/coupon';
 import {
-  COUPON_STORAGE_KEY,
   computeCartTotals as computeTotals,
   extractCartItemSpecs,
   getRefId
@@ -53,24 +54,23 @@ export default function Cart({ storeSettings }) {
   const [busyId, setBusyId] = useState('');
   const [clearing, setClearing] = useState(false);
 
-  const [couponCode, setCouponCode] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem(COUPON_STORAGE_KEY);
-      return saved ? JSON.parse(saved)?.coupon?.code || '' : '';
-    } catch {
-      return '';
-    }
+  const {
+    couponCode,
+    setCouponCode,
+    appliedCoupon,
+    couponLoading,
+    couponError,
+    setCouponError,
+    couponSummary,
+    discountAmount,
+    applyCoupon: handleApplyCoupon,
+    removeCoupon: handleRemoveCoupon,
+  } = useCouponState({
+    items,
+    subtotal: totals.subtotal,
+    cartLoaded: !loading,
+    formatCurrency: formatInr,
   });
-  const [appliedCoupon, setAppliedCoupon] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem(COUPON_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [couponLoading, setCouponLoading] = useState(false);
-  const [couponError, setCouponError] = useState('');
 
   const syncCartState = useCallback((nextItems, serverTotals = null) => {
     const safeList = Array.isArray(nextItems) ? nextItems : [];
@@ -219,85 +219,6 @@ export default function Cart({ storeSettings }) {
     }
   };
 
-  const handleApplyCoupon = async (e) => {
-    if (e?.preventDefault) e.preventDefault();
-    const code = couponCode.trim();
-    if (!code) {
-      setCouponError('Please enter a coupon code.');
-      return;
-    }
-    setCouponError('');
-    setCouponLoading(true);
-    try {
-      const res = await checkoutAPI.validateCoupon(
-        code,
-        totals.subtotal,
-        items
-      );
-      const data = res?.data?.data ?? res?.data;
-      setAppliedCoupon(data);
-      setCouponCode(data?.coupon?.code || code.toUpperCase());
-      try {
-        sessionStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(data));
-      } catch {
-        /* ignore */
-      }
-      toast.success('Coupon applied successfully.');
-    } catch (err) {
-      setAppliedCoupon(null);
-      try {
-        sessionStorage.removeItem(COUPON_STORAGE_KEY);
-      } catch {
-        /* ignore */
-      }
-      const msg = err?.response?.data?.message || 'Invalid coupon code';
-      setCouponError(msg);
-      toast.error(msg);
-    } finally {
-      setCouponLoading(false);
-    }
-  };
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponError('');
-    try {
-      sessionStorage.removeItem(COUPON_STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
-    toast.success('Coupon removed');
-  };
-
-  const discountAmount = useMemo(() => {
-    if (!appliedCoupon) return 0;
-    const type = appliedCoupon.discount?.type || 'Percentage';
-    const val = Number(appliedCoupon.discount?.value || 0);
-    if (type === 'Percentage') {
-      return Math.round((totals.subtotal * val) / 100);
-    }
-    return Math.min(val, totals.subtotal);
-  }, [appliedCoupon, totals.subtotal]);
-
-  useEffect(() => {
-    if (
-      appliedCoupon?.discount?.minimumOrderAmount &&
-      totals.subtotal > 0 &&
-      totals.subtotal < appliedCoupon.discount.minimumOrderAmount
-    ) {
-      setAppliedCoupon(null);
-      try {
-        sessionStorage.removeItem(COUPON_STORAGE_KEY);
-      } catch {
-        /* ignore */
-      }
-      toast.error(
-        `Coupon removed: minimum order of ${formatInr(appliedCoupon.discount.minimumOrderAmount)} required`
-      );
-    }
-  }, [totals.subtotal, appliedCoupon]);
-
   const finalTotal = Math.max(0, totals.total - discountAmount);
 
   const handleCheckoutClick = () => {
@@ -438,6 +359,14 @@ export default function Cart({ storeSettings }) {
                                 {specs.diamondType}
                               </span>
                             )}
+                            {appliedCoupon &&
+                              couponSummary.hasScope &&
+                              isCartItemEligibleForCoupon(item, appliedCoupon) && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                                  <HiOutlineTag className="h-3 w-3" />
+                                  {appliedCoupon.coupon?.code || couponCode}
+                                </span>
+                              )}
                           </div>
 
                           <Link
@@ -612,14 +541,21 @@ export default function Cart({ storeSettings }) {
                 </div>
 
                 {appliedCoupon && (
-                  <div className="flex justify-between text-[#15803d] font-medium">
-                    <span className="flex items-center gap-1.5 flex-wrap">
-                      <HiOutlineTag className="h-3.5 w-3.5" />
-                      <span>
-                        Coupon ({appliedCoupon.coupon?.code || couponCode})
+                  <div className="flex justify-between items-start gap-2 text-[#15803d] font-medium">
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 flex-wrap">
+                        <HiOutlineTag className="h-3.5 w-3.5 shrink-0" />
+                        <span>
+                          Coupon ({appliedCoupon.coupon?.code || couponCode})
+                        </span>
                       </span>
+                      {couponSummary.hasScope && couponSummary.scopeLabel && (
+                        <span className="block pl-5 text-[11px] font-normal text-emerald-700/85">
+                          On {couponSummary.scopeLabel}
+                        </span>
+                      )}
                     </span>
-                    <span className="font-bold">
+                    <span className="font-bold shrink-0">
                       −{formatInr(discountAmount)}
                     </span>
                   </div>
@@ -655,6 +591,9 @@ export default function Cart({ storeSettings }) {
                           <span className="font-bold">
                             {formatInr(discountAmount)}
                           </span>
+                          {couponSummary.hasScope && couponSummary.scopeLabel
+                            ? ` on ${couponSummary.scopeLabel} items`
+                            : ''}
                         </p>
                       </div>
                     </div>

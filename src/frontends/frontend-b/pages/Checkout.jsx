@@ -43,6 +43,8 @@ import {
   getRefId
 } from '../../../shared/utils/cartSpecs';
 import { formatInr } from '../../../shared/utils/media';
+import { useCouponState } from '../../../shared/hooks/useCouponState';
+import { isCartItemEligibleForCoupon } from '../../../shared/utils/coupon';
 import {
   fetchCartSWR,
   invalidateCartCache,
@@ -106,15 +108,6 @@ function readGuestCartItems() {
     return Array.isArray(raw) ? raw : [];
   } catch {
     return [];
-  }
-}
-
-function readStoredCoupon() {
-  try {
-    const saved = sessionStorage.getItem(COUPON_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : null;
-  } catch {
-    return null;
   }
 }
 
@@ -196,12 +189,24 @@ export default function Checkout({ storeSettings }) {
   const [testPhoneNumbers, setTestPhoneNumbers] = useState([]);
   const [codFee, setCodFee] = useState(null);
 
-  const [couponCode, setCouponCode] = useState(
-    () => readStoredCoupon()?.coupon?.code || ''
-  );
-  const [appliedCoupon, setAppliedCoupon] = useState(() => readStoredCoupon());
-  const [couponLoading, setCouponLoading] = useState(false);
-  const [couponError, setCouponError] = useState('');
+  const {
+    couponCode,
+    setCouponCode,
+    appliedCoupon,
+    couponLoading,
+    couponError,
+    setCouponError,
+    couponSummary,
+    discountAmount,
+    applyCoupon: handleApplyCoupon,
+    removeCoupon: handleRemoveCoupon,
+    clearCouponState,
+  } = useCouponState({
+    items: cart,
+    subtotal: totals.subtotal,
+    cartLoaded: !loadingCart,
+    formatCurrency: formatInr,
+  });
 
   const [submitting, setSubmitting] = useState(false);
   const [showOtpModal, setShowOtpModal] = useState(false);
@@ -240,6 +245,7 @@ export default function Checkout({ storeSettings }) {
       }
       invalidateCartCache();
     }
+    clearCouponState(true);
     try {
       sessionStorage.removeItem(COUPON_STORAGE_KEY);
       localStorage.removeItem('jewels_cart');
@@ -247,7 +253,7 @@ export default function Checkout({ storeSettings }) {
       // ignore storage errors
     }
     applyCartState([]);
-  }, [isAuthenticated, applyCartState]);
+  }, [isAuthenticated, applyCartState, clearCouponState]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -392,41 +398,6 @@ export default function Checkout({ storeSettings }) {
       window.removeEventListener('resize', checkAddressesScroll);
     };
   }, [addresses, isAddingNewAddress, checkAddressesScroll]);
-
-  const discountAmount = useMemo(() => {
-    if (!appliedCoupon) return 0;
-    if (appliedCoupon.discountAmount != null) {
-      return Math.min(
-        Number(appliedCoupon.discountAmount) || 0,
-        totals.subtotal
-      );
-    }
-    const type = appliedCoupon.discount?.type || 'Percentage';
-    const val = Number(appliedCoupon.discount?.value || 0);
-    if (type === 'Percentage') {
-      return Math.round((totals.subtotal * val) / 100);
-    }
-    return Math.min(val, totals.subtotal);
-  }, [appliedCoupon, totals.subtotal]);
-
-  useEffect(() => {
-    if (
-      appliedCoupon?.discount?.minimumOrderAmount &&
-      totals.subtotal > 0 &&
-      totals.subtotal < appliedCoupon.discount.minimumOrderAmount
-    ) {
-      setAppliedCoupon(null);
-      setCouponCode('');
-      try {
-        sessionStorage.removeItem(COUPON_STORAGE_KEY);
-      } catch {
-        // ignore
-      }
-      toast.error(
-        `Coupon removed: minimum order of ${formatInr(appliedCoupon.discount.minimumOrderAmount)} required`
-      );
-    }
-  }, [totals.subtotal, appliedCoupon]);
 
   const calculatedTotal = useMemo(() => {
     const base = Number(
@@ -591,56 +562,6 @@ export default function Checkout({ storeSettings }) {
     } finally {
       setBusyQtyId('');
     }
-  };
-
-  const handleApplyCoupon = async (e) => {
-    if (e?.preventDefault) e.preventDefault();
-    const code = couponCode.trim();
-    if (!code) {
-      setCouponError('Please enter a coupon code.');
-      toast.error('Enter a coupon code first.');
-      return;
-    }
-
-    setCouponError('');
-    setCouponLoading(true);
-    try {
-      const data = unwrapResponse(
-        await checkoutAPI.validateCoupon(code, totals.subtotal, cart)
-      );
-      setAppliedCoupon(data);
-      setCouponCode(data?.coupon?.code || code.toUpperCase());
-      try {
-        sessionStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(data));
-      } catch {
-        // ignore
-      }
-      toast.success('Coupon applied successfully.');
-    } catch (err) {
-      setAppliedCoupon(null);
-      try {
-        sessionStorage.removeItem(COUPON_STORAGE_KEY);
-      } catch {
-        // ignore
-      }
-      const msg = err?.response?.data?.message || 'Invalid coupon code';
-      setCouponError(msg);
-      toast.error(msg);
-    } finally {
-      setCouponLoading(false);
-    }
-  };
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponError('');
-    try {
-      sessionStorage.removeItem(COUPON_STORAGE_KEY);
-    } catch {
-      // ignore
-    }
-    toast.success('Coupon removed');
   };
 
   const handleSaveNewAddress = async () => {
@@ -1506,11 +1427,21 @@ export default function Checkout({ storeSettings }) {
                             </span>
                           </div>
 
-                          {specs.diamondType && (
-                            <span className="mt-1 inline-flex items-center rounded-full border border-[#dcd7f3] bg-[#f4f2ff] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#2c2c54]">
-                              {specs.diamondType}
-                            </span>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {specs.diamondType && (
+                              <span className="mt-1 inline-flex items-center rounded-full border border-[#dcd7f3] bg-[#f4f2ff] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#2c2c54]">
+                                {specs.diamondType}
+                              </span>
+                            )}
+                            {appliedCoupon &&
+                              couponSummary.hasScope &&
+                              isCartItemEligibleForCoupon(item, appliedCoupon) && (
+                                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-emerald-700">
+                                  <HiOutlineTag className="h-2.5 w-2.5" />
+                                  {appliedCoupon.coupon?.code || couponCode}
+                                </span>
+                              )}
+                          </div>
 
                           {(specs.metalDisplay ||
                             specs.metalColor ||
@@ -1646,7 +1577,9 @@ export default function Checkout({ storeSettings }) {
                             <span className="font-bold">
                               {formatInrExact(discountAmount)}
                             </span>{' '}
-                            on this order
+                            {couponSummary.hasScope && couponSummary.scopeLabel
+                              ? `on ${couponSummary.scopeLabel} items`
+                              : 'on this order'}
                           </p>
                         </div>
                       </div>
@@ -1715,15 +1648,22 @@ export default function Checkout({ storeSettings }) {
                   </div>
 
                   {appliedCoupon && (
-                    <div className="flex justify-between text-emerald-700 font-medium">
-                      <span className="flex items-center gap-1.5">
-                        <HiOutlineTag className="h-3.5 w-3.5" />
-                        <span>
-                          Coupon Savings (
-                          {appliedCoupon.coupon?.code || couponCode})
+                    <div className="flex justify-between items-start gap-2 text-emerald-700 font-medium">
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5">
+                          <HiOutlineTag className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            Coupon Savings (
+                            {appliedCoupon.coupon?.code || couponCode})
+                          </span>
                         </span>
+                        {couponSummary.hasScope && couponSummary.scopeLabel && (
+                          <span className="block pl-5 text-[10.5px] font-normal text-emerald-700/85">
+                            On {couponSummary.scopeLabel}
+                          </span>
+                        )}
                       </span>
-                      <span className="font-bold tabular-nums">
+                      <span className="font-bold tabular-nums shrink-0">
                         −{formatInrExact(discountAmount)}
                       </span>
                     </div>

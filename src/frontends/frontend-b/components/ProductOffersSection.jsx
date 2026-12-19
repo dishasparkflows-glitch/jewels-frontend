@@ -8,6 +8,7 @@ import {
 } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import { formatInr } from '../../../shared/utils/media';
+import { formatCouponScopeLabel } from '../../../shared/utils/coupon';
 import { useCurrency } from '../contexts/CurrencyContext';
 
 /**
@@ -89,10 +90,14 @@ export default function ProductOffersSection({
               ? `${discountVal}% Off`
               : `${formatInr(discountVal)} Off`;
             const minOrder = Number(c.discount?.minimumOrderAmount || 0);
+            const scopeLabel = formatCouponScopeLabel(c);
+            const subParts = [];
+            if (scopeLabel) subParts.push(`Valid on ${scopeLabel}`);
+            if (minOrder > 0) subParts.push(`Min. order ${formatInr(minOrder)}`);
             const subLabel =
-              minOrder > 0
-                ? `Min. order ${formatInr(minOrder)}`
-                : c.description || '';
+              subParts.length > 0
+                ? subParts.join(' · ')
+                : (c.coupon?.description || c.description || '');
             const isCopied = copiedCode === code;
 
             return (
