@@ -317,7 +317,7 @@ const Cart = () => {
         </div>
 
         {/* Order Summary & Checkout Card */}
-        <div className="bg-white rounded-2xl sm:rounded-3xl border border-stone-200 p-4 sm:p-8 space-y-4 sm:space-y-6 shadow-sm lg:sticky lg:top-8">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-stone-200 p-4 sm:p-8 space-y-4 sm:space-y-6 shadow-sm lg:sticky lg:top-40">
           <h3 className="font-serif text-xl font-medium text-[#26221e] border-b border-stone-200 pb-4">
             Order Summary
           </h3>

@@ -18,6 +18,8 @@ import CustomDesign from './pages/CustomDesign';
 import ProductDetail from './pages/ProductDetail';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import ContactUs from './pages/ContactUs';
 import Wishlist from './pages/Wishlist';
 import Cart from './pages/Cart';
@@ -248,6 +250,14 @@ export default function App({ storeSettings, bootstrapData }) {
                 <Route
                   path="/register"
                   element={<Register storeSettings={storeSettings} />}
+                />
+                <Route
+                  path="/forgot-password"
+                  element={<ForgotPassword storeSettings={storeSettings} />}
+                />
+                <Route
+                  path="/reset-password"
+                  element={<ResetPassword storeSettings={storeSettings} />}
                 />
                 <Route
                   path="/profile"

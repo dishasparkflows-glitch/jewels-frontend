@@ -15,7 +15,7 @@ const StoreLayout = () => {
   const { cartDrawerOpen, closeCartDrawer } = useCart();
   return (
     <div
-      className="store-shell min-h-screen flex flex-col bg-[#fbfaf8] text-[#2b2926] selection:bg-[#d7c4a4] selection:text-[#2b2926]"
+      className="store-shell min-h-screen flex flex-col bg-[#fbfaf8] text-[#2b2926] selection:bg-[#d7c4a4] selection:text-[#2b2926] overflow-x-clip"
       style={themeStyle}
       data-theme-revision={websiteConfig?.revision || 0}
       data-currency={selectedCurrency?.code || 'INR'}

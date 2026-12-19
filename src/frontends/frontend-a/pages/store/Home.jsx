@@ -529,7 +529,7 @@ const Home = () => {
 
   return (
     <div
-      className="flex flex-col bg-white text-stone-900 font-sans antialiased overflow-x-hidden"
+      className="flex flex-col bg-white text-stone-900 font-sans antialiased overflow-x-clip"
       style={{
         minHeight: '100%',
         backgroundColor: themeConfig?.colors?.background || undefined,

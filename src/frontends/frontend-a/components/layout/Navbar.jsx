@@ -401,7 +401,7 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full shadow-sm font-sans">
+    <header className="sticky top-0 z-[45] w-full shadow-sm font-sans">
       {/* ─── Top announcement bar (Neirah Charcoal) ───────────── */}
       <div
         style={{
@@ -411,21 +411,37 @@ const Navbar = () => {
         className="text-[10px] sm:text-xs py-1.5 px-4 sm:px-6 lg:px-8 border-b border-black/10"
       >
           <div className="relative w-full mx-auto flex items-center justify-between min-h-[24px]">
-            {/* Left: Virtual Appointment */}
-            <div className="flex-1 flex items-center justify-start gap-4 min-w-0 relative z-10">
+            {/* Left: Virtual Appointment + Stores */}
+            <div className="flex-1 flex items-center justify-start gap-2.5 sm:gap-3 min-w-0 relative z-10">
               <button
                 type="button"
                 onClick={() => setAppointmentModalOpen(true)}
-                className="flex items-center gap-1.5 hover:text-white transition-colors text-white/80 cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 opacity-80 hover:opacity-100 transition-opacity cursor-pointer shrink-0"
                 title="Book Virtual Appointment"
               >
                 <HiOutlineVideoCamera className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline font-normal">Virtual Appointment</span>
               </button>
+
+              {showStoresOnStorefront && (
+                <>
+                  <span className="h-3 w-px bg-current opacity-25 shrink-0" aria-hidden="true" />
+                  <Link
+                    to="/stores"
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="flex items-center gap-1.5 opacity-80 hover:opacity-100 transition-opacity cursor-pointer shrink-0"
+                    title="Find our Boutiques & Stores"
+                    aria-label="Our Stores"
+                  >
+                    <StoreLocationPinIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden md:inline font-normal">Stores</span>
+                  </Link>
+                </>
+              )}
             </div>
 
             {/* Center: Announcement (guaranteed mathematical center on all devices) */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-7 sm:px-36 md:px-44 lg:px-48">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-14 sm:px-44 md:px-56 lg:px-64">
               <div className="pointer-events-auto min-w-0 max-w-full font-medium tracking-wide h-6 overflow-hidden flex items-center justify-center text-center">
                 {topAnnouncement.isEnabled && topAnnouncement.items?.length ? (() => {
                   const items = topAnnouncement.items;
@@ -638,7 +654,7 @@ const Navbar = () => {
             )}
           </div>
 
-          {/* Actions: Stores, Currency, Wishlist, Profile, Shopping Cart */}
+          {/* Actions: Currency, Wishlist, Profile, Shopping Cart */}
           <div className="order-2 flex items-center justify-end lg:flex-1 space-x-1 sm:space-x-3">
             {/* Mobile Search Icon */}
             <button
@@ -650,21 +666,6 @@ const Navbar = () => {
             >
               <HiOutlineSearch className="w-[18px] h-[18px]" />
             </button>
-
-            {/* STORES Button (Matching Reference) */}
-            {showStoresOnStorefront && (
-              <Link
-                to="/stores"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-full hover:bg-stone-100 text-stone-800 transition-all cursor-pointer shrink-0 group"
-                title="Find our Boutiques & Stores"
-              >
-                <StoreLocationPinIcon className="w-4 h-4 text-stone-700 group-hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors shrink-0" />
-                <span className="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-stone-800 group-hover:text-[var(--btn-primary-bg,#8b6f4e)] transition-colors">
-                  STORES
-                </span>
-              </Link>
-            )}
 
             {/* Currency Dropdown */}
             {showCurrencyOnStorefront && currencies.length > 0 && (

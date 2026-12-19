@@ -5,13 +5,10 @@ import {
   HiOutlineEye,
   HiOutlineEyeOff,
   HiOutlineLockClosed,
-  HiOutlineMail,
-  HiOutlineShieldCheck
+  HiOutlineMail
 } from 'react-icons/hi';
 import { useAuth } from '../contexts/AuthContext';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
-import SEO from '../../../shared/components/SEO';
+import AuthShell from '../components/AuthShell';
 
 export default function Login({ storeSettings }) {
   const { login, loginWithGoogle, isAuthenticated } = useAuth();
@@ -30,7 +27,6 @@ export default function Login({ storeSettings }) {
   const brandName = (
     storeSettings?.businessDetails?.companyName || 'NEIRAH'
   ).toUpperCase();
-  const authBannerUrl = storeSettings?.loginModalImage?.url || '';
   const returnTo = location.state?.from;
 
   const destination = returnTo
@@ -139,144 +135,112 @@ export default function Login({ storeSettings }) {
   };
 
   return (
-    <div className="frontend-b flex flex-col">
-      <SEO storeSettings={storeSettings} title="Sign In" noindex />
-      <Header storeSettings={storeSettings} />
-
-      <main className="flex-1 bg-[#faf9ff] py-8 sm:py-14 px-3 sm:px-6">
-        <div className="mx-auto grid max-w-[920px] overflow-hidden rounded-3xl border border-[#eceaf6] bg-white shadow-xl md:grid-cols-[1.08fr_0.92fr]">
-          {/* Left: Form */}
-          <section className="flex flex-col justify-center px-6 py-8 sm:px-10 sm:py-11">
-            <div>
-              <h1 className="fb-brand-font text-2xl sm:text-[28px] font-medium text-[#2c2c54]">
-                Welcome Back
-              </h1>
-              <p className="mt-1.5 text-xs sm:text-[13px] text-[#5a527a]">
-                Sign in with your email address or mobile number to access your
-                account.
-              </p>
-            </div>
-
-            {errorMessage && (
-              <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-                {errorMessage}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#2c2c54] mb-1.5">
-                  Email or Mobile Number
-                </label>
-                <div className="relative">
-                  <HiOutlineMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8b84a8]" />
-                  <input
-                    type="text"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="you@example.com or 9876543210"
-                    className="w-full h-11 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] pl-10 pr-3.5 text-xs sm:text-[13px] text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:bg-white focus:outline-none"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#2c2c54] mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <HiOutlineLockClosed className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8b84a8]" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full h-11 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] pl-10 pr-10 text-xs sm:text-[13px] text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:bg-white focus:outline-none"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((p) => !p)}
-                    aria-label={
-                      showPassword ? 'Hide password' : 'Show password'
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b84a8] hover:text-[#2c2c54] cursor-pointer"
-                  >
-                    {showPassword ? (
-                      <HiOutlineEyeOff className="h-4 w-4" />
-                    ) : (
-                      <HiOutlineEye className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 rounded-full bg-[#2c2c54] text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
-              >
-                {loading ? 'Signing In…' : 'Sign In'}
-              </button>
-            </form>
-
-            {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
-              <div className="mt-5">
-                <div className="relative flex items-center justify-center my-4">
-                  <span className="h-px flex-1 bg-[#eceaf6]" />
-                  <span className="px-3 text-[10px] font-semibold uppercase tracking-widest text-[#8b84a8]">
-                    Or
-                  </span>
-                  <span className="h-px flex-1 bg-[#eceaf6]" />
-                </div>
-                <div
-                  ref={googleButtonRef}
-                  className={`flex justify-center ${googleReady ? 'opacity-100' : 'opacity-0 h-0 overflow-hidden'}`}
-                />
-              </div>
-            )}
-
-            <p className="mt-6 text-center text-xs text-[#5a527a]">
-              New to {brandName}?{' '}
-              <Link
-                to="/register"
-                state={{ from: returnTo }}
-                className="font-semibold text-[#2c2c54] hover:text-[#2c2c54] underline underline-offset-2"
-              >
-                Create an account
-              </Link>
-            </p>
-          </section>
-
-          {/* Right: Editorial Panel */}
-          <aside className="relative hidden md:flex flex-col justify-end bg-gradient-to-br from-[#2c2c54] via-[#34276e] to-[#5642a8] p-9 text-white">
-            {authBannerUrl ? (
-              <img
-                src={authBannerUrl}
-                alt={`${brandName} showcase`}
-                className="absolute inset-0 h-full w-full object-cover opacity-35"
-              />
-            ) : null}
-
-            <div className="relative z-10 space-y-4">
-              <h2 className="fb-brand-font text-2xl leading-snug">
-                Timeless Craftsmanship Tailored to You
-              </h2>
-              <p className="text-xs leading-relaxed text-[#e8e5ff]/90">
-                Save your bespoke inspirations, track custom CAD requests, and
-                enjoy priority concierge service across every milestone.
-              </p>
-              <div className="flex items-center gap-2 pt-2 text-[11px] font-medium text-[#dad6f6]">
-                <HiOutlineShieldCheck className="h-4 w-4 text-[#c89216]" />
-                <span>IGI Certified Diamonds &amp; BIS Hallmarked Gold</span>
-              </div>
-            </div>
-          </aside>
+    <AuthShell
+      storeSettings={storeSettings}
+      seoTitle="Sign In"
+      title="Welcome Back"
+      subtitle="Sign in with your email address or mobile number to access your account."
+    >
+      {errorMessage && (
+        <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+          {errorMessage}
         </div>
-      </main>
+      )}
 
-      <Footer storeSettings={storeSettings} />
-    </div>
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <div>
+          <label className="block text-xs font-semibold text-[#2c2c54] mb-1.5">
+            Email or Mobile Number
+          </label>
+          <div className="relative">
+            <HiOutlineMail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8b84a8]" />
+            <input
+              type="text"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="you@example.com or 9876543210"
+              className="w-full h-11 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] pl-10 pr-3.5 text-xs sm:text-[13px] text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:bg-white focus:outline-none"
+              required
+            />
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label className="text-xs font-semibold text-[#2c2c54]">
+              Password
+            </label>
+            <Link
+              to="/forgot-password"
+              state={{
+                from: returnTo,
+                email: identifier.includes('@') ? identifier.trim() : ''
+              }}
+              className="text-[11px] font-semibold text-[#5a527a] hover:text-[#2c2c54] hover:underline underline-offset-2 transition"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <div className="relative">
+            <HiOutlineLockClosed className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8b84a8]" />
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className="w-full h-11 rounded-xl border border-[#dcd7f3] bg-[#fcfbff] pl-10 pr-10 text-xs sm:text-[13px] text-[#2c2c54] placeholder:text-[#8b84a8] focus:border-[#2c2c54] focus:bg-white focus:outline-none"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((p) => !p)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b84a8] hover:text-[#2c2c54] cursor-pointer"
+            >
+              {showPassword ? (
+                <HiOutlineEyeOff className="h-4 w-4" />
+              ) : (
+                <HiOutlineEye className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full h-11 rounded-full bg-[#2c2c54] text-xs font-semibold uppercase tracking-wider text-white shadow-sm hover:bg-[#3a2e78] disabled:opacity-50 transition cursor-pointer"
+        >
+          {loading ? 'Signing In…' : 'Sign In'}
+        </button>
+      </form>
+
+      {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+        <div className="mt-5">
+          <div className="relative flex items-center justify-center my-4">
+            <span className="h-px flex-1 bg-[#eceaf6]" />
+            <span className="px-3 text-[10px] font-semibold uppercase tracking-widest text-[#8b84a8]">
+              Or
+            </span>
+            <span className="h-px flex-1 bg-[#eceaf6]" />
+          </div>
+          <div
+            ref={googleButtonRef}
+            className={`flex justify-center ${googleReady ? 'opacity-100' : 'opacity-0 h-0 overflow-hidden'}`}
+          />
+        </div>
+      )}
+
+      <p className="mt-6 text-center text-xs text-[#5a527a]">
+        New to {brandName}?{' '}
+        <Link
+          to="/register"
+          state={{ from: returnTo }}
+          className="font-semibold text-[#2c2c54] hover:text-[#2c2c54] underline underline-offset-2"
+        >
+          Create an account
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

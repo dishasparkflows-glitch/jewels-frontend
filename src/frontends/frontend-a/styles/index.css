@@ -10,12 +10,12 @@
     -moz-osx-font-smoothing: grayscale;
     background-color: #ffffff;
     color: #22201e;
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
   }
 
   html {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
   }
 
